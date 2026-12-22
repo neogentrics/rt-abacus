@@ -1,0 +1,187 @@
+# RT Abacus roadmap
+
+A budget and money tracker for Windows, macOS and Linux, with a personal mode and a business mode in one app. Phone app later. This file is the master list of every version and feature. The online roadmap page is built from it (`node docs/roadmap-page/build.mjs`), so change this file first.
+
+Marks: `[ ]` planned, `[~]` being built, `[x]` done, `[?]` proposed and not yet agreed. No dates are promised. Bugs come before new features. The shared modules (see "Shared modules") are built and tagged first, then the app is assembled from them.
+
+## v0.1 | Step zero: prove it
+Status: planned
+Goal: Measure the risky parts before building the app. Nothing is released.
+
+- [x] Check recon-core and recon-theme 0.7.0 for the app stack, updater, theme picker and any chart or spreadsheet code that already exists, so nothing is built twice (recon-core already has the updater, update card and the safe-write and sync-folder pieces; no chart or spreadsheet module; Electron 45 has Argon2id built in)
+- [x] Encrypted file prototype: passphrase to key with Argon2id, AES-256-GCM in chunks, key slots for passphrase and recovery key, safe save (write new file, then swap), timed on an old PC and a new one (128 MiB and 3 passes proposed: 0.2 s on a new PC, 0.6 s on an old one)
+- [x] Break tests on the prototype: wrong passphrase, one flipped bit, truncated file, power cut in the middle of a save. Each must refuse cleanly and never open half a file (every flipped byte, every cut length and every save cut-off refused cleanly; 32 tests pass on Linux and Windows)
+- [x] Money maths prototype: whole numbers in the smallest unit for currencies with 0, 2, 3 and 4 decimals, rounding, splitting an amount so the parts add back exactly (165 currencies from the official list; found and fixed a typed-number bug)
+- [x] Schedule engine prototype checked against 200 hand-written dates (month end, leap day, every two weeks across New Year, weekend moves, a pay date that slides) (4,000 random rules match an independent date library, 0 disagreements)
+- [x] Rates check: read the ECB daily file and its history file, list exactly which currencies it covers, then choose and read the terms of a second source for the rest (the ECB covers only 30 currencies, so a second source is required)
+- [ ] Statement import check on real bank exports (CSV and OFX), kept private and never committed (needs real bank exports)
+- [x] Excel check: write a workbook with live formulas and open it in Excel and LibreOffice (Excel 16 and LibreOffice both calculate every formula correctly; dates need column widths)
+- [ ] OS keychain check on Windows, macOS and Linux: confirm each really protects the remembered key, and say no on a system that only fakes it (Windows works; Linux with no keyring fakes it, so the app must say no; macOS still to test)
+- [ ] Prove an update end to end on a throwaway build, same model as the Reader (waits for a repo with releases; proved with the first 0.2 build)
+- [x] Licence list for every library and font, read before any is added (one package with no licence field still to read; the ECB and SIX data terms still to read)
+
+## v0.2 | Alpha: the locked file
+Status: planned
+Goal: Make a ledger file, lock it, open it, and put money in it by hand.
+
+- [ ] The updater is in the very first build testers install (same Reader model, update card from recon-core)
+- [ ] First run: choose a passphrase, see the recovery key once, print it or save it, confirm you did
+- [ ] Open, lock and auto-lock after idle time; wrong passphrase gives a plain message and a delay
+- [ ] Optional remember-on-this-PC through the OS keychain, off by default, and not offered where the system only fakes a keychain
+- [ ] Check my recovery key button, and the key is checked when the file is made
+- [ ] A file holds several ledgers and a list of local users from day one (only one user is shown for now)
+- [ ] Accounts: checking, savings, cash, credit card, loan; starting balances
+- [ ] Add, edit, split and delete transactions by hand; categories; notes; transfers between accounts
+- [ ] Not financial advice notice on first run and in About
+- [ ] Looks from recon-theme, Windows, macOS and Linux builds
+
+## v0.3 | Alpha: bills and the calendar
+Status: planned
+Goal: Know what is due, and whether the money is there a week early.
+
+- [ ] Bills and subscriptions with a repeat rule (weekly, every two weeks, twice a month, monthly, last day, yearly)
+- [ ] Calendar and upcoming list; mark paid; skip one; change one without changing the rest
+- [ ] Funds-ready warning: tell me when the account will not hold the bill a set number of days before it is due
+- [ ] Yearly bills turned into a monthly set-aside amount
+- [ ] Weekend and holiday move rules (pay before or after)
+
+## v0.4 | Alpha: jobs and pay
+Status: planned
+Goal: Type in a week's shifts and see what the pay will be and the day it lands.
+
+- [ ] Jobs: one to many, hourly, salary, per job (gig) and tips
+- [ ] Overtime over 40 hours in a week and a night or shift extra, each switchable per job
+- [ ] Pay period, pay day and the delay between them
+- [ ] Payout choice per job: weekly direct deposit, or instant pay with its fee (flat or percent, per job)
+- [ ] Expected pay shows on the calendar; match it to the real deposit and see the difference
+- [ ] Pay is gross; take-home is the amount you enter or a percent you set. No tax is worked out here
+
+## v0.5 | Alpha: other currencies
+Status: planned
+Goal: Money in any currency, shown as it was earned.
+
+- [ ] Every amount keeps its own currency and the rate of that day
+- [ ] Daily refresh from the ECB (its 90-day file), a second source for the rest, at most once a day, plus a Refresh button
+- [ ] Every stored rate says which source and which date it came from; the second source's attribution is shown
+- [ ] Works offline from the saved rates; the screen says how old they are
+- [ ] Type a rate by hand when the real one differed
+- [ ] Totals in a currency you pick, with the original amounts one click away
+
+## v0.6 | Beta: statement import
+Status: planned
+Goal: Bring in what the bank already knows. No bank linking.
+
+- [ ] Import CSV with a column mapping that is saved per bank
+- [ ] Import OFX and QFX
+- [ ] Skip what is already there, and show the near matches for you to decide
+- [ ] Rules that put a payee into a category
+- [ ] Match the two halves of a transfer between your own accounts
+- [ ] Preview before anything is saved; one step to undo the whole import
+
+## v0.7 | Beta: graphs, budgets and projection
+Status: planned
+Goal: See where the money goes and where it is heading.
+
+- [ ] Bar and line charts by category, account, job and month
+- [ ] Projection of the balance forward from bills and expected pay
+- [ ] What-if: change a rate, add a bill or drop a job on a copy, and see the line move without touching real data
+- [ ] Monthly target per category, actual against target
+- [ ] Charts saved as pictures
+
+## v0.8 | Beta: business mode
+Status: planned
+Goal: Run a business next to your personal money, and see both.
+
+- [ ] Asked on open: personal or business (and which business)
+- [ ] More than one business in one file
+- [ ] Income and expense categories for a business; money moved to yourself as a transfer
+- [ ] Self-employed gig income (for example Uber 1099) counted in a business and feeding personal
+- [ ] Split screen: personal on one side, business on the other
+- [ ] Not financial advice notice repeated on business reports
+
+## v0.9 | Beta: Excel
+Status: planned
+Goal: Get the numbers out into a spreadsheet.
+
+- [ ] Preset workbooks: monthly summary, bills, pay by job, net worth, business profit and loss
+- [ ] Formulas stay live in the workbook, not pasted numbers, with money rounded to the currency's digits and columns wide enough to read
+- [ ] Custom templates you can import, filled from named tables
+- [ ] Business workbook with one sheet per account and a summary sheet
+- [ ] A clear warning that an exported file is not locked
+
+## v1.0 | Release
+Status: planned
+Goal: Safe to trust with real money. Released when it is ready.
+
+- [ ] File format frozen and written down, with a test that opens every older alpha file
+- [ ] Backup and restore, with the last few saves kept
+- [ ] Keyboard use and screen reader check on every screen
+- [ ] Installers and auto-update proven on all three systems
+- [ ] Full break tests on the locked file run again on the final build
+- [ ] Help pages written in plain words
+
+## v1.1 | Recon link and royalties
+Status: planned
+Goal: Book sales from Author Desk land in the right business.
+
+- [ ] Receive per-book sales and royalties from RT Author Desk through the shared Recon link
+- [ ] Choose which business and which bank account each book pays into
+- [ ] Royalties per book and per account, in the currency they were paid in
+
+## v1.2 | Household
+Status: proposed
+Goal: More than one person on the same file.
+
+- [?] Switch between local users in one file (a view, not a second passphrase)
+- [?] Say plainly in the app that everyone with the passphrase can see everything
+
+## v2.0 | Phone app
+Status: proposed
+Goal: A phone companion. A big jump, so a new major version.
+
+- [?] Android first, then iPhone; how the file reaches the phone is decided before this starts
+
+## v3.0 | Taxes and document vault
+Status: proposed
+Goal: Later. A big jump.
+
+- [?] Tax estimates and set-aside for self-employed income
+- [?] Receipts and documents kept inside the locked file
+
+## Shared modules
+Status: planned
+Goal: Built and tagged first, in this order. Each stands alone and has its own tests.
+
+| Order | Module | What it does | Needs | Status |
+|---|---|---|---|---|
+| 1 | recon-money | Whole-number amounts, currency table, rounding, exact splits, rates as whole numbers, reading and showing amounts | nothing | Built v0.1.0 |
+| 2 | recon-schedule | Repeat rules, pay periods, pay delay, weekend moves, next dates, projection | nothing | Built v0.1.0 |
+| 3 | recon-vault | Locked file: key from passphrase, recovery key, chunked AES-256-GCM, safe save, backups, optional keychain | nothing | Built v0.1.0 |
+| 4 | recon-rates | Daily rates from the ECB and a second source, offline cache, manual rates | 1 | Built v0.1.0 |
+| 5 | recon-ledger | Accounts, ledgers, users, transactions, migrations, stored inside the vault | 1, 3 | Built v0.1.0 |
+| 6 | recon-import | CSV and OFX reading, duplicate check, rules | 1 | Planned |
+| 7 | recon-sheets | Excel writer with live formulas, template import | 1 | Planned |
+| 8 | recon-charts | Bar, line, projection and what-if drawing, theme aware | 1, 2 | Planned |
+
+## Later ideas
+Status: ideas
+
+- [?] QIF import
+- [?] Mileage log for gig work
+- [?] Pay presets for common jobs, filled from checked research
+- [?] Quick sync of the file between two PCs on a home network
+
+## Not planned
+Status: not planned
+
+- Bank linking or any service that sees your bank login
+- Cloud storage or any account with us
+- Moving money or paying bills for you
+- Stock, fund or crypto trading
+- Investment or financial advice
+- Ads, tracking or sending your data anywhere (only rate downloads and update checks go out, and they carry nothing about you)
+
+## Changes to this roadmap
+Status: log
+
+- 2026-12-22 First version. Step zero measured; the first five shared modules built.

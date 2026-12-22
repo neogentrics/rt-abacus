@@ -98,6 +98,34 @@ class Session {
     this.touch(); this.onEvent('opened'); return this.info();
   }
 
+  // ---------- earlier copies ----------
+  // The safe save keeps the last three versions beside the file (name.rtlg.bak1 is the newest). These two let a person see them and put one back.
+  backups(target) {
+    if (typeof target !== 'string') throw new AppError('bad_path', 'No file chosen.');
+    const out = []; for (let i = 1; i <= 3; i++) { try { const st = this.fs.statSync(`${target}.bak${i}`); if (st.isFile()) out.push({ index: i, modified: st.mtime.toISOString(), size: st.size }); } catch { /* not there */ } }
+    let main = 'missing'; try { const st = this.fs.statSync(target); main = st.isFile() ? 'present' : 'missing'; } catch { /* not there */ }
+    return { main, copies: out };
+  }
+  // Put copy `index` back as the file, after proving the person can open it (their passphrase or recovery key opens that copy, and every byte of it is
+  // whole). The file being replaced is never deleted: it is kept beside as name.rtlg.replaced-<time>. Nothing is opened; the person unlocks as usual.
+  async restoreBackup({ path: target, index, passphrase, recoveryKey }) {
+    if (this.state === 'unlocked') throw new AppError('already_open', 'Lock the books you have open first.');
+    if (typeof target !== 'string') throw new AppError('bad_path', 'No file chosen.');
+    if (![1, 2, 3].includes(index)) throw new AppError('bad_request', 'Choose copy 1, 2 or 3.');
+    const from = `${target}.bak${index}`, tries = this.failures.get(target) || 0;
+    if (tries >= 3) await this.wait(Math.min(500 * 2 ** (tries - 3), 8000));
+    let bytes; try { bytes = this.fs.readFileSync(from); } catch { throw new AppError('unreadable', 'That earlier copy is not there any more.'); }
+    let dek;
+    try { dek = recoveryKey !== undefined ? this.vault.unlock(bytes, { recoveryKey }) : this.vault.unlock(bytes, { passphrase }); }
+    catch (e) { if (e && (e.code === 'wrong_secret' || e.code === 'bad_recovery_key')) this.failures.set(target, tries + 1); throw this.friendly(e, { tries: this.failures.get(target) || 0, byRecovery: recoveryKey !== undefined }); }
+    try { this.L.fromBytes(this.vault.readPayload(bytes, dek), { money: this.money }); } catch (e) { throw this.friendly(e); } finally { dek.fill(0); }
+    this.failures.delete(target);
+    const t = new Date(this.now()), pad = (n) => String(n).padStart(2, '0'), stamp = `${t.getFullYear()}${pad(t.getMonth() + 1)}${pad(t.getDate())}-${pad(t.getHours())}${pad(t.getMinutes())}${pad(t.getSeconds())}`;
+    let kept = null; if (this.fs.existsSync(target)) { for (let n = 0; ; n++) { kept = `${target}.replaced-${stamp}${n ? `-${n}` : ''}`; if (!this.fs.existsSync(kept)) break; if (n > 50) throw new AppError('error', 'Too many kept files beside this one. Remove some of the .replaced files first.'); } this.fs.copyFileSync(target, kept, this.fs.constants.COPYFILE_EXCL); }
+    const tmp = `${target}.restore.tmp`; this.fs.writeFileSync(tmp, bytes); this.fs.renameSync(tmp, target);
+    this.onEvent('restored'); return { restored: true, from: index, kept: kept ? require('node:path').basename(kept) : null };
+  }
+
   // Save what is waiting, then forget everything. With `force`, changes that could not be saved are given up.
   async lock({ force = false } = {}) {
     if (this.state !== 'unlocked') return this.info();

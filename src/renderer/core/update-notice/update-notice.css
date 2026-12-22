@@ -1,0 +1,60 @@
+/* The update notice (docs/update-notice.md). A solid card at the bottom centre of the window, above the content.
+   Colours are the shared theme's tokens and nothing else: no colour of its own, never see-through, no glass.
+   The card's edge is two lines, the text colour with a page-coloured halo outside it. The card can sit over the page
+   or over the desk beside and below it, and in some themes the desk is a mid-tone that no single colour is 3:1 against
+   as well as the page (in Sepia, --text is 2.4:1 on the desk but 12:1 on the page, while the halo is 5:1 on the desk).
+   Between them, every theme's edge is 3:1 or more on both. --chrome-border is a hairline (about 1.3:1) and isn't used. */
+
+.rt-update-notice {
+  position: fixed; left: 50%; transform: translateX(-50%); bottom: 22px; z-index: 55;
+  box-sizing: border-box; width: max-content; max-width: min(560px, calc(100vw - 32px));   /* max-content: half the window is all a box at left: 50% is offered, and it would wrap early */
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 10px;
+  padding: 8px 8px 8px 16px; border-radius: 12px;
+  background: var(--page); color: var(--text); border: 1px solid var(--text);
+  font: 13px/1.4 var(--font-sans, system-ui, sans-serif);
+  box-shadow: 0 0 0 1px var(--page), 0 14px 40px -12px rgba(0, 0, 0, .4);
+}
+.rt-update-notice[hidden] { display: none; }
+.rt-update-body { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; }   /* auto, not a size: a basis wider than the words wraps the buttons for nothing */
+.rt-update-why { color: var(--text-soft); font-size: 12px; }
+
+.rt-update-btn {
+  box-sizing: border-box; min-height: 30px; padding: 5px 12px; border-radius: 8px;
+  font: inherit; font-weight: 600; cursor: pointer;
+}
+.rt-update-primary {
+  background: var(--accent-fill, var(--accent)); color: var(--on-fill, var(--on-accent));
+  border: 1px solid var(--accent-fill, var(--accent));
+}
+.rt-update-later { background: transparent; color: var(--text); border: 1px solid var(--muted); }
+.rt-update-later:hover { border-color: var(--text); }
+/* An update that can't be installed yet: the button stays (and says why, above) but doesn't look ready. */
+.rt-update-primary[aria-disabled="true"] {
+  background: transparent; color: var(--text-soft); border: 1px dashed var(--muted); cursor: not-allowed;
+}
+.rt-update-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* A small dot on a button (Help, or Settings where there is no Help button) while an update waits. It is the colour of
+   the button's own icon: toolbars are saturated in several themes, and the icon's colour is the one that is already
+   readable on whatever the toolbar is. */
+[data-update-dot] { position: relative; }
+[data-update-dot]::after {
+  content: ''; position: absolute; top: 2px; right: 2px; width: 9px; height: 9px; border-radius: 50%;
+  background: currentColor; pointer-events: none;
+}
+
+/* Heard by a screen reader, not seen. */
+.rt-update-sr {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap;
+}
+
+@media (forced-colors: active) {
+  .rt-update-notice { border-color: CanvasText; }
+  .rt-update-btn { border-color: ButtonText; }
+  .rt-update-primary { forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: HighlightText; }
+  .rt-update-primary[aria-disabled="true"] { background: ButtonFace; color: GrayText; border-color: GrayText; }
+  [data-update-dot]::after { forced-color-adjust: none; background: Highlight; }
+}
+
+@media print { .rt-update-notice { display: none !important; } }

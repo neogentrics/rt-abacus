@@ -21,19 +21,20 @@ Goal: Measure the risky parts before building the app. Nothing is released.
 - [x] Licence list for every library and font, read before any is added (one package with no licence field still to read; the ECB and SIX data terms still to read)
 
 ## v0.2 | Alpha: the locked file
-Status: in progress (the app runs and passes its tests on Windows; installers, the updater and the Mac and Linux runs are still to do)
+Status: in progress (the app runs and passes its tests on Windows and Linux; the Windows installer builds; the Linux packages, the Mac run and the first real update are still to do)
 Goal: Make a ledger file, lock it, open it, and put money in it by hand.
 
-- [ ] The updater is in the very first build testers install (same Reader model, update card from recon-core)
+- [~] The updater is in the very first build testers install (the shared updater and update card from recon-core 0.7.0 are in, and nothing is sent unless the person says yes; tested with a stand-in updater, so the first real update still has to be proved on a release)
 - [x] First run: choose a passphrase, see the recovery key once, print it or save it, confirm you did (tested in the real window)
-- [~] Open, lock and auto-lock after idle time; wrong passphrase gives a plain message and a delay (open, lock, wrong passphrase and the delay are tested; the idle timer is tested with a fake clock, not yet in the window)
+- [x] Open, lock and auto-lock after idle time; wrong passphrase gives a plain message and a delay (all tested in the real window, the idle lock with the real timer)
+- [x] Open an earlier copy: the safe save keeps three, and a damaged file can be replaced by one after the passphrase proves it opens (the file replaced is kept, never deleted)
 - [~] Optional remember-on-this-PC through the OS keychain, off by default, and not offered where the system only fakes a keychain (built and unit tested; real Windows keychain only)
 - [x] Check my recovery key button, and the key is checked when the file is made
 - [~] A file holds several ledgers and a list of local users from day one (several ledgers work and are tested; the user list is not shown yet)
 - [x] Accounts: checking, savings, cash, credit card, loan; starting balances (accounts in other currencies work too)
 - [x] Add, edit, split and void transactions by hand; categories; notes; transfers between accounts, also between currencies (voiding keeps the record, as agreed; undo for the last change)
 - [x] Not financial advice notice on first run and in About
-- [~] Looks from recon-theme, Windows, macOS and Linux builds (the theme picker with colours, looks and typefaces works; only Windows is tested so far)
+- [~] Looks from recon-theme, Windows, macOS and Linux builds (the theme picker works; the Windows installer and portable file build and start, with no WinShell or elevate.exe in them; Linux and Mac packages still to build)
 
 ## v0.3 | Alpha: bills and the calendar
 Status: planned

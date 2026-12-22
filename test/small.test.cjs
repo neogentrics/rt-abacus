@@ -40,3 +40,7 @@ test('the shared modules in this app are exactly the pinned tags (offline check 
 test('the shared theme is exactly the pinned tag (offline)', async () => {
   const { verify } = await import('../scripts/theme-sync.mjs'); assert.deepEqual(verify(path.join(__dirname, '..')), []);
 });
+
+test('the shared updater and update card are the copies recon-core v0.7.0 gave, unedited', async () => {
+  const { verify, TAG } = await import('../scripts/core-sync.mjs'); assert.equal(TAG, 'v0.7.0'); assert.deepEqual(verify(path.join(__dirname, '..')), []);
+});

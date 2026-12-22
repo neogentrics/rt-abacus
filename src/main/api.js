@@ -27,7 +27,7 @@ class Args {
   done() { for (const k of Object.keys(this.a)) if (!this.used.has(k)) throw new AppError('bad_request', `${this.c}: unknown argument ${k.slice(0, 30)}.`); }
 }
 
-function createApi({ session, settings, dialogs, money, L, vault, currencies = [], themeLists = () => null, locale = 'en-US', now = () => new Date(), fsApi = require('node:fs'), version = '0.0.0' }) {
+function createApi({ session, settings, dialogs, money, L, vault, currencies = [], themeLists = () => null, locale = 'en-US', now = () => new Date(), fsApi = require('node:fs'), version = '0.0.0', updates = null, openPage = async () => {} }) {
   const grants = new Map(), GRANT_MS = 5 * 60 * 1000; let chosen = null; // the one file the person has chosen to open (a path the screen never sees)
   const grant = (p) => { const token = crypto.randomBytes(16).toString('hex'); grants.set(token, { path: p, until: now().getTime() + GRANT_MS }); for (const [t, g] of grants) if (g.until < now().getTime()) grants.delete(t); return token; };
   const peek = (token) => { const g = grants.get(token); if (!g || g.until < now().getTime()) throw new AppError('bad_request', 'That file choice has expired. Choose it again.'); return g.path; };
@@ -119,6 +119,12 @@ function createApi({ session, settings, dialogs, money, L, vault, currencies = [
       if (!chosen) throw new AppError('bad_request', 'Choose a file first.');
       const info = await session.open({ path: chosen, passphrase, recoveryKey, remembered }); settings.addRecent(chosen); session.setIdleMinutes(settings.get().idleMinutes); return info;
     },
+    // The last three versions the safe save keeps beside the file, and putting one back (the old file is kept, never deleted).
+    'backups.list': (a) => { new Args(a, 'backups.list').done(); if (!chosen) throw new AppError('bad_request', 'Choose a file first.'); return session.backups(chosen); },
+    'backups.restore': async (a) => {
+      const A = new Args(a, 'backups.restore'), index = A.int('index', { min: 1, max: 3 }), passphrase = secret(A, 'passphrase', { optional: true, empty: true }), recoveryKey = secret(A, 'recoveryKey', { optional: true }); A.done();
+      if (!chosen) throw new AppError('bad_request', 'Choose a file first.'); return session.restoreBackup({ path: chosen, index, passphrase, recoveryKey });
+    },
     'file.lock': async (a) => { const A = new Args(a, 'file.lock'), force = A.bool('force'); A.done(); return session.lock({ force }); },
     'currencies.list': (a) => { new Args(a, 'currencies.list').done(); return currencies; },
     'theme.lists': (a) => { new Args(a, 'theme.lists').done(); return themeLists(); },
@@ -193,11 +199,16 @@ function createApi({ session, settings, dialogs, money, L, vault, currencies = [
 
     // ----- settings, notice -----
     'settings.set': (a) => {
-      const A = new Args(a, 'settings.set'), idle = A.int('idleMinutes', { min: 0, max: 240, optional: true }), choice = A.raw('choice'), autoTheme = A.bool('autoTheme', { dflt: undefined }); A.done();
-      const patch = {}; if (idle !== undefined) patch.idleMinutes = idle; if (choice !== undefined) { if (!choice || typeof choice !== 'object' || Array.isArray(choice)) throw new AppError('bad_request', 'settings.set: choice must be an object.'); patch.choice = choice; } if (autoTheme !== undefined) patch.autoTheme = autoTheme;
-      const out = settings.set(patch); if (idle !== undefined) session.setIdleMinutes(idle); return out;
+      const A = new Args(a, 'settings.set'), idle = A.int('idleMinutes', { min: 0, max: 240, optional: true }), choice = A.raw('choice'), autoTheme = A.bool('autoTheme', { dflt: undefined }), updateChecks = A.bool('updateChecks', { dflt: undefined }); A.done();
+      const patch = {}; if (idle !== undefined) patch.idleMinutes = idle; if (choice !== undefined) { if (!choice || typeof choice !== 'object' || Array.isArray(choice)) throw new AppError('bad_request', 'settings.set: choice must be an object.'); patch.choice = choice; } if (autoTheme !== undefined) patch.autoTheme = autoTheme; if (updateChecks !== undefined) patch.updateChecks = updateChecks;
+      const out = settings.set(patch); if (idle !== undefined) session.setIdleMinutes(idle); if (updateChecks && updates) updates.start(); return out;
     },
-    'notice.accept': (a) => { new Args(a, 'notice.accept').done(); return settings.set({ noticeAccepted: true }); },
+    'notice.accept': (a) => { const A = new Args(a, 'notice.accept'), updateChecks = A.bool('updateChecks', { dflt: false }); A.done(); const out = settings.set({ noticeAccepted: true, updateChecks }); if (updateChecks && updates) updates.start(); return out; },
+    // ----- updates: off until the person says yes (see updates.js) -----
+    'update.get': (a) => { new Args(a, 'update.get').done(); return updates ? updates.status() : { state: 'idle', enabled: false }; },
+    'update.check': async (a) => { new Args(a, 'update.check').done(); if (!updates) return { state: 'off' }; const r = await updates.check(); return { state: r.state, version: r.version, message: r.message ? 'Could not reach the release list. Nothing was changed.' : undefined, url: undefined }; },
+    'update.install': (a) => { new Args(a, 'update.install').done(); return updates ? updates.installNow() : false; },
+    'update.openPage': async (a) => { new Args(a, 'update.openPage').done(); if (!updates) return false; await openPage(updates.pageUrl()); return true; },
   };
   const names = Object.freeze(Object.keys(commands));
   async function call(name, args) {

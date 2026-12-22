@@ -2,25 +2,155 @@
   "name": "rt-abacus",
   "productName": "RT Abacus",
   "version": "0.2.0-alpha.1",
-  "description": "A budget and money tracker with personal and business modes, kept in one file locked with your own passphrase.",
+  "description": "A budget and money tracker kept in one file on your own computer, locked with your own passphrase.",
   "author": "Recon Towers Dev Department <author@neogentrics.com>",
   "license": "SEE LICENSE IN LICENSE",
   "private": true,
   "main": "src/main/main.js",
   "homepage": "https://recontowers.com",
-  "repository": { "type": "git", "url": "https://github.com/neogentrics/rt-abacus.git" },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/neogentrics/rt-abacus.git"
+  },
   "bugs": "https://github.com/neogentrics/rt-abacus/issues",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "start": "electron .",
     "test": "node --test \"test/*.test.cjs\"",
     "test:app": "node test/app.e2e.cjs",
     "theme:check": "node scripts/theme-sync.mjs v0.7.1 --check",
-    "modules:check": "node scripts/module-sync.mjs --check"
+    "modules:check": "node scripts/module-sync.mjs --check",
+    "core:check": "node scripts/core-sync.mjs --check",
+    "installer:check": "bash scripts/check-installer.sh",
+    "dist:win": "node scripts/trim-installer.cjs && electron-builder --win --x64 --publish never",
+    "dist:mac": "electron-builder --mac --publish never",
+    "dist:linux": "electron-builder --linux --x64 --publish never"
   },
   "devDependencies": {
     "electron": "^45.3.3",
     "electron-builder": "^26.18.0",
     "playwright-core": "^1.65.2"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  },
+  "build": {
+    "appId": "com.neogentrics.abacus",
+    "productName": "RT Abacus",
+    "copyright": "Recon Towers",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**/*",
+      "package.json",
+      "LICENSE",
+      "THIRD_PARTY_NOTICES.md"
+    ],
+    "electronLanguages": [
+      "en-US"
+    ],
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "neogentrics",
+        "repo": "rt-abacus"
+      }
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "icon": "build/icon.png",
+      "extraFiles": [
+        {
+          "from": "LICENSE",
+          "to": "LICENSE.txt"
+        },
+        {
+          "from": "THIRD_PARTY_NOTICES.md",
+          "to": "THIRD_PARTY_NOTICES.md"
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "deleteAppDataOnUninstall": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "RT Abacus",
+      "include": "build/installer.nsh",
+      "artifactName": "RT-Abacus-Setup-${version}.${ext}",
+      "allowElevation": false,
+      "packElevateHelper": false
+    },
+    "portable": {
+      "artifactName": "RT-Abacus-${version}-Portable.${ext}"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "category": "public.app-category.finance",
+      "icon": "build/icon.png",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "extraResources": [
+        {
+          "from": "LICENSE",
+          "to": "LICENSE.txt"
+        },
+        {
+          "from": "THIRD_PARTY_NOTICES.md",
+          "to": "THIRD_PARTY_NOTICES.md"
+        }
+      ]
+    },
+    "dmg": {
+      "artifactName": "RT-Abacus-${version}-mac-${arch}.${ext}"
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb",
+        "tar.gz"
+      ],
+      "category": "Office",
+      "icon": "build/icon.png",
+      "maintainer": "Recon Towers Dev Department <author@neogentrics.com>",
+      "synopsis": "A private budget and money tracker",
+      "syncDesktopName": true,
+      "artifactName": "RT-Abacus-${version}-linux-${arch}.${ext}",
+      "extraFiles": [
+        {
+          "from": "LICENSE",
+          "to": "LICENSE.txt"
+        },
+        {
+          "from": "THIRD_PARTY_NOTICES.md",
+          "to": "THIRD_PARTY_NOTICES.md"
+        }
+      ]
+    },
+    "deb": {
+      "artifactName": "RT-Abacus-${version}-linux-${arch}.${ext}"
+    }
+  },
+  "overrides": {
+    "electron-updater": {
+      "semver": "^7.8.6"
+    }
   }
 }

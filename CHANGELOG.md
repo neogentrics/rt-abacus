@@ -11,4 +11,8 @@ Nothing released yet. The roadmap lists what is planned.
 - The app window: welcome, make new books, unlock, recovery key screens; accounts, categories, transactions with splits, transfers (also between currencies), void and undo, search; several sets of books in one file (personal and business kept apart); settings with the shared look picker.
 - The locked file (`.rtlg`): scrypt and AES-256-GCM, passphrase and recovery key, safe saves with three backups, idle lock, optional remember-on-this-PC through the OS keychain.
 - The page can only ask the main process for a fixed list of things; it has no file, network or Node access.
-- Tests: 26 unit tests and a 17-step end-to-end run in the real window.
+- Update checks, off until you say yes: a box on the first screen and in Settings, and a Check now button. With it off nothing is sent; with it on the app reads the list of releases on github.com (its name and version only) and shows a card when a new version is ready (an installed Windows app or a Linux AppImage updates itself after you press Restart; other builds are told).
+- Open an earlier copy: a damaged file can be replaced by one of the three copies the safe save keeps, after your passphrase or recovery key proves it opens. The file replaced is kept beside it.
+- Windows installer and portable file (electron-builder), with the same licence clean-up as RT Calculator.
+- The locked file uses scrypt (Argon2id does not run inside Electron).
+- Tests: 38 unit tests and a 20-step end-to-end run in the real window.

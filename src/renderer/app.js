@@ -1,9 +1,9 @@
 // RT Abacus: starting up, choosing which screen to show, and keeping what is on it fresh.
-import { h, clear, call, $, announce } from './dom.js';
+import { h, clear, call, $, announce, modal } from './dom.js';
 import { state, hooks } from './state.js';
 import { welcomeScreen, createScreen, unlockScreen, recoveryScreen } from './welcome.js';
 import { workspaceScreen } from './workspace.js';
-import { noticeDialog, settingsDialog } from './settings.js';
+import { noticeDialog, settingsDialog, checkForUpdates } from './settings.js';
 
 let current = null; // the open screen's node, when it can refresh itself
 
@@ -34,7 +34,8 @@ async function start() { // used after a lock: refresh what the welcome and unlo
 Object.assign(hooks, { render: () => { render(); }, refreshBooks, refreshRows, start });
 
 // ---------- events from the app ----------
-function onEvent({ name, info }) {
+function onEvent({ name, info, status }) {
+  if (name === 'update') { onUpdate(status); return; }
   const was = state.info; state.info = info;
   if (name === 'locked' || name === 'idle-locked') {
     state.books = null; state.rows = { rows: [], total: 0 }; state.recoveryKey = null; state.ui.screen = 'unlock'; state.ui.accountId = null; state.ui.text = '';
@@ -46,7 +47,17 @@ function onEvent({ name, info }) {
   if (name === 'idle-lock-blocked') { announce('The books could not lock yet: finish the recovery key or fix the save problem first.'); }
   if (['saved', 'changed', 'save-error'].includes(name)) current?.status?.();
 }
+function onUpdate(status) { notice.update(status); notice.refresh?.(); }
+// The card for a new version (recon-core's update notice). Nothing here asks the network: the app's main process tells it what the updater found.
+const notice = window.RTUpdate.createUpdateNotice({
+  text: () => ({ ready: 'Version {version} is ready to install.', available: 'Version {version} is available.', restart: 'Restart to update', download: 'Open the download page', later: 'Later', label: 'Update', dot: 'Update ready' }),
+  onRestart: () => call('update.install').catch(() => {}), onDownload: () => call('update.openPage').catch(() => {}),
+  canRestart: () => (state.info?.recoveryPending ? 'Finish your recovery key first.' : ''),
+  dotTarget: () => document.querySelector('#open-settings'),
+});
 function onMenu(cmd) {
+  if (cmd === 'update-restart') { call('update.install').catch(() => {}); return; }
+  if (cmd === 'update-check') { checkForUpdates().then((m) => modal('Check for updates', (dlg, close) => { dlg.append(h('p', { role: 'status', text: m }), h('div', { class: 'dialog-actions' }, h('button', { type: 'button', class: 'big-btn', id: 'update-dialog-close', on: { click: () => close() }, text: 'Close' }))); })); return; }
   if (cmd === 'notice') { noticeDialog(false); return; }
   if (state.info?.state === 'unlocked' && !state.info.recoveryPending) { current?.menu?.(cmd); return; }
   if (state.info?.state !== 'unlocked') { if (cmd === 'new') { state.ui.screen = 'create'; render(); } else if (cmd === 'open') $('#open-books')?.click(); }
@@ -62,6 +73,7 @@ async function boot() {
   if (lists) { const picker = await import('./shared/theme/picker.js'); picker.applyChoice(document.documentElement, state.settings.choice, lists); }
   window.abacus.onEvent(onEvent); window.abacus.onMenu(onMenu);
   for (const ev of ['keydown', 'pointerdown', 'wheel']) document.addEventListener(ev, touch, { passive: true, capture: true });
+  call('update.get').then((u) => { onUpdate(u); }).catch(() => {});
   if (state.info.state === 'unlocked') await refreshBooks();
   render(); document.documentElement.dataset.ready = '1';
   if (!state.settings.noticeAccepted) await noticeDialog(true);

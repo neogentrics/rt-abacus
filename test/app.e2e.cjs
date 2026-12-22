@@ -44,7 +44,7 @@ async function namedControls(where) {
   await launch();
 
   await step('first run: the plain notice, then the welcome screen', async () => {
-    await win.waitForSelector('#notice-ok'); assert.match(await dlg().textContent(), /not give financial, tax or legal advice/); await shot('00-notice'); await win.click('#notice-ok');
+    await win.waitForSelector('#notice-ok'); assert.match(await dlg().textContent(), /not give financial, tax or legal advice/); assert.equal(await win.isChecked('#update-first'), false, 'update checks are off unless the person ticks the box'); assert.match(await dlg().textContent(), /Nothing is sent anywhere unless you tick/); await shot('00-notice'); await win.click('#notice-ok'); await win.waitForFunction(() => !document.querySelector('dialog[open]')); assert.equal((await win.evaluate(() => window.abacus.call('state.get'))).value.settings.updateChecks, false, 'saying I understand is not a yes to update checks');
     assert.equal(await win.textContent('h1'), 'RT Abacus'); await shot('01-welcome'); await namedControls('welcome');
   });
   await step('making books: a weak passphrase is refused in plain words, a good one makes the file', async () => {
@@ -118,6 +118,24 @@ async function namedControls(where) {
     assert.equal((await win.evaluate(() => window.abacus.call('state.get'))).value.idleMinutes, 5); assert.equal((await win.evaluate(() => window.abacus.call('state.get'))).value.settings.choice.theme, 'light', 'the look was saved');
     await win.click('#open-settings'); await dlg().getByRole('radio', { name: /Night/ }).click(); await win.click('#settings-done');
   });
+  await step('updates: off until asked; the card for a new version, Later, and the download page', async () => {
+    const may = (u) => app.evaluate((_, x) => globalThis.__rt.updates.allows(x), u); assert.equal(await may('https://api.github.com/repos/neogentrics/rt-abacus/releases/latest'), false, 'nothing may leave while the setting is off');
+    await win.click('#open-settings'); await dlg().getByRole('heading', { name: 'Updates' }).waitFor(); assert.equal(await win.isChecked('#update-setting'), false); await shot('09e-updates-setting'); await win.click('#settings-done');
+    const emit = (s) => app.evaluate((_, x) => globalThis.__rt.updates._emit(x), s), card = win.locator('.rt-update-notice');
+    assert.equal(await card.isVisible(), false); await win.click('#add-tx'); await win.waitForSelector('dialog[open]'); await win.keyboard.press('Escape');
+    await emit({ state: 'downloading', version: '0.2.1' }); assert.equal(await card.isVisible(), false, 'no card while it downloads');
+    await emit({ state: 'ready', version: '0.2.1' }); await card.waitFor(); assert.match(await card.textContent(), /Version 0\.2\.1 is ready to install\./); assert.match(await card.textContent(), /Restart to update/); await shot('09f-update-ready');
+    await card.getByRole('button', { name: 'Later' }).click(); assert.equal(await card.isVisible(), false); assert.equal(await win.locator('#open-settings[data-update-dot]').count(), 1, 'a dot stays on the Settings button');
+    await emit({ state: 'available', version: '0.2.2', url: 'https://github.com/neogentrics/rt-abacus/releases/tag/v0.2.2' }); await card.waitFor(); assert.match(await card.textContent(), /Version 0\.2\.2 is available\./);
+    await card.getByRole('button', { name: 'Open the download page' }).click(); await win.waitForTimeout(200); assert.equal(await app.evaluate(() => globalThis.__rt.opened), 'https://github.com/neogentrics/rt-abacus/releases/tag/v0.2.2', 'the page the updater found, and only that');
+    await card.getByRole('button', { name: 'Later' }).click();
+  });
+  await step('idle lock in the real window: after the quiet time the books lock themselves and nothing of them stays on the page', async () => {
+    assert.equal((await win.evaluate(() => window.abacus.call('state.get'))).value.state, 'unlocked'); assert.ok((await win.content()).includes('Grocer') || (await side()).length > 0);
+    await app.evaluate(() => { globalThis.__rt.session.idleMs = 1200; globalThis.__rt.session.touch(); }); // the real timer, a short quiet time
+    await win.waitForSelector('#unlock-go', { timeout: 15000 }); assert.match(await win.textContent('.notice-line, [role=alert]'), /Locked after/); assert.ok(!(await win.content()).includes('Grocer'), 'nothing of the books stays on the page'); assert.equal((await win.evaluate(() => window.abacus.call('tx.list', { ledgerId: 'x' }))).ok, false, 'the app refuses book commands while locked');
+    await shot('10a-idle-locked'); await win.getByLabel('Passphrase').fill(PASS); await win.click('#unlock-go'); await win.waitForSelector('#add-tx'); await app.evaluate(() => { globalThis.__rt.session.idleMs = 600000; globalThis.__rt.session.touch(); });
+  });
   await step('locking: the books vanish from the page; a wrong passphrase says so; the right one opens them', async () => {
     await win.click('#lock'); await win.waitForSelector('#unlock-go'); assert.ok(!(await win.content()).includes('Grocer'), 'nothing of the books stays on the page'); assert.match(await win.textContent('h2'), /Open .*\.rtlg/); await shot('10-unlock'); await namedControls('unlock');
     await win.getByLabel('Passphrase').fill('not the passphrase at all'); await win.click('#unlock-go'); await win.waitForFunction(() => /Wrong passphrase/.test(document.getElementById('unlock-error').textContent));
@@ -130,6 +148,17 @@ async function namedControls(where) {
     const s = await side(); assert.match(s.join('|'), /Checking.*\$/); assert.match(s.join('|'), /UK bank.*£129\.00/); await shot('12-workspace');
     await app.close(); await launch(); await win.click('#open-books'); /* the dialog is stubbed: nothing chosen */ await next(books); await win.click('#open-books'); await win.waitForSelector('#unlock-go');
     await win.click('#use-key'); await win.getByLabel('Recovery key').fill(recoveryKey.toLowerCase().replace(/-/g, ' ')); await win.click('#unlock-go'); await win.waitForSelector('#add-tx'); assert.ok((await side()).length >= 5, 'the recovery key opens the same books');
+  });
+  await step('earlier copies: a damaged file is refused in plain words, and an earlier copy is put back with the passphrase; the damaged file is kept', async () => {
+    await win.click('#lock'); await win.waitForSelector('#unlock-go'); await app.close();
+    const good = fs.readFileSync(books); assert.ok(fs.existsSync(`${books}.bak1`), 'the safe save kept earlier copies beside the file'); fs.writeFileSync(books, good.subarray(0, 300));
+    await launch(); await win.click('.recent-item'); await win.waitForSelector('#unlock-go'); await win.getByLabel('Passphrase').fill(PASS); await win.click('#unlock-go');
+    await win.waitForFunction(() => document.getElementById('unlock-error').textContent.length > 10); const said = await win.textContent('#unlock-error'); assert.ok(!/undefined|\[object|Error:/.test(said), said); await shot('12-damaged');
+    await win.click('#restore-copy'); await dlg().getByRole('heading', { name: 'Earlier copies' }).waitFor(); assert.ok((await dlg().locator('input[type=radio]').count()) >= 1); await shot('12a-earlier-copies');
+    await dlg().getByLabel('Passphrase', { exact: true }).fill('not the passphrase at all'); await win.click('#restore-go'); await win.waitForFunction(() => /Wrong passphrase/.test(document.getElementById('restore-error').textContent)); assert.equal(fs.readFileSync(books).length, 300, 'a refused restore changes nothing');
+    await dlg().getByLabel('Passphrase', { exact: true }).fill(PASS); await win.click('#restore-go'); await win.waitForFunction(() => /^Done\./.test(document.getElementById('restore-result').textContent)); await shot('12b-restored');
+    assert.ok(fs.readdirSync(os.tmpdir()).some((n) => n.startsWith(`${path.basename(books)}.replaced-`)), 'the damaged file was kept'); await win.click('#restore-close');
+    await win.getByLabel('Passphrase').fill(PASS); await win.click('#unlock-go'); await win.waitForSelector('#add-tx'); assert.ok((await side()).some((s) => /Checking/.test(s)), 'the books open with their accounts');
   });
   await step('what the page cannot do', async () => {
     const r = await win.evaluate(async () => {

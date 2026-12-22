@@ -1,5 +1,5 @@
 // The screens before the books are open: welcome, making new books, unlocking, and the recovery key.
-import { h, call, field, announce, ApiError } from './dom.js';
+import { h, call, field, announce, modal, ApiError } from './dom.js';
 import { currencyName } from './format.js';
 import { state, hooks } from './state.js';
 
@@ -58,6 +58,23 @@ export function createScreen() {
 }
 
 // ---------- unlocking ----------
+// Earlier copies: the safe save keeps the last three versions beside the file. If the file is damaged, or the latest changes were a mistake, one can be put back.
+async function restoreDialog() {
+  const info = await call('backups.list'), when = (iso) => new Intl.DateTimeFormat(state.locale, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso));
+  return modal('Earlier copies', (dlg, close) => {
+    const done = h('button', { type: 'button', class: 'tb-btn', id: 'restore-close', on: { click: () => close() }, text: 'Close' });
+    if (!info.copies.length) { dlg.append(h('p', { id: 'restore-none', text: 'No earlier copies were found beside this file. One is kept each time the books are saved, up to three.' }), h('div', { class: 'dialog-actions' }, done)); return; }
+    let pick = info.copies[0].index; const radios = info.copies.map((c, i) => h('label', { class: 'check' }, h('input', { type: 'radio', name: 'copy', value: String(c.index), checked: i === 0, on: { change: () => { pick = c.index; } } }), h('span', { text: `${i === 0 ? 'Newest copy' : `Older copy ${i + 1}`}: saved ${when(c.modified)} (${Math.max(1, Math.round(c.size / 1024))} KB)` })));
+    const pass = field('Passphrase', h('input', { type: 'password', autocomplete: 'off', maxlength: '1000' }), { hint: 'The passphrase that copy had when it was saved. If you changed it since, use the old one, or type the recovery key below.' }), key = field('Recovery key (instead of the passphrase)', h('input', { type: 'text', autocomplete: 'off', spellcheck: 'false', maxlength: '60' }));
+    const out = h('p', { role: 'status', id: 'restore-result' }), err = h('p', { class: 'field-error form-error', role: 'alert', id: 'restore-error' }), go = h('button', { type: 'submit', class: 'big-btn', id: 'restore-go', text: 'Put this copy back' });
+    dlg.append(h('form', { novalidate: true, on: { submit: async (e) => { e.preventDefault(); err.textContent = ''; go.disabled = true; try {
+      const args = { index: pick }; if (key.control.value.trim()) args.recoveryKey = key.control.value; else args.passphrase = pass.control.value;
+      const r = await call('backups.restore', args); pass.control.value = key.control.value = ''; out.textContent = `Done. The file you had before was kept as ${r.kept || '(there was none)'}. Now open the books as usual.`; go.hidden = true; announce(out.textContent); state.ui.message = 'An earlier copy was put back. Open the books as usual.';
+    } catch (ex) { go.disabled = false; err.textContent = ex.message; announce(ex.message); } } } },
+      h('p', { text: 'The safe save keeps the last three versions of your books beside the file. Putting one back replaces the file with it. The file you have now is not deleted: it is kept beside, with a new name.' }), h('fieldset', {}, h('legend', { text: 'Which copy' }), ...radios), pass, key, err, out, h('div', { class: 'dialog-actions' }, done, go)));
+  });
+}
+
 export function unlockScreen() {
   const chosen = state.chosen || { name: 'your books', remembered: false }; let useKey = false;
   const pass = field('Passphrase', h('input', { type: 'password', autocomplete: 'current-password', spellcheck: 'false', maxlength: '1000' }));
@@ -79,7 +96,7 @@ export function unlockScreen() {
   const form = h('form', { novalidate: true, on: { submit: (e) => { e.preventDefault(); open(useKey ? { recoveryKey: key.control.value } : { passphrase: pass.control.value }); } } },
     h('h2', { text: `Open ${chosen.name}` }), state.ui.message && h('p', { class: 'notice-line', role: 'status', text: state.ui.message }), passBox, keyBox, remember, err,
     h('div', { class: 'dialog-actions' }, h('button', { type: 'button', class: 'tb-btn', on: { click: () => { state.chosen = null; state.ui.screen = 'welcome'; state.ui.message = ''; hooks.render(); } }, text: 'Choose another file' }), go),
-    h('p', {}, toggle));
+    h('p', {}, toggle), h('p', {}, h('button', { type: 'button', class: 'link-btn', id: 'restore-copy', on: { click: () => restoreDialog().then(() => { err.textContent = ''; }).catch((e) => { err.textContent = e.message; }) }, text: 'Something wrong with this file? Open an earlier copy\u2026' })));
   if (chosen.remembered) form.querySelector('.dialog-actions').before(h('button', { type: 'button', class: 'tb-btn', id: 'open-remembered', on: { click: () => open({ remembered: true }) }, text: 'Open without a passphrase (remembered on this PC)' }));
   setTimeout(() => pass.control.focus(), 0);
   return h('main', { class: 'screen unlock', 'aria-label': 'Open your books' }, h('div', { class: 'welcome-card' }, form, h('p', { class: 'fine', text: NOTICE })));

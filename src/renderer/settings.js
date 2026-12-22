@@ -5,9 +5,12 @@ import { state, hooks } from './state.js';
 export const NOTICE_TITLE = 'Not financial advice';
 export const NOTICE_TEXT = 'RT Abacus keeps your records and does arithmetic with them. It does not give financial, tax or legal advice. An exchange rate it shows is for information only and is not the rate any bank or shop will give you. Check anything that matters with a qualified person.';
 
-export const noticeDialog = (first = false) => modal(first ? 'Before you start' : NOTICE_TITLE, (dlg, close) => {
-  dlg.append(h('p', { text: NOTICE_TEXT }), h('p', { text: 'Your books are kept in one file on this computer, locked with your passphrase. Nothing is sent anywhere.' }), h('div', { class: 'dialog-actions' }, h('button', { type: 'button', class: 'big-btn', id: 'notice-ok', on: { click: () => close(true) }, text: first ? 'I understand' : 'Close' })));
-}).then(async (ok) => { if (first && ok) state.settings = await call('notice.accept'); });
+export const UPDATE_HINT = 'Looks at the list of RT Abacus releases on github.com about every six hours. It sends only the app\u2019s name and version, nothing about you or your books. Off unless you turn it on.';
+
+export const noticeDialog = (first = false) => { let wantUpdates = false; return modal(first ? 'Before you start' : NOTICE_TITLE, (dlg, close) => {
+  const ask = first ? h('label', { class: 'check' }, h('input', { type: 'checkbox', id: 'update-first', on: { change: (e) => { wantUpdates = e.target.checked; } } }), h('span', {}, h('strong', { text: 'Tell me when a new version is out. ' }), h('span', { class: 'fine', text: UPDATE_HINT }))) : null;
+  dlg.append(h('p', { text: NOTICE_TEXT }), h('p', { text: first ? 'Your books are kept in one file on this computer, locked with your passphrase. Nothing is sent anywhere unless you tick the box below.' : 'Your books are kept in one file on this computer, locked with your passphrase. Nothing is sent anywhere.' }), ask, h('div', { class: 'dialog-actions' }, h('button', { type: 'button', class: 'big-btn', id: 'notice-ok', on: { click: () => close(true) }, text: first ? 'I understand' : 'Close' })));
+}).then(async (ok) => { if (first && ok) state.settings = await call('notice.accept', { updateChecks: wantUpdates }); }); };
 
 function passphraseDialog() {
   return modal('Change passphrase', (dlg, close) => {
@@ -40,10 +43,24 @@ export async function settingsDialog() {
     const idle = field('Lock after', h('select', {}, ...[[0, 'Never'], [1, '1 minute'], [5, '5 minutes'], [10, '10 minutes'], [15, '15 minutes'], [30, '30 minutes'], [60, '1 hour']].map(([v, l]) => h('option', { value: String(v), text: l }))), { hint: 'Without any use. Your changes are saved first.' }); idle.control.value = String(state.settings.idleMinutes);
     idle.control.addEventListener('change', async () => { try { state.settings = await call('settings.set', { idleMinutes: Number(idle.control.value) }); state.info = await call('state.get'); announce('Saved.'); } catch (ex) { idle.setError(ex.message); } });
     const kc = state.info?.keychain, remember = kc?.ok ? h('label', { class: 'check' }, h('input', { type: 'checkbox', id: 'remember-setting', checked: state.info.remembered, on: { change: async (e) => { try { state.info = await call('remember.set', { enabled: e.target.checked }); announce(e.target.checked ? 'Remembered on this PC.' : 'Forgotten.'); } catch (ex) { e.target.checked = !e.target.checked; announce(ex.message); } } } }), ' Remember on this PC, so I do not have to type my passphrase here') : h('p', { class: 'fine', text: `Remembering is not offered on this computer: ${kc?.reason || 'no protected store.'}` });
+    const upd = h('input', { type: 'checkbox', id: 'update-setting', checked: !!state.settings.updateChecks, on: { change: async (e) => { try { state.settings = await call('settings.set', { updateChecks: e.target.checked }); announce('Saved.'); } catch (ex) { e.target.checked = !e.target.checked; updResult.textContent = ex.message; } } } }), updResult = h('p', { class: 'fine', id: 'update-result', role: 'status' });
+    const checkNow = h('button', { type: 'button', class: 'tb-btn', id: 'update-check-now', text: 'Check now', on: { click: async () => { updResult.textContent = 'Looking\u2026'; updResult.textContent = await checkForUpdates(); } } });
+    const updates = h('div', { class: 'updates' }, h('label', { class: 'check' }, upd, h('span', {}, h('strong', { text: 'Tell me when a new version is out. ' }), h('span', { class: 'fine', text: UPDATE_HINT }))), h('div', { class: 'actions' }, checkNow), updResult);
     const btn = (text, id, fn) => h('button', { type: 'button', class: 'tb-btn', id, on: { click: fn }, text });
-    dlg.append(h('section', {}, h('h3', { text: 'Look' }), look), h('section', {}, h('h3', { text: 'Privacy' }), idle, remember),
+    dlg.append(h('section', {}, h('h3', { text: 'Look' }), look), h('section', {}, h('h3', { text: 'Privacy' }), idle, remember), h('section', {}, h('h3', { text: 'Updates' }), updates),
       h('section', {}, h('h3', { text: 'Passphrase and recovery key' }), h('div', { class: 'actions' }, btn('Change passphrase\u2026', 'change-pass', () => passphraseDialog()), btn('Check my recovery key\u2026', 'check-recovery', () => checkRecoveryDialog()), btn('Make a new recovery key\u2026', 'renew-recovery', () => { close(); renewRecoveryDialog(); }))),
       h('section', {}, h('h3', { text: NOTICE_TITLE }), h('p', { class: 'fine', text: NOTICE_TEXT }), h('p', { class: 'fine', text: `RT Abacus ${state.version}, by the Recon Towers Dev Department.` })),
       h('div', { class: 'dialog-actions' }, h('button', { type: 'button', class: 'big-btn', id: 'settings-done', on: { click: () => close() }, text: 'Done' })));
   }, { wide: true });
+}
+
+/** "Check now" and Help, Check for Updates: one look at the release list, and the answer in plain words. */
+export async function checkForUpdates() {
+  try {
+    const r = await call('update.check');
+    if (r.state === 'off') return 'Update checks are switched off on this computer.';
+    if (r.state === 'error') return r.message || 'Could not reach the release list. Nothing was changed.';
+    if (r.state === 'current') return 'RT Abacus is up to date.';
+    return r.state === 'downloading' ? `Version ${r.version} is available and is downloading. You will be asked before it is installed.` : `Version ${r.version} is available.`;
+  } catch (e) { return e.message; }
 }

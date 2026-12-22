@@ -93,3 +93,16 @@ test('the app never overwrites, and a person with two kinds of books keeps them 
   assert.equal(await code(r.call('ledger.add', { name: 'x', kind: 'club', currency: 'USD' })), 'bad_request'); assert.equal(await code(r.call('ledger.add', { name: 'x', kind: 'personal', currency: 'ZZZ' })), 'bad_currency'); const personalAcct = (await r.call('account.add', { ledgerId: lg, name: 'P', type: 'cash', openedOn: '2026-01-01' })).id;
   assert.equal(await code(r.call('tx.add', entry(personalAcct, { categoryId: sales }))), 'ledger_invalid', 'a category of another ledger is refused');
 });
+
+test('update commands: nothing without a yes, the first-run yes is remembered, and the page can only open the release page the app chose', async () => {
+  const dir = tmp(), ctx = makeSession(), settings = makeSettings({ dir }), seen = { started: 0, opened: [], installs: 0 };
+  const updates = { start: () => { seen.started++; }, status: () => ({ state: 'idle', enabled: settings.get().updateChecks }), check: async () => ({ state: 'available', version: '0.2.1', url: 'https://x' }), installNow: () => { seen.installs++; return true; }, pageUrl: () => 'https://github.com/neogentrics/rt-abacus/releases/latest' };
+  const api = createApi({ session: ctx.session, settings, dialogs: {}, money, L, vault, version: '0.2.0-alpha.1', updates, openPage: async (u) => seen.opened.push(u) });
+  assert.equal((await api.call('update.get')).enabled, false); assert.equal(seen.started, 0);
+  const s = await api.call('notice.accept'); assert.equal(s.updateChecks, false, 'accepting the notice is not a yes to checking'); assert.equal(seen.started, 0);
+  assert.equal((await api.call('settings.set', { updateChecks: true })).updateChecks, true); assert.equal(seen.started, 1);
+  assert.deepEqual(await api.call('update.check'), { state: 'available', version: '0.2.1', message: undefined, url: undefined }, 'the page gets the state and version only');
+  assert.equal(await api.call('update.install'), true); await assert.rejects(() => api.call('update.openPage', { url: 'https://evil.example' }), /Unknown|argument/i); assert.equal(await api.call('update.openPage'), true); assert.deepEqual(seen.opened, ['https://github.com/neogentrics/rt-abacus/releases/latest']);
+  const api2 = createApi({ session: ctx.session, settings: makeSettings({ dir: tmp() }), dialogs: {}, money, L, vault, updates }); assert.equal((await api2.call('notice.accept', { updateChecks: true })).updateChecks, true);
+  assert.equal((await createApi({ session: ctx.session, settings: makeSettings({ dir: tmp() }), dialogs: {}, money, L, vault }).call('update.check')).state, 'off', 'no updater built in: off');
+});

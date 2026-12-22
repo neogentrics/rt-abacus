@@ -128,3 +128,33 @@ test('speed: a large set of books saves and opens quickly enough to save on ever
   const t0 = process.hrtime.bigint(); session.commit(); session.saveNow(); const saveMs = Number(process.hrtime.bigint() - t0) / 1e6; await session.lock(); const t1 = process.hrtime.bigint(); const re = makeSession(); await re.session.open({ path: p, passphrase: PASS }); const openMs = Number(process.hrtime.bigint() - t1) / 1e6;
   assert.equal(re.session.ledger.transactions({ includeOpening: false }).length, 20000); console.log(`  20,000 transactions: one save ${saveMs.toFixed(0)} ms (${(fs.statSync(p).size / 1e6).toFixed(1)} MB), open ${openMs.toFixed(0)} ms`); assert.ok(saveMs < 8000 && openMs < 8000);
 });
+
+test('earlier copies: listed, put back only after the passphrase opens them, and the file being replaced is kept', async () => {
+  const ctx = await made(); const { session, path: p } = ctx; confirm(session, ctx.r.recoveryKey); const led = session.ledger, lg = led.ledgers()[0].id;
+  const save = () => { session.commit(); session.saveNow(); };
+  const acct = led.addAccount({ ledgerId: lg, name: 'Checking', openedOn: '2026-01-01' }); save();
+  for (let i = 1; i <= 4; i++) { led.addTransaction({ type: 'entry', accountId: acct, date: '2026-02-01', amount: BigInt(i * 100), payee: `Shop ${i}`, memo: '' }); save(); }
+  const files = () => fs.readdirSync(path.dirname(p)).filter((n) => n.startsWith(path.basename(p))).sort();
+  assert.ok(files().includes(`${path.basename(p)}.bak1`) && files().includes(`${path.basename(p)}.bak3`) && !files().some((n) => n.endsWith('.bak4')), 'three copies are kept');
+  await session.lock();
+  const b = session.backups(p); assert.equal(b.main, 'present'); assert.deepEqual(b.copies.map((c) => c.index), [1, 2, 3]); assert.ok(b.copies.every((c) => c.size > 100 && !Number.isNaN(Date.parse(c.modified))));
+  // damage the file
+  const good = fs.readFileSync(p); fs.writeFileSync(p, good.subarray(0, 300)); const damaged = fs.readFileSync(p);
+  await assert.rejects(() => makeSession().session.open({ path: p, passphrase: PASS }), (e) => ['damaged', 'truncated'].includes(e.code));
+  // refused: wrong passphrase, wrong copy number, a copy that is itself damaged
+  await assert.rejects(() => session.restoreBackup({ path: p, index: 1, passphrase: 'not the passphrase at all' }), (e) => e.code === 'wrong_secret'); assert.deepEqual(fs.readFileSync(p), damaged, 'a refused restore changes nothing');
+  await assert.rejects(() => session.restoreBackup({ path: p, index: 4, passphrase: PASS }), (e) => e.code === 'bad_request');
+  const bak3 = fs.readFileSync(`${p}.bak3`), flipped = Buffer.from(bak3); flipped[flipped.length - 20] ^= 1; fs.writeFileSync(`${p}.bak3`, flipped);
+  await assert.rejects(() => session.restoreBackup({ path: p, index: 3, passphrase: PASS }), (e) => e.code === 'damaged'); assert.deepEqual(fs.readFileSync(p), damaged); fs.writeFileSync(`${p}.bak3`, bak3);
+  // restored
+  const r = await session.restoreBackup({ path: p, index: 1, passphrase: PASS }); assert.equal(r.restored, true); assert.match(r.kept, /\.replaced-\d{8}-\d{6}(-\d+)?$/);
+  assert.deepEqual(fs.readFileSync(p), fs.readFileSync(`${p}.bak1`), 'the file is that copy, byte for byte'); assert.deepEqual(fs.readFileSync(path.join(path.dirname(p), r.kept)), damaged, 'what was replaced is kept, not deleted');
+  assert.equal(fs.existsSync(`${p}.restore.tmp`), false); const again = makeSession(); await again.session.open({ path: p, passphrase: PASS }); assert.ok(again.session.ledger.transactions({ includeOpening: false }).length >= 3, 'the books open and hold the earlier entries');
+  await assert.rejects(() => again.session.restoreBackup({ path: p, index: 1, passphrase: PASS }), (e) => e.code === 'already_open', 'not while books are open');
+  // the recovery key works too
+  await again.session.lock(); const r2 = await again.session.restoreBackup({ path: p, index: 2, recoveryKey: ctx.r.recoveryKey }); assert.equal(r2.from, 2);
+});
+test('earlier copies: none beside the file, and the failure delay applies', async () => {
+  const ctx = await made(); confirm(ctx.session, ctx.r.recoveryKey); await ctx.session.lock(); assert.deepEqual(ctx.session.backups(ctx.path), { main: 'present', copies: [] });
+  await assert.rejects(() => ctx.session.restoreBackup({ path: ctx.path, index: 1, passphrase: PASS }), (e) => e.code === 'unreadable');
+});

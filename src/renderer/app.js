@@ -1,0 +1,69 @@
+// RT Abacus: starting up, choosing which screen to show, and keeping what is on it fresh.
+import { h, clear, call, $, announce } from './dom.js';
+import { state, hooks } from './state.js';
+import { welcomeScreen, createScreen, unlockScreen, recoveryScreen } from './welcome.js';
+import { workspaceScreen } from './workspace.js';
+import { noticeDialog, settingsDialog } from './settings.js';
+
+let current = null; // the open screen's node, when it can refresh itself
+
+function screenName() {
+  if (state.info?.state === 'unlocked') return state.info.recoveryPending ? 'recovery' : 'workspace';
+  return ['welcome', 'create', 'unlock'].includes(state.ui.screen) ? state.ui.screen : 'welcome';
+}
+function render() {
+  const root = $('#root'), name = screenName(); clear(root); current = null;
+  const build = { welcome: welcomeScreen, create: createScreen, unlock: unlockScreen, recovery: recoveryScreen, workspace: workspaceScreen }[name];
+  const node = build(); root.append(node); if (node.refresh) current = node; document.title = name === 'workspace' && state.info?.fileName ? `${state.info.fileName}: RT Abacus` : 'RT Abacus';
+  const focus = node.querySelector('[autofocus]') || (name === 'welcome' ? node.querySelector('#new-books') : null); focus?.focus();
+}
+async function refreshBooks() {
+  if (state.info?.state !== 'unlocked') { state.books = null; return; }
+  state.books = await call('books.get'); if (!state.books.ledgers.some((l) => l.id === state.ui.ledgerId)) { state.ui.ledgerId = state.books.ledgers[0]?.id || null; state.ui.accountId = null; }
+  if (state.ui.accountId && !state.books.accounts.some((a) => a.id === state.ui.accountId)) state.ui.accountId = null;
+}
+async function refreshRows() {
+  if (!state.books) return;
+  const args = { ledgerId: state.ui.ledgerId, status: state.ui.showVoid ? 'any' : 'active', limit: state.ui.limit }; if (state.ui.accountId) args.accountId = state.ui.accountId; if (state.ui.text.trim()) args.text = state.ui.text.trim();
+  state.rows = await call('tx.list', args);
+}
+async function loadRecent() { try { state.recent = await call('recent.list'); } catch { state.recent = []; } }
+async function start() { // used after a lock: refresh what the welcome and unlock screens need, then draw
+  await loadRecent(); render();
+}
+Object.assign(hooks, { render: () => { render(); }, refreshBooks, refreshRows, start });
+
+// ---------- events from the app ----------
+function onEvent({ name, info }) {
+  const was = state.info; state.info = info;
+  if (name === 'locked' || name === 'idle-locked') {
+    state.books = null; state.rows = { rows: [], total: 0 }; state.recoveryKey = null; state.ui.screen = 'unlock'; state.ui.accountId = null; state.ui.text = '';
+    state.ui.message = name === 'idle-locked' ? `Locked after ${was?.idleMinutes ?? info.idleMinutes} minutes without use.` : '';
+    // The lock forgot the file's path on the screen's side; ask the app for the last file again, so the unlock screen knows it and whether a key is remembered.
+    loadRecent().then(() => call('file.choose', { recent: 0 })).then((c) => { state.chosen = c; render(); }).catch(() => { state.ui.screen = 'welcome'; render(); });
+    return;
+  }
+  if (name === 'idle-lock-blocked') { announce('The books could not lock yet: finish the recovery key or fix the save problem first.'); }
+  if (['saved', 'changed', 'save-error'].includes(name)) current?.status?.();
+}
+function onMenu(cmd) {
+  if (cmd === 'notice') { noticeDialog(false); return; }
+  if (state.info?.state === 'unlocked' && !state.info.recoveryPending) { current?.menu?.(cmd); return; }
+  if (state.info?.state !== 'unlocked') { if (cmd === 'new') { state.ui.screen = 'create'; render(); } else if (cmd === 'open') $('#open-books')?.click(); }
+}
+
+// Any use of the window keeps the books unlocked: tell the app, at most every few seconds.
+let lastTouch = 0;
+function touch() { const t = Date.now(); if (t - lastTouch < 5000 || state.info?.state !== 'unlocked') return; lastTouch = t; call('activity.touch').catch(() => {}); }
+
+async function boot() {
+  const s = await call('state.get'); state.info = s; state.locale = s.locale; state.settings = s.settings; state.version = s.version;
+  const [currencies, lists] = await Promise.all([call('currencies.list'), call('theme.lists')]); state.currencies = currencies; state.lists = lists; await loadRecent();
+  if (lists) { const picker = await import('./shared/theme/picker.js'); picker.applyChoice(document.documentElement, state.settings.choice, lists); }
+  window.abacus.onEvent(onEvent); window.abacus.onMenu(onMenu);
+  for (const ev of ['keydown', 'pointerdown', 'wheel']) document.addEventListener(ev, touch, { passive: true, capture: true });
+  if (state.info.state === 'unlocked') await refreshBooks();
+  render(); document.documentElement.dataset.ready = '1';
+  if (!state.settings.noticeAccepted) await noticeDialog(true);
+}
+boot().catch((e) => { clear($('#root')).append(h('main', { class: 'screen' }, h('div', { class: 'welcome-card' }, h('h1', { text: 'RT Abacus could not start' }), h('p', { text: String(e && e.message || e) })))); document.documentElement.dataset.ready = '1'; });

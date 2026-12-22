@@ -1,0 +1,167 @@
+'use strict';
+// The unlocked books, in the main process only. Nothing here knows about Electron or a screen, so it is tested without either.
+//
+// What it holds while unlocked: the file's bytes, the FILE KEY (so saving needs no passphrase), and the books (recon-ledger) in memory.
+// The renderer never sees the key, the passphrase after it is checked, or the bytes: it asks for views of the books and sends changes.
+//
+// The rules:
+//  - A file is only ever replaced by a whole new file that was read back and proven to open (recon-vault's saveAtomic), and the
+//    last few copies are kept beside it (.bak1 to .bak3).
+//  - Every change is saved shortly after it is made (a quarter of a second, so a burst of changes is one save). Locking and quitting
+//    save first; if the save fails the app says so and does not lock until the person chooses to lose the changes.
+//  - Wrong passphrases are slowed down: the first three tries are free, then each wait doubles up to eight seconds, per file.
+//  - After a set time with no activity the books lock themselves. Locking zeroes the file key and drops the books.
+//  - A new file's recovery key is shown once. The books stay locked-for-leaving until the person confirms they have it.
+//  - "Remember on this PC" keeps the FILE KEY (not the passphrase) in the operating system's own protected store, only where that
+//    store is real; it is revoked when the passphrase changes.
+//  - The first thing on a bad file is a plain sentence, never a stack trace.
+
+const fs = require('node:fs');
+const path = require('node:path');
+
+class AppError extends Error { constructor(code, message, extra) { super(message || code); this.name = 'AppError'; this.code = code; if (extra) Object.assign(this, extra); } }
+const MIN_PASSPHRASE = 12, FILE_EXTENSION = '.rtlg', DEFAULT_IDLE_MS = 10 * 60 * 1000;
+
+// A rough count of how hard a passphrase is to guess, for a meter. It is an estimate and says so: it cannot know a person's pet names.
+function strength(passphrase) {
+  const p = String(passphrase ?? '').normalize('NFKC'); if (!p) return { bits: 0, label: 'empty' };
+  const pools = [[/[a-z]/, 26], [/[A-Z]/, 26], [/\d/, 10], [/[^A-Za-z0-9\s]/, 32], [/\s/, 1], [/[^\u0000-\u007f]/, 100]];
+  const pool = pools.reduce((n, [re, size]) => n + (re.test(p) ? size : 0), 0) || 1, unique = new Set(p).size;
+  let bits = Math.min(p.length, unique * 3) * Math.log2(pool);
+  if (/^(.)\1+$/.test(p) || /^(?:0123|1234|abcd|qwer|asdf|pass|word)/i.test(p)) bits = Math.min(bits, 20);
+  if (/\s/.test(p.trim()) && p.trim().split(/\s+/).length >= 4) bits = Math.max(bits, Math.min(p.trim().split(/\s+/).length * 11, 90)); // a few random words: about 11 bits each
+  bits = Math.round(bits);
+  return { bits, label: bits < 40 ? 'weak' : bits < 60 ? 'fair' : bits < 80 ? 'good' : 'strong' };
+}
+function passphraseProblem(passphrase) {
+  const p = String(passphrase ?? '').normalize('NFKC');
+  if ([...p].length < MIN_PASSPHRASE) return { code: 'weak_passphrase', message: `Use at least ${MIN_PASSPHRASE} characters. A few ordinary words in a row, with spaces, is easy to remember and hard to guess.` };
+  if (new Set(p).size < 5) return { code: 'weak_passphrase', message: 'That has too few different characters. Try a few ordinary words.' };
+  if (strength(p).bits < 40) return { code: 'weak_passphrase', message: 'That is too easy to guess. Try a few ordinary words in a row, with spaces.' };
+  return null;
+}
+const normalizeRecoveryTail = (s) => String(s ?? '').toUpperCase().replace(/[\s-]/g, '').replace(/0/g, 'O').replace(/1/g, 'I').replace(/8/g, 'B');
+
+class Session {
+  constructor({ vault, L, money, fsApi = fs, keychain = null, now = Date.now, wait = (ms) => new Promise((r) => setTimeout(r, ms)), timers = { set: setTimeout, clear: clearTimeout },
+    params, onEvent = () => {}, idleMs = DEFAULT_IDLE_MS, saveDelayMs = 250 }) {
+    Object.assign(this, { vault, L, money, fs: fsApi, keychain, now, wait, timers, params: params || vault.DEFAULT_PARAMS, onEvent, idleMs, saveDelayMs });
+    this.state = 'locked'; this.path = null; this.file = null; this.dek = null; this.ledger = null; this.pendingRecovery = null;
+    this.dirty = false; this.saveTimer = null; this.idleTimer = null; this.failures = new Map(); this.lastSaveError = null; this.lastSaved = null;
+  }
+
+  // ---------- what a screen may know ----------
+  info() {
+    const unlocked = this.state === 'unlocked';
+    return { state: this.state, path: unlocked ? this.path : null, fileName: unlocked ? path.basename(this.path) : null, revision: unlocked ? this.ledger.revision : null, dirty: this.dirty, saveError: this.lastSaveError,
+      recoveryPending: Boolean(this.pendingRecovery), remembered: unlocked ? this.isRemembered() : false, idleMinutes: Math.round(this.idleMs / 60000), lastSaved: this.lastSaved,
+      keychain: this.keychain ? this.keychain.status() : { ok: false, reason: 'No protected store on this computer.' } };
+  }
+  need() { if (this.state !== 'unlocked') throw new AppError('locked', 'The books are locked.'); return this.ledger; }
+  isRemembered() { try { return Boolean(this.keychain && this.keychain.has(this.vault.fileId(this.file))); } catch { return false; } }
+
+  // ---------- making, opening, locking ----------
+  async create({ path: target, passphrase, ledgerName = 'Personal', kind = 'personal', currency = 'USD', remember = false }) {
+    if (this.state === 'unlocked') throw new AppError('already_open', 'Lock the books you have open first.');
+    if (typeof target !== 'string' || !target.toLowerCase().endsWith(FILE_EXTENSION)) throw new AppError('bad_path', `The file name must end in ${FILE_EXTENSION}.`);
+    if (this.fs.existsSync(target)) throw new AppError('exists', 'There is already a file there. Choose a new name; RT Abacus never overwrites.');
+    const weak = passphraseProblem(passphrase); if (weak) throw new AppError(weak.code, weak.message);
+    try { this.money.digits(currency); } catch { throw new AppError('bad_currency', `Not a currency: ${String(currency).slice(0, 10)}`); }
+    const ledger = this.L.createLedger({ money: this.money }); ledger.addLedger({ name: ledgerName, kind, currency });
+    const sealed = this.vault.seal(ledger.toBytes(), { passphrase, params: this.params }), dek = this.vault.unlock(sealed.file, { recoveryKey: sealed.recoveryKey }); // the recovery key opens it instantly: no second slow key
+    try {
+      this.vault.unlock(sealed.file, { passphrase }); // a file whose passphrase does not open it is never handed over
+      this.vault.saveAtomic(target, sealed.file, { fs: this.fs, verify: (b) => { if (!this.vault.open(b, { recoveryKey: sealed.recoveryKey }).equals(ledger.toBytes())) throw new Error('the new file did not read back'); } });
+    } catch (e) { dek.fill(0); throw this.friendly(e); }
+    Object.assign(this, { state: 'unlocked', path: target, file: sealed.file, dek, ledger, pendingRecovery: sealed.recoveryKey, dirty: false, lastSaved: this.now() });
+    if (remember) this.remember(true).catch(() => {});
+    this.touch(); this.onEvent('opened'); return { recoveryKey: sealed.recoveryKey, info: this.info() };
+  }
+
+  async open({ path: target, passphrase, recoveryKey, remembered = false }) {
+    if (this.state === 'unlocked') throw new AppError('already_open', 'Lock the books you have open first.');
+    if (typeof target !== 'string') throw new AppError('bad_path', 'No file chosen.');
+    const tries = this.failures.get(target) || 0;
+    if (tries >= 3 && !remembered) await this.wait(Math.min(500 * 2 ** (tries - 3), 8000));
+    let bytes; try { const size = this.fs.statSync(target).size; if (size > this.vault.LIMITS.maxFile) throw new AppError('too_big', 'That file is too large to be one of ours.'); bytes = this.fs.readFileSync(target); }
+    catch (e) { if (e instanceof AppError) throw e; throw new AppError('unreadable', e.code === 'ENOENT' ? 'That file is not there any more. Has it been moved?' : `That file could not be read (${e.code || 'error'}).`); }
+    let dek;
+    try {
+      if (remembered) { dek = this.keychain && this.keychain.load(this.vault.fileId(bytes)); if (!dek || !this.vault.keyMatches(bytes, dek)) { try { this.keychain?.remove(this.vault.fileId(bytes)); } catch { /* nothing to remove */ } throw new AppError('remembered_failed', 'The remembered key no longer works. Type your passphrase.'); } }
+      else if (recoveryKey !== undefined) dek = this.vault.unlock(bytes, { recoveryKey });
+      else dek = this.vault.unlock(bytes, { passphrase });
+    } catch (e) { if (e && (e.code === 'wrong_secret' || e.code === 'bad_recovery_key')) this.failures.set(target, tries + 1); throw this.friendly(e, { tries: this.failures.get(target) || 0, byRecovery: recoveryKey !== undefined }); }
+    let plain, ledger;
+    try { plain = this.vault.readPayload(bytes, dek); ledger = this.L.fromBytes(plain, { money: this.money }); } catch (e) { dek.fill(0); throw this.friendly(e); }
+    this.failures.delete(target);
+    Object.assign(this, { state: 'unlocked', path: target, file: bytes, dek, ledger, pendingRecovery: null, dirty: false, lastSaved: this.now(), lastSaveError: null });
+    this.touch(); this.onEvent('opened'); return this.info();
+  }
+
+  // Save what is waiting, then forget everything. With `force`, changes that could not be saved are given up.
+  async lock({ force = false } = {}) {
+    if (this.state !== 'unlocked') return this.info();
+    if (this.pendingRecovery && !force) throw new AppError('recovery_unconfirmed', 'You have not confirmed your recovery key yet. It is shown only once.');
+    if (this.dirty) { try { this.saveNow(); } catch (e) { if (!force) throw new AppError('save_failed', `Your latest changes could not be saved (${e.message}). Fix the problem and try again, or lock and lose them.`); } }
+    this.timers.clear(this.saveTimer); this.timers.clear(this.idleTimer); this.saveTimer = this.idleTimer = null;
+    this.dek.fill(0); Object.assign(this, { state: 'locked', path: null, file: null, dek: null, ledger: null, pendingRecovery: null, dirty: false, lastSaveError: null });
+    this.onEvent('locked'); return this.info();
+  }
+
+  // ---------- saving ----------
+  commit() { this.need(); this.dirty = true; this.touch(); this.timers.clear(this.saveTimer); this.saveTimer = this.timers.set(() => { try { this.saveNow(); } catch { /* reported through the event */ } }, this.saveDelayMs); this.onEvent('changed'); }
+  saveNow() {
+    this.need(); this.timers.clear(this.saveTimer); this.saveTimer = null;
+    const plain = this.ledger.toBytes(), next = this.vault.resave(this.file, this.dek, plain);
+    try { this.vault.saveAtomic(this.path, next, { fs: this.fs, verify: (b) => { if (!this.vault.readPayload(b, this.dek).equals(plain)) throw new Error('the saved file did not read back'); } }); }
+    catch (e) { this.lastSaveError = this.friendly(e).message; this.onEvent('save-error'); throw e; }
+    this.file = next; this.dirty = false; this.lastSaveError = null; this.lastSaved = this.now(); this.onEvent('saved');
+  }
+
+  // ---------- idle ----------
+  touch() { if (this.state !== 'unlocked') return; this.timers.clear(this.idleTimer); if (this.idleMs > 0) this.idleTimer = this.timers.set(() => { this.lock({ force: false }).then(() => this.onEvent('idle-locked')).catch(() => this.onEvent('idle-lock-blocked')); }, this.idleMs); }
+  setIdleMinutes(minutes) { if (!Number.isInteger(minutes) || minutes < 0 || minutes > 240) throw new AppError('bad_value', 'Minutes of quiet before locking: 0 (never) to 240.'); this.idleMs = minutes * 60000; this.touch(); }
+
+  // ---------- keys ----------
+  async changePassphrase({ current, next }) {
+    this.need(); const weak = passphraseProblem(next); if (weak) throw new AppError(weak.code, weak.message);
+    let dek; try { dek = this.vault.unlock(this.file, { passphrase: current }); } catch (e) { throw this.friendly(e); } dek.fill(0);
+    const file = this.vault.changePassphrase(this.file, { passphrase: current }, next, this.params);
+    try { this.vault.saveAtomic(this.path, file, { fs: this.fs, verify: (b) => { this.vault.unlock(b, { passphrase: next }); } }); } catch (e) { throw this.friendly(e); }
+    this.file = file; try { this.keychain?.remove(this.vault.fileId(file)); } catch { /* nothing remembered */ } this.touch(); this.onEvent('saved'); return this.info();
+  }
+  async newRecoveryKey({ passphrase }) {
+    this.need(); let dek; try { dek = this.vault.unlock(this.file, { passphrase }); } catch (e) { throw this.friendly(e); } dek.fill(0);
+    const r = this.vault.rotateRecovery(this.file, this.dek);
+    try { this.vault.saveAtomic(this.path, r.file, { fs: this.fs, verify: (b) => { if (!this.vault.verifyRecovery(b, r.recoveryKey)) throw new Error('the new recovery key does not open the new file'); } }); } catch (e) { throw this.friendly(e); }
+    this.file = r.file; this.pendingRecovery = r.recoveryKey; this.touch(); return { recoveryKey: r.recoveryKey, info: this.info() };
+  }
+  confirmRecovery({ tail }) {
+    this.need(); if (!this.pendingRecovery) return this.info();
+    const want = normalizeRecoveryTail(this.pendingRecovery.slice(-4)); if (normalizeRecoveryTail(tail) !== want) throw new AppError('recovery_mismatch', 'That is not the last group of your recovery key. Look at it again.');
+    this.pendingRecovery = null; return this.info();
+  }
+  checkRecovery({ recoveryKey }) { this.need(); try { return { matches: this.vault.verifyRecovery(this.file, recoveryKey) }; } catch { return { matches: false }; } }
+  recoveryKeyOnce() { this.need(); return this.pendingRecovery; } // only while it is still to be confirmed
+  async remember(enabled) {
+    this.need(); if (!this.keychain) throw new AppError('no_keychain', 'This computer has no protected store RT Abacus can trust.');
+    const st = this.keychain.status(); const id = this.vault.fileId(this.file);
+    if (!enabled) { this.keychain.remove(id); return this.info(); }
+    if (!st.ok) throw new AppError('no_keychain', st.reason); this.keychain.store(id, this.dek); return this.info();
+  }
+
+  // ---------- plain sentences for what went wrong ----------
+  friendly(e, ctx = {}) {
+    if (e instanceof AppError) return e;
+    const c = e && e.code, m = { too_old: 'This file was made by an early test version that is no longer read.', too_new: 'This file was saved by a newer version of RT Abacus. Update the app to open it.', not_vault: 'That is not an RT Abacus file.', bad_params: 'This file has settings the app will not accept.', too_big: 'That file is too large to be one of ours.' };
+    if (c === 'wrong_secret') return new AppError('wrong_secret', ctx.byRecovery ? 'That recovery key does not open this file.' : 'Wrong passphrase, or the file is damaged.', { tries: ctx.tries });
+    if (c === 'bad_recovery_key') return new AppError('bad_recovery_key', 'A recovery key is 32 letters and digits in groups of four.');
+    if (c === 'damaged' || c === 'truncated') return new AppError('damaged', c === 'truncated' ? 'The end of this file is missing. A recent copy may be beside it with the ending .bak1.' : 'This file has been changed or damaged. A recent copy may be beside it with the ending .bak1.');
+    if (c === 'inconsistent') return new AppError('books_inconsistent', 'The file opened but its books do not add up, so it was not loaded. A recent copy may be beside it with the ending .bak1.');
+    if (m[c]) return new AppError(c, m[c]);
+    if (c === 'ENOSPC') return new AppError('disk_full', 'The disk is full.'); if (c === 'EACCES' || c === 'EPERM') return new AppError('no_permission', 'RT Abacus is not allowed to write there.'); if (c === 'EBUSY') return new AppError('busy', 'The file is in use by another program.');
+    return new AppError('error', `Something went wrong (${String(e && e.message || e).slice(0, 120)}).`);
+  }
+}
+
+module.exports = { Session, AppError, strength, passphraseProblem, MIN_PASSPHRASE, FILE_EXTENSION, DEFAULT_IDLE_MS };

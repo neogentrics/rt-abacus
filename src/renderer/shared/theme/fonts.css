@@ -1,0 +1,31 @@
+/* Written by scripts/fonts-css.mjs from fonts.json. Change fonts.json and run the script; do not edit this by hand. */
+/* The typefaces that come with the theme (v0.7.0). Load this after theme.css. A family whose folder an app left out simply falls back
+   to the theme's own stack. The three stacks in theme.css (--font-sans, --font-serif, --font-mono) are unchanged and stay the defaults.
+
+   An app sets data-font on the root to one of: atkinson-hyperlegible-next, lexend, opendyslexic, inter, literata, jetbrains-mono, user.
+   "user" is a font the person added themselves (fonts-user.js sets --font-reading for it).
+   The old values an app already uses (sans, serif, mono) are not touched by this file. */
+@import url("fonts/atkinson-hyperlegible-next/font.css");
+@import url("fonts/lexend/font.css");
+@import url("fonts/opendyslexic/font.css");
+@import url("fonts/inter/font.css");
+@import url("fonts/literata/font.css");
+@import url("fonts/jetbrains-mono/font.css");
+
+:root {
+  --font-atkinson-hyperlegible-next: "Atkinson Hyperlegible Next", var(--font-sans);
+  --font-lexend: "Lexend", var(--font-sans);
+  --font-opendyslexic: "OpenDyslexic", var(--font-sans);
+  --font-inter: "Inter", var(--font-sans);
+  --font-literata: "Literata", var(--font-serif);
+  --font-jetbrains-mono: "JetBrains Mono", var(--font-mono);
+}
+
+:root[data-font="atkinson-hyperlegible-next"] { --font-reading: var(--font-atkinson-hyperlegible-next); }
+:root[data-font="lexend"] { --font-reading: var(--font-lexend); }
+:root[data-font="opendyslexic"] { --font-reading: var(--font-opendyslexic); }
+:root[data-font="inter"] { --font-reading: var(--font-inter); }
+:root[data-font="literata"] { --font-reading: var(--font-literata); }
+:root[data-font="jetbrains-mono"] { --font-reading: var(--font-jetbrains-mono); }
+
+:root:is([data-font="atkinson-hyperlegible-next"], [data-font="lexend"], [data-font="opendyslexic"], [data-font="inter"], [data-font="literata"], [data-font="jetbrains-mono"], [data-font="user"]) .markdown-body { font-family: var(--font-reading); }

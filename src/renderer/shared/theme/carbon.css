@@ -1,0 +1,121 @@
+/* Carbon (recon-theme): a fine carbon weave with dark metal edges.
+
+   The look is laid over each theme's own fill (and over a colour chosen in Customize Theme): a veil toward the surface's own
+   end (lighter on a light bar, deeper on a dark one), then the texture. buttons.css, loaded after this, gives the buttons their
+   colour; this file only gives them their shape and shadow. Nothing is see-through, so there is no blur.
+
+   What stays flat: the page and the editor, printing and exports, High Contrast, forced colours, and people who've asked
+   their computer for more contrast. test/looks/looks.e2e.cjs measures the text on it.
+
+   RT Story Tracker's parts are named in the same rules, as in the other looks. */
+
+@media screen and (forced-colors: none) and (prefers-contrast: no-preference) {
+  :root[data-surface="carbon"]:not([data-theme="contrast"]) { --k-base: var(--btn-base, var(--desk)); }
+  :root[data-surface="carbon"]:not([data-theme="contrast"])[data-theme="obsidian"] { --k-base: var(--btn-base, var(--accent)); }
+
+  /* the colours, made where they're used, so each surface gets those of its own light or dark */
+  :root[data-surface="carbon"]:not([data-theme="contrast"]) :is(.toolbar, .tabstrip, .sidebar, .speak-bar, .audio-job, dialog.shortcuts, .popover, .find-bar, .palette, .tab.active, .seg, .row-selected, .tb-primary, .big-btn),
+  :root[data-surface="carbon"]:not([data-theme="contrast"]):where([data-app="story-tracker"]) :where(.room-header, .library-bar, .format-bar, .page-footer, .column:not(.page-column), .comments, .dialog, .home-card, .popup-menu, .more-menu, .column-menu, .mention-pop, .record-picker, .page-find, button.primary, .row-main.active, .room-header .mode-tabs) {
+    --k-tint: light-dark(oklch(from var(--k-base) 0.9 0.012 h / 0.5), oklch(from var(--k-base) 0.15 0.012 h / 0.65));
+    --k-edge: light-dark(oklch(from var(--k-base) 0.65 0.02 h), oklch(from var(--k-base) 0.42 0.02 h));
+    --k-weave-a: light-dark(rgb(0 0 0 / 0.04), rgb(255 255 255 / 0.045));
+    --k-weave-b: light-dark(rgb(255 255 255 / 0.16), rgb(0 0 0 / 0.28));
+  }
+
+  :root[data-tone="light"][data-surface="carbon"]:not([data-theme="contrast"]) :is(.speak-bar, .audio-job) { color-scheme: dark; }
+  :root[data-tone="dark"][data-surface="carbon"]:not([data-theme="contrast"]) :is(.speak-bar, .audio-job) { color-scheme: light; }
+
+  :root[data-surface="carbon"]:not([data-theme="contrast"]) {
+    .toolbar,
+    &:where([data-app="story-tracker"]) .room-header,
+    &:where([data-app="story-tracker"]) .library-bar {
+      --carbon-finish: on;
+      background: repeating-linear-gradient(45deg, var(--k-weave-a) 0 2px, transparent 2px 4px), repeating-linear-gradient(-45deg, var(--k-weave-b) 0 2px, transparent 2px 4px), linear-gradient(var(--k-tint), var(--k-tint)), var(--toolbar-fill);
+      border-bottom-color: var(--k-edge);
+      box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14), inset 0 -1px 0 var(--k-edge), 0 2px 6px rgb(0 0 0 / 0.3);
+    }
+    .tabstrip,
+    &:where([data-app="story-tracker"]) .format-bar,
+    &:where([data-app="story-tracker"]) .page-footer {
+      --carbon-finish: on;
+      background: repeating-linear-gradient(45deg, var(--k-weave-a) 0 2px, transparent 2px 4px), repeating-linear-gradient(-45deg, var(--k-weave-b) 0 2px, transparent 2px 4px), linear-gradient(var(--k-tint), var(--k-tint)), var(--tabstrip-fill);
+      border-bottom-color: var(--k-edge);
+      box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14), inset 0 -1px 0 var(--k-edge);
+    }
+    .sidebar,
+    &:where([data-app="story-tracker"]) .column:not(.page-column),
+    &:where([data-app="story-tracker"]) .comments {
+      --carbon-finish: on;
+      background: repeating-linear-gradient(45deg, var(--k-weave-a) 0 2px, transparent 2px 4px), repeating-linear-gradient(-45deg, var(--k-weave-b) 0 2px, transparent 2px 4px), linear-gradient(var(--k-tint), var(--k-tint)), var(--sidebar-fill);
+      border-right-color: var(--k-edge);
+      box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14), inset 0 -1px 0 var(--k-edge);
+    }
+    .side-foot,
+    &:where([data-app="story-tracker"]) .column-actions {
+      border-top-color: var(--k-edge);
+    }
+    :is(.speak-bar, .audio-job) {
+      --carbon-finish: on;
+      background: repeating-linear-gradient(45deg, var(--k-weave-a) 0 2px, transparent 2px 4px), repeating-linear-gradient(-45deg, var(--k-weave-b) 0 2px, transparent 2px 4px), linear-gradient(var(--k-tint), var(--k-tint)), var(--inverse-bg);
+      border-color: var(--k-edge);
+      box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14), inset 0 -1px 0 var(--k-edge), 0 2px 6px rgb(0 0 0 / 0.3);
+    }
+    .tab.active {
+      --carbon-finish: on;
+      background: linear-gradient(color-mix(in srgb, var(--page) 60%, transparent), color-mix(in srgb, var(--page) 60%, transparent)), repeating-linear-gradient(45deg, var(--k-weave-a) 0 2px, transparent 2px 4px), repeating-linear-gradient(-45deg, var(--k-weave-b) 0 2px, transparent 2px 4px), linear-gradient(var(--k-tint), var(--k-tint)), var(--page);
+      border-color: var(--k-edge);
+      box-shadow: 0 2px 6px rgb(0 0 0 / 0.3);
+    }
+    :is(dialog.shortcuts, .popover, .find-bar, .palette),
+    &:where([data-app="story-tracker"]) .dialog,
+    &:where([data-app="story-tracker"]) .home-card,
+    &:where([data-app="story-tracker"]) .popup-menu,
+    &:where([data-app="story-tracker"]) .more-menu,
+    &:where([data-app="story-tracker"]) .column-menu,
+    &:where([data-app="story-tracker"]) .mention-pop,
+    &:where([data-app="story-tracker"]) .record-picker,
+    &:where([data-app="story-tracker"]) .page-find {
+      --carbon-finish: on;
+      background: linear-gradient(color-mix(in srgb, var(--page) 60%, transparent), color-mix(in srgb, var(--page) 60%, transparent)), repeating-linear-gradient(45deg, var(--k-weave-a) 0 2px, transparent 2px 4px), repeating-linear-gradient(-45deg, var(--k-weave-b) 0 2px, transparent 2px 4px), linear-gradient(var(--k-tint), var(--k-tint)), var(--page);
+      border-color: var(--k-edge);
+      box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14), inset 0 -1px 0 var(--k-edge), 0 2px 6px rgb(0 0 0 / 0.3), 0 20px 50px -12px rgb(0 0 20 / 0.45);
+    }
+    :is(.shortcuts, .popover, .sidebar, .find-bar, .palette) :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), select, textarea),
+    .seg,
+    &:where([data-app="story-tracker"]) :where(.dialog, .home-card, .popup-menu, .more-menu, .column-menu, .mention-pop, .record-picker, .page-find, .column:not(.page-column)) :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), select, textarea),
+    &:where([data-app="story-tracker"]) .room-header .mode-tabs {
+      border-color: var(--k-edge);
+    }
+    .row-selected,
+    &:where([data-app="story-tracker"]) .row-main.active {
+      box-shadow: inset 0 0 0 1px var(--k-edge);
+    }
+    .tb-btn:not(.tb-primary, .tb-round, .tb-play, :disabled),
+    .seg button.active,
+    &:where([data-app="story-tracker"]) .room-header .mode-tab.active,
+    &:where([data-app="story-tracker"]) :where(.room-header, .library-bar) :where(.bar-button:not(.in-menu), .bar-primary):not(:disabled),
+    &:where([data-app="story-tracker"]) :where(.column-actions, .format-bar, .page-find, .dialog-actions, .prefs-foot) button:not(.primary, .quiet, :disabled) {
+      box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3), 0 1px 3px rgb(0 0 0 / 0.45);
+    }
+    .tb-btn:not(.tb-primary, .tb-round, .tb-play, :disabled):hover,
+    .seg button.active:hover,
+    &:where([data-app="story-tracker"]) .room-header .mode-tab.active:hover,
+    &:where([data-app="story-tracker"]) :where(.room-header, .library-bar) :where(.bar-button:not(.in-menu), .bar-primary):not(:disabled):hover,
+    &:where([data-app="story-tracker"]) :where(.column-actions, .format-bar, .page-find, .dialog-actions, .prefs-foot) button:not(.primary, .quiet, :disabled):hover {
+      box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4), 0 2px 6px rgb(0 0 0 / 0.5);
+    }
+    .tb-btn:not(.tb-primary, .tb-round, .tb-play, :disabled):active,
+    .seg button.active:active,
+    &:where([data-app="story-tracker"]) .room-header .mode-tab.active:active,
+    &:where([data-app="story-tracker"]) :where(.room-header, .library-bar) :where(.bar-button:not(.in-menu), .bar-primary):not(:disabled):active,
+    &:where([data-app="story-tracker"]) :where(.column-actions, .format-bar, .page-find, .dialog-actions, .prefs-foot) button:not(.primary, .quiet, :disabled):active {
+      box-shadow: inset 0 2px 5px rgb(0 0 0 / 0.4);
+    }
+    .tb-primary:not(:disabled),
+    .big-btn,
+    &:where([data-app="story-tracker"]) button.primary:not(:disabled) {
+      background: var(--accent-fill, var(--accent));
+      box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3), 0 1px 3px rgb(0 0 0 / 0.45);
+    }
+  }
+}

@@ -1,0 +1,125 @@
+// The forms: a transaction (with parts), a transfer, an account, the categories, a void, and another set of books.
+import { h, clear, call, field, modal, announce } from './dom.js';
+import { money, currencyName, monthName } from './format.js';
+import { state, hooks } from './state.js';
+
+const books = () => state.books;
+const ledger = () => books().ledgers.find((l) => l.id === state.ui.ledgerId) || books().ledgers[0];
+const accountsOf = (ledgerId, { open = true } = {}) => books().accounts.filter((a) => a.ledgerId === ledgerId && (!open || !a.closedOn));
+const refresh = async (said) => { await hooks.refreshBooks(); await hooks.refreshRows(); hooks.render(); if (said) announce(said); };
+const actions = (close, saveText = 'Save', extra = []) => h('div', { class: 'dialog-actions' }, ...extra, h('button', { type: 'button', class: 'tb-btn', on: { click: () => close(undefined) }, text: 'Cancel' }), h('button', { type: 'submit', class: 'big-btn', id: 'form-save', text: saveText }));
+
+// Categories as a select: income and expenses in groups, a child shown under its parent.
+function categorySelect(ledgerId, { value = '', blank = 'Uncategorized' } = {}) {
+  const cats = books().categories.filter((c) => c.ledgerId === ledgerId && (!c.archived || c.id === value)), sel = h('select', {}, h('option', { value: '', text: blank }));
+  for (const [kind, label] of [['expense', 'Spending'], ['income', 'Income']]) {
+    const g = h('optgroup', { label }); const tops = cats.filter((c) => c.kind === kind && !c.parentId).sort((a, b) => a.name.localeCompare(b.name));
+    for (const t of tops) { g.append(h('option', { value: t.id, text: t.name })); for (const k of cats.filter((c) => c.parentId === t.id).sort((a, b) => a.name.localeCompare(b.name))) g.append(h('option', { value: k.id, text: `\u00a0\u00a0\u00a0${k.name}` })); }
+    if (g.children.length) sel.append(g);
+  }
+  sel.value = value || ''; return sel;
+}
+const seg = (name, options, value, onChange) => {
+  const wrap = h('div', { class: 'seg', role: 'radiogroup', 'aria-label': name }); const buttons = options.map(([v, label]) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(v === value), class: v === value ? 'active' : '', dataset: { value: v }, on: { click: () => { wrap.value = v; buttons.forEach((b) => { const on = b.dataset.value === v; b.classList.toggle('active', on); b.setAttribute('aria-checked', String(on)); }); onChange?.(v); } }, text: label }));
+  wrap.value = value; wrap.append(...buttons); return wrap;
+};
+const today = () => books().today;
+
+// ---------- a transaction ----------
+export async function transactionForm({ id } = {}) {
+  let ex = null; if (id) ex = await call('tx.get', { id });
+  const lg = ledger(), accts = accountsOf(lg.id, { open: true });
+  if (!accts.length) { await modal('Add an account first', (dlg, close) => dlg.append(h('p', { text: 'A transaction belongs to an account. Add one with the Add account button on the left.' }), h('div', { class: 'dialog-actions' }, h('button', { type: 'button', class: 'big-btn', on: { click: () => close() }, text: 'OK' })))); return; }
+  const acct = field('Account', h('select', {}, ...accts.map((a) => h('option', { value: a.id, text: `${a.name} (${a.currency})` }))), {}); acct.control.value = ex?.accountId || state.ui.accountId || accts[0].id;
+  const when = field('Date', h('input', { type: 'date', value: ex?.date || today(), required: true }));
+  let direction = ex?.direction || 'out'; const dir = seg('Money out or in', [['out', 'Money out'], ['in', 'Money in']], direction, (v) => { direction = v; });
+  const amount = field('Amount', h('input', { type: 'text', inputmode: 'decimal', autocomplete: 'off', value: ex && ex.splits.length === 1 ? ex.amountText : '' }), { hint: 'Type it without a sign: choose Money out or Money in above.' });
+  const payee = field('Payee', h('input', { type: 'text', maxlength: '200', autocomplete: 'off', value: ex?.payee || '' }));
+  const cat = field('Category', categorySelect(lg.id, { value: ex?.splits?.length === 1 ? ex.splits[0].categoryId || '' : '' }));
+  const memo = field('Memo', h('textarea', { rows: '2', maxlength: '2000', value: ex?.memo || '' }));
+  const cleared = h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: ex?.cleared }), ' Cleared against a statement');
+  const err = h('p', { class: 'field-error form-error', role: 'alert', id: 'form-error' });
+  // parts
+  let split = ex ? ex.splits.length > 1 : false; const partsHost = h('div', { class: 'parts', hidden: !split }), parts = [];
+  const addPart = (p = {}) => { const row = { cat: categorySelect(lg.id, { value: p.categoryId || '' }), amt: h('input', { type: 'text', inputmode: 'decimal', autocomplete: 'off', value: p.amountText || '', 'aria-label': 'Amount of this part' }) }; row.node = h('div', { class: 'part' }, row.cat, row.amt, h('button', { type: 'button', class: 'tb-btn small', 'aria-label': 'Remove this part', on: { click: () => { parts.splice(parts.indexOf(row), 1); row.node.remove(); } }, text: 'Remove' })); row.cat.setAttribute('aria-label', 'Category of this part'); parts.push(row); partsHost.insertBefore(row.node, addBtn); };
+  const addBtn = h('button', { type: 'button', class: 'tb-btn small', id: 'add-part', on: { click: () => addPart() }, text: 'Add another part' }); partsHost.append(addBtn);
+  const splitBox = h('label', { class: 'check' }, h('input', { type: 'checkbox', id: 'split-toggle', checked: split, on: { change: (e) => { split = e.target.checked; partsHost.hidden = !split; amount.hidden = split; cat.hidden = split; if (split && !parts.length) { addPart({ categoryId: cat.control.value, amountText: amount.control.value }); addPart(); } } } }), ' Split between categories');
+  if (split) ex.splits.forEach((s) => addPart(s)); amount.hidden = split; cat.hidden = split;
+  const form = h('form', { novalidate: true, class: 'tx-form', on: { submit: async (e) => {
+    e.preventDefault(); err.textContent = ''; amount.setError('');
+    const args = { date: when.control.value, payee: payee.control.value.trim(), memo: memo.control.value.trim(), cleared: cleared.querySelector('input').checked, accountId: acct.control.value, direction };
+    if (split) args.splits = parts.map((p) => ({ categoryId: p.cat.value || null, amountText: p.amt.value })); else { args.amountText = amount.control.value; args.categoryId = cat.control.value || null; }
+    try { if (ex) await call('tx.edit', { id: ex.id, ...args }); else await call('tx.add', { type: 'entry', ...args }); dlg.close(); dlg.remove(); await refresh(ex ? 'Saved.' : 'Added.'); } catch (ex2) { if (ex2.code === 'bad_amount') { amount.setError(ex2.message); (split ? parts[0]?.amt : amount.control).focus(); } err.textContent = ex2.message; }
+  } } });
+  const dlg = await new Promise((resolve) => { modal(ex ? 'Edit transaction' : 'Add transaction', (d, close) => { form.append(acct, when, h('div', { class: 'field' }, h('span', { class: 'label', text: 'Direction' }), dir), amount, cat, splitBox, partsHost, payee, memo, cleared, err, actions(close)); d.append(form); resolve(d); }, { wide: true }); });
+}
+
+// ---------- a transfer ----------
+export async function transferForm({ id } = {}) {
+  let ex = null; if (id) ex = await call('tx.get', { id });
+  const accts = books().accounts.filter((a) => !a.closedOn); // a transfer may cross sets of books: that is how a business pays its owner
+  if (accts.length < 2) { await modal('Two accounts needed', (dlg, close) => dlg.append(h('p', { text: 'A transfer moves money between two accounts. Add another account first.' }), h('div', { class: 'dialog-actions' }, h('button', { type: 'button', class: 'big-btn', on: { click: () => close() }, text: 'OK' })))); return; }
+  const lgName = (a) => books().ledgers.find((l) => l.id === a.ledgerId)?.name; const opt = (a) => h('option', { value: a.id, text: `${a.name} (${a.currency}, ${lgName(a)})` });
+  const from = field('From', h('select', {}, ...accts.map(opt))), to = field('To', h('select', {}, ...accts.map(opt)));
+  from.control.value = ex?.fromAccountId || state.ui.accountId || accts[0].id; to.control.value = ex?.toAccountId || accts.find((a) => a.id !== from.control.value).id;
+  const when = field('Date', h('input', { type: 'date', value: ex?.date || today() }));
+  const out = field('Amount taken out', h('input', { type: 'text', inputmode: 'decimal', autocomplete: 'off', value: ex?.outText || '' }), { hint: 'Without a sign.' });
+  const inn = field('Amount that arrived', h('input', { type: 'text', inputmode: 'decimal', autocomplete: 'off', value: ex?.inText || '' }), { hint: 'When the two accounts use different currencies, type what actually arrived.' });
+  const payee = field('Description', h('input', { type: 'text', maxlength: '200', value: ex?.payee || '' })), memo = field('Memo', h('textarea', { rows: '2', maxlength: '2000', value: ex?.memo || '' }));
+  const ccy = (sel) => books().accounts.find((a) => a.id === sel.control.value)?.currency;
+  const sync = () => { const cross = ccy(from) !== ccy(to); inn.hidden = !cross; out.querySelector('label').textContent = cross ? `Amount taken out (${ccy(from)})` : 'Amount'; if (cross) inn.querySelector('label').textContent = `Amount that arrived (${ccy(to)})`; };
+  from.control.addEventListener('change', sync); to.control.addEventListener('change', sync); sync();
+  const err = h('p', { class: 'field-error form-error', role: 'alert', id: 'form-error' });
+  const form = h('form', { novalidate: true, class: 'tx-form', on: { submit: async (e) => { e.preventDefault(); err.textContent = '';
+    const args = { date: when.control.value, payee: payee.control.value.trim(), memo: memo.control.value.trim(), fromAccountId: from.control.value, toAccountId: to.control.value, outText: out.control.value, ...(ccy(from) !== ccy(to) ? { inText: inn.control.value } : {}) };
+    try { if (ex) await call('tx.edit', { id: ex.id, ...args }); else await call('tx.add', { type: 'transfer', ...args }); dlg.close(); dlg.remove(); await refresh(ex ? 'Saved.' : 'Transfer added.'); } catch (ex2) { err.textContent = ex2.message; }
+  } } });
+  const dlg = await new Promise((resolve) => { modal(ex ? 'Edit transfer' : 'Transfer between accounts', (d, close) => { form.append(from, to, when, out, inn, payee, memo, err, actions(close)); d.append(form); resolve(d); }); });
+}
+
+// ---------- an account ----------
+export async function accountForm() {
+  const lg = ledger(); const types = [['checking', 'Checking'], ['savings', 'Savings'], ['cash', 'Cash'], ['credit', 'Credit card'], ['loan', 'Loan'], ['other', 'Other']];
+  const name = field('Account name', h('input', { type: 'text', maxlength: '100', autocomplete: 'off' })), type = field('Type', h('select', {}, ...types.map(([v, l]) => h('option', { value: v, text: l }))));
+  const currency = field('Currency', h('select', {}, ...state.currencies.map((c) => h('option', { value: c, text: `${c}: ${currencyName(c, state.locale)}` }))), { hint: 'One currency for the whole account.' }); currency.control.value = lg.currency;
+  const opened = field('Opened on', h('input', { type: 'date', value: today() })), opening = field('Balance at that date', h('input', { type: 'text', inputmode: 'decimal', autocomplete: 'off' }), { hint: 'For a credit card or a loan, type what you owe with a minus sign, like -250.00. Leave empty for none.' });
+  const err = h('p', { class: 'field-error form-error', role: 'alert', id: 'form-error' });
+  const form = h('form', { novalidate: true, on: { submit: async (e) => { e.preventDefault(); err.textContent = ''; try { const r = await call('account.add', { ledgerId: lg.id, name: name.control.value.trim(), type: type.control.value, currency: currency.control.value, openedOn: opened.control.value, openingText: opening.control.value }); state.ui.accountId = r.id; dlg.close(); dlg.remove(); await refresh('Account added.'); } catch (ex) { err.textContent = ex.message; } } } });
+  const dlg = await new Promise((resolve) => { modal(`Add an account to ${lg.name}`, (d, close) => { form.append(name, type, currency, opened, opening, err, actions(close, 'Add account')); d.append(form); resolve(d); }); });
+}
+
+// ---------- categories ----------
+export async function categoriesDialog() {
+  const lg = ledger();
+  await modal(`Categories for ${lg.name}`, (dlg, close) => {
+    const list = h('div', { class: 'cat-list' }); const err = h('p', { class: 'field-error form-error', role: 'alert' });
+    const name = field('New category', h('input', { type: 'text', maxlength: '100', autocomplete: 'off' })), kind = field('Kind', h('select', {}, h('option', { value: 'expense', text: 'Spending' }), h('option', { value: 'income', text: 'Income' }))), parent = field('Inside (optional)', h('select', {}));
+    const fillParents = () => { clear(parent.control); parent.control.append(h('option', { value: '', text: 'Nothing: a main category' })); for (const c of books().categories.filter((x) => x.ledgerId === lg.id && !x.parentId && !x.archived && x.kind === kind.control.value)) parent.control.append(h('option', { value: c.id, text: c.name })); };
+    const draw = () => { clear(list); fillParents(); for (const [k, label] of [['expense', 'Spending'], ['income', 'Income']]) { const tops = books().categories.filter((c) => c.ledgerId === lg.id && c.kind === k && !c.parentId); if (!tops.length) continue; list.append(h('h3', { text: label })); const ul = h('ul', {});
+      for (const t of tops) { const one = (c, ind) => h('li', { class: ind ? 'child' : '' }, h('span', { class: c.archived ? 'archived' : '', text: c.name + (c.archived ? ' (hidden)' : '') }), h('button', { type: 'button', class: 'tb-btn small', 'aria-label': `${c.archived ? 'Show' : 'Hide'} ${c.name}`, on: { click: async () => { try { await call('category.archive', { id: c.id, archived: !c.archived }); await hooks.refreshBooks(); draw(); } catch (ex) { err.textContent = ex.message; } } }, text: c.archived ? 'Show' : 'Hide' })); ul.append(one(t, false)); for (const c of books().categories.filter((x) => x.parentId === t.id)) ul.append(one(c, true)); }
+      list.append(ul); } if (!books().categories.some((c) => c.ledgerId === lg.id)) list.append(h('p', { class: 'hint', text: 'No categories yet. Add some below, such as Food or Rent.' })); };
+    kind.control.addEventListener('change', fillParents);
+    const form = h('form', { novalidate: true, on: { submit: async (e) => { e.preventDefault(); err.textContent = ''; try { await call('category.add', { ledgerId: lg.id, name: name.control.value.trim(), kind: kind.control.value, parentId: parent.control.value || undefined }); name.control.value = ''; await hooks.refreshBooks(); draw(); name.control.focus(); announce('Category added.'); } catch (ex) { err.textContent = ex.message; } } } }, name, kind, parent, err, h('div', { class: 'dialog-actions' }, h('button', { type: 'submit', class: 'tb-btn', id: 'cat-add', text: 'Add category' })));
+    dlg.append(list, form, h('div', { class: 'dialog-actions' }, h('button', { type: 'button', class: 'big-btn', on: { click: () => close() }, text: 'Done' }))); draw();
+  }, { wide: true });
+  hooks.render();
+}
+
+// ---------- void ----------
+export async function voidDialog(row) {
+  await modal('Void this transaction?', (dlg, close) => {
+    const why = field('Why? (kept with the transaction)', h('input', { type: 'text', maxlength: '500', autocomplete: 'off', placeholder: 'entered twice' })), err = h('p', { class: 'field-error form-error', role: 'alert' });
+    dlg.append(h('p', { text: `${row.payee || 'This transaction'} on ${row.date} (${money(row.amount, row.currency, row.digits, state.locale)}) will stop counting in balances and totals. It stays in the books, and you can restore it.` }),
+      h('form', { novalidate: true, on: { submit: async (e) => { e.preventDefault(); err.textContent = ''; if (!why.control.value.trim()) { why.setError('Say why, so it makes sense later.'); return; } try { await call('tx.void', { id: row.id, reason: why.control.value.trim() }); close(true); } catch (ex) { err.textContent = ex.message; } } } }, why, err, actions(close, 'Void it')));
+  }).then(async (ok) => { if (ok) await refresh('Voided.'); });
+}
+
+// ---------- another set of books ----------
+export async function ledgerForm() {
+  const name = field('Name', h('input', { type: 'text', maxlength: '100', autocomplete: 'off', placeholder: 'My press' })), kind = field('What is it for?', h('select', {}, h('option', { value: 'business', text: 'A business' }), h('option', { value: 'personal', text: 'My own money (personal)' })));
+  const currency = field('Main currency', h('select', {}, ...state.currencies.map((c) => h('option', { value: c, text: `${c}: ${currencyName(c, state.locale)}` })))); currency.control.value = ledger().currency;
+  const month = field('Year starts in', h('select', {}, ...Array.from({ length: 12 }, (_, i) => h('option', { value: String(i + 1), text: monthName(i + 1, state.locale) }))), { hint: 'The month your business year begins, for profit and loss.' });
+  const err = h('p', { class: 'field-error form-error', role: 'alert' });
+  const form = h('form', { novalidate: true, on: { submit: async (e) => { e.preventDefault(); err.textContent = ''; try { const r = await call('ledger.add', { name: name.control.value.trim(), kind: kind.control.value, currency: currency.control.value, fiscalYearStartMonth: Number(month.control.value) }); state.ui.ledgerId = r.id; state.ui.accountId = null; dlg.close(); dlg.remove(); await refresh('Added.'); } catch (ex) { err.textContent = ex.message; } } } });
+  const dlg = await new Promise((resolve) => { modal('Add another set of books', (d, close) => { form.append(name, kind, currency, month, err, actions(close, 'Add')); d.append(form); resolve(d); }); });
+}

@@ -1,0 +1,179 @@
+/* Crystal (recon-theme): cut and bright, where Glass is frosted. Hard-edged diagonal facets of faint light (cyan, violet,
+   white) over a cast of the theme's own colour, each layer's hue turned a little from the next, a bar split sharply across its middle, a bright line along the top edge, a cool glow under
+   bars, and a selected row like a cut stone. Sapphire (data-crystal="sapphire", and with Colour-safe) makes it blue instead,
+   with orange buttons. Round buttons have a faceted rim around a dark centre; the play button's
+   centre is the theme's accent. Nothing is see-through, so there is no blur.
+
+   Over every theme. A surface says whether it is light or dark (color-scheme), and each colour has a value for either.
+   buttons.css, loaded after this, gives the buttons their opposite colour.
+
+   What stays flat: the page and the editor, printing and exports, High Contrast, forced colours, and people who've asked
+   their computer for more contrast. test/looks/looks.e2e.cjs measures the text on it.
+
+   Every number is also in crystal.json, for apps that can't read CSS (theme/README.md, section 7). The lines marked
+   "from crystal.json" are printed by scripts/crystal-values.mjs.
+
+   RT Story Tracker's parts are named in the same rules, as in metallic.css and glass.css. */
+
+@media screen and (forced-colors: none) and (prefers-contrast: no-preference) {
+  /* ---- the colour it's all made from, and which layer this is: each layer's hue is turned a little from the next */
+  :root[data-surface="crystal"]:not([data-theme="contrast"]) { --c-base: var(--btn-base, var(--desk)); }
+  :root[data-surface="crystal"]:not([data-theme="contrast"])[data-theme="obsidian"] { --c-base: var(--btn-base, var(--accent)); }
+  /* Sapphire: blue on every theme, with orange buttons. Chosen with data-crystal="sapphire", and what Colour-safe gets. */
+  :root[data-surface="crystal"]:not([data-theme="contrast"]):is([data-crystal="sapphire"], [data-colors="safe"]) { --c-base: #3b63b5; --btn-base: #3b63b5; --c-sel: oklch(from #3b63b5 0.42 0.13 h); --c-sel-ink: #ffffff; }
+  :root[data-surface="crystal"]:not([data-theme="contrast"]) :is(.toolbar),
+  :root[data-surface="crystal"]:not([data-theme="contrast"]):where([data-app="story-tracker"]) :where(.room-header, .library-bar) { --c-shift: 0; }
+  :root[data-surface="crystal"]:not([data-theme="contrast"]) :is(.tabstrip),
+  :root[data-surface="crystal"]:not([data-theme="contrast"]):where([data-app="story-tracker"]) :where(.format-bar, .page-footer) { --c-shift: 35; }
+  :root[data-surface="crystal"]:not([data-theme="contrast"]) :is(.sidebar),
+  :root[data-surface="crystal"]:not([data-theme="contrast"]):where([data-app="story-tracker"]) :where(.column:not(.page-column), .comments) { --c-shift: -55; }
+  :root[data-surface="crystal"]:not([data-theme="contrast"]) :is(.speak-bar, .audio-job, dialog.shortcuts, .popover, .find-bar, .palette, .tab.active),
+  :root[data-surface="crystal"]:not([data-theme="contrast"]):where([data-app="story-tracker"]) :where(.dialog, .home-card, .popup-menu, .more-menu, .column-menu, .mention-pop, .record-picker, .page-find) { --c-shift: 60; }
+  :root[data-tone="light"][data-surface="crystal"]:not([data-theme="contrast"]) :is(.speak-bar, .audio-job) { color-scheme: dark; }
+  :root[data-tone="dark"][data-surface="crystal"]:not([data-theme="contrast"]) :is(.speak-bar, .audio-job) { color-scheme: light; }
+
+  /* ---- the colours and the cuts, made where they're used (a bar's buttons inherit its) */
+  :root[data-surface="crystal"]:not([data-theme="contrast"]) :is(.toolbar, .tabstrip, .sidebar, .speak-bar, .audio-job, dialog.shortcuts, .popover, .find-bar, .palette, .tab.active, .seg, .seg button.active, .row-selected, .tb-round, .tb-play, input, select, textarea),
+  :root[data-surface="crystal"]:not([data-theme="contrast"]):where([data-app="story-tracker"]) :where(.room-header, .library-bar, .format-bar, .page-footer, .column:not(.page-column), .comments, .dialog, .home-card, .popup-menu, .more-menu, .column-menu, .mention-pop, .record-picker, .page-find, .room-header .mode-tabs, .room-header .mode-tab.active, .row-main.active) {
+    /* from crystal.json */
+    --c-tint: light-dark(oklch(from var(--c-base) 0.945 0.045 calc(h + var(--c-shift, 0)) / 0.78), oklch(from var(--c-base) 0.205 0.09 calc(h + var(--c-shift, 0)) / 0.76));
+    --c-facet-cyan: light-dark(oklch(from var(--c-base) 0.85 0.12 calc(h + var(--c-shift, 0) + -60) / 0.12), oklch(from var(--c-base) 0.88 0.1 calc(h + var(--c-shift, 0) + -60) / 0.075));
+    --c-facet-violet: light-dark(oklch(from var(--c-base) 0.8 0.14 calc(h + var(--c-shift, 0) + 60) / 0.09), oklch(from var(--c-base) 0.84 0.12 calc(h + var(--c-shift, 0) + 60) / 0.09));
+    --c-facet-white: light-dark(rgb(255 255 255 / 0.65), rgb(255 255 255 / 0.07));
+    --c-cut-high: light-dark(rgb(255 255 255 / 0.75), oklch(from var(--c-base) 0.92 0.05 calc(h + var(--c-shift, 0)) / 0.08));
+    --c-cut-middle: light-dark(rgb(255 255 255 / 0.25), oklch(from var(--c-base) 0.92 0.05 calc(h + var(--c-shift, 0)) / 0.03));
+    --c-cut-shade: light-dark(oklch(from var(--c-base) 0.6 0.12 calc(h + var(--c-shift, 0)) / 0.1), oklch(from var(--c-base) 0.08 0.05 calc(h + var(--c-shift, 0)) / 0.24));
+    --c-cut-low: light-dark(rgb(255 255 255 / 0.3), oklch(from var(--c-base) 0.8 0.08 calc(h + var(--c-shift, 0)) / 0.05));
+    --c-edge: light-dark(rgb(255 255 255 / 0.95), oklch(from var(--c-base) 0.94 0.04 calc(h + var(--c-shift, 0)) / 0.65));
+    --c-under-edge: light-dark(oklch(from var(--c-base) 0.55 0.14 calc(h + var(--c-shift, 0)) / 0.45), oklch(from var(--c-base) 0.85 0.1 calc(h + var(--c-shift, 0)) / 0.55));
+    --c-glow: light-dark(oklch(from var(--c-base) 0.55 0.15 calc(h + var(--c-shift, 0)) / 0.25), oklch(from var(--c-base) 0.65 0.17 calc(h + var(--c-shift, 0)) / 0.4));
+    --c-rim: light-dark(oklch(from var(--c-base) 0.55 0.1 calc(h + var(--c-shift, 0)) / 0.45), oklch(from var(--c-base) 0.85 0.08 calc(h + var(--c-shift, 0)) / 0.4));
+    --c-well: light-dark(rgb(255 255 255 / 0.8), oklch(from var(--c-base) 0.1 0.05 calc(h + var(--c-shift, 0)) / 0.45));
+    --c-facets: linear-gradient(112deg, transparent 0%, transparent 16%, var(--c-facet-cyan) 16.2%, var(--c-facet-cyan) 24%, transparent 24.2%, transparent 47%, var(--c-facet-violet) 47.2%, var(--c-facet-violet) 53%, transparent 53.2%, transparent 74%, var(--c-facet-white) 74.2%, var(--c-facet-white) 77%, transparent 77.2%, transparent 100%);
+    --c-cut: linear-gradient(180deg, var(--c-cut-high) 0%, var(--c-cut-middle) 49%, var(--c-cut-shade) 50%, var(--c-cut-low) 100%);
+    --c-rim-round: conic-gradient(from 30deg, oklch(from var(--c-base) 0.95 0.04 calc(h + var(--c-shift, 0))), oklch(from var(--c-base) 0.45 0.1 calc(h + var(--c-shift, 0))), oklch(from var(--c-base) 0.82 0.08 calc(h + var(--c-shift, 0) + -60)), oklch(from var(--c-base) 0.32 0.1 calc(h + var(--c-shift, 0))), oklch(from var(--c-base) 0.86 0.08 calc(h + var(--c-shift, 0) + 60)), oklch(from var(--c-base) 0.45 0.12 calc(h + var(--c-shift, 0))), oklch(from var(--c-base) 0.95 0.04 calc(h + var(--c-shift, 0))));
+    --c-rim-play: conic-gradient(from 10deg, #ffffff, color-mix(in srgb, var(--accent-fill, var(--accent)) 70%, #ffffff), color-mix(in srgb, var(--accent-fill, var(--accent)) 25%, #ffffff), color-mix(in srgb, var(--accent-fill, var(--accent)) 65%, #000000), #ffffff, color-mix(in srgb, var(--accent-fill, var(--accent)) 65%, #c8a0ff), color-mix(in srgb, var(--accent-fill, var(--accent)) 12%, #ffffff), color-mix(in srgb, var(--accent-fill, var(--accent)) 80%, #000000), #ffffff);
+    --c-tint-layer: linear-gradient(var(--c-tint), var(--c-tint));
+  }
+
+  :root[data-surface="crystal"]:not([data-theme="contrast"]) {
+    /* the toolbar, the tab strip: facets over the cut, over the sapphire cast, over the theme's own fill */
+    :is(.toolbar, .tabstrip),
+    &:where([data-app="story-tracker"]) .room-header, &:where([data-app="story-tracker"]) .library-bar, &:where([data-app="story-tracker"]) .format-bar, &:where([data-app="story-tracker"]) .page-footer {
+      background: var(--c-facets), var(--c-cut), var(--c-tint-layer), var(--toolbar-fill);
+      border-bottom-color: var(--c-rim);
+      box-shadow: inset 0 1px 0 var(--c-edge), inset 0 -1px 0 var(--c-under-edge), 0 3px 12px var(--c-glow);
+    }
+    .tabstrip, &:where([data-app="story-tracker"]) .format-bar, &:where([data-app="story-tracker"]) .page-footer { background: var(--c-facets), var(--c-cut), var(--c-tint-layer), var(--tabstrip-fill); }
+
+    /* the sidebar: lit at its top, a bright line down its inner edge */
+    .sidebar, &:where([data-app="story-tracker"]) .column:not(.page-column), &:where([data-app="story-tracker"]) .comments {
+      background: var(--c-facets), linear-gradient(180deg, var(--c-cut-high) 0, transparent 140px), var(--c-tint-layer), var(--sidebar-fill);
+      border-right-color: var(--c-rim);
+      box-shadow: inset -1px 0 0 var(--c-under-edge), 3px 0 12px var(--c-glow);
+    }
+    .side-foot, &:where([data-app="story-tracker"]) .column-actions { box-shadow: inset 0 1px 0 var(--c-under-edge); }
+
+    /* buttons on the bars: cut plates */
+    .tb-btn:not(.tb-primary, :disabled),
+    &:where([data-app="story-tracker"]) :where(.room-header, .library-bar) :where(.bar-button:not(.in-menu), .bar-primary):not(:disabled),
+    &:where([data-app="story-tracker"]) :where(.column-actions, .format-bar, .page-find, .dialog-actions, .prefs-foot) button:not(.primary, .quiet, :disabled) {
+      background: var(--c-cut);
+      border: 1px solid var(--c-rim);
+      box-shadow: inset 0 1px 0 var(--c-edge), 0 2px 6px var(--c-glow);
+    }
+    .toolbar .tb-btn:not(.tb-primary, :disabled),
+    &:where([data-app="story-tracker"]) :where(.room-header, .library-bar) :where(.bar-button:not(.in-menu), .bar-primary):not(:disabled),
+    &:where([data-app="story-tracker"]) :where(.format-bar, .column-actions) button:not(.primary, .quiet, :disabled) { color: var(--heading); }
+    .tb-btn:not(.tb-primary, :disabled):hover,
+    &:where([data-app="story-tracker"]) :where(.room-header, .library-bar) :where(.bar-button:not(.in-menu), .bar-primary):not(:disabled):hover,
+    &:where([data-app="story-tracker"]) :where(.column-actions, .format-bar, .page-find, .dialog-actions, .prefs-foot) button:not(.primary, .quiet, :disabled):hover { filter: brightness(1.12); }
+    .tb-btn:not(.tb-primary, :disabled):active,
+    &:where([data-app="story-tracker"]) :where(.room-header, .library-bar) :where(.bar-button:not(.in-menu), .bar-primary):not(:disabled):active,
+    &:where([data-app="story-tracker"]) :where(.column-actions, .format-bar, .page-find, .dialog-actions, .prefs-foot) button:not(.primary, .quiet, :disabled):active,
+    &:where([data-app="story-tracker"]) .format-bar button[aria-pressed="true"]:not(:disabled) { box-shadow: inset 0 2px 5px rgba(0, 0, 20, .4); filter: brightness(.94); }
+    .tb-btn:disabled,
+    &:where([data-app="story-tracker"]) :where(.room-header, .library-bar) :where(.bar-button:not(.in-menu), .bar-primary):disabled,
+    &:where([data-app="story-tracker"]) :where(.column-actions, .format-bar, .page-find, .dialog-actions, .prefs-foot) button:disabled:not(.primary, .quiet) { border: 1px solid transparent; }
+
+    /* the main buttons: the accent, cut across the middle. Whatever lies over it moves away from the words, never toward them:
+       a shaded lower half under light words, a lit upper half under dark ones. */
+    .tb-primary, .big-btn, &:where([data-app="story-tracker"]) button.primary:not(:disabled) {
+      --c-words: oklch(from var(--on-fill, var(--on-accent)) clamp(0, calc((l - .6) * 1000), 1) 0 0);
+      background:
+        linear-gradient(180deg, rgb(from var(--c-words) 255 255 255 / calc(.28 * (255 - r) / 255)) 0 49%, transparent 50%),
+        linear-gradient(180deg, transparent 0 49%, rgb(from var(--c-words) 0 0 0 / calc(.16 * r / 255)) 50%),
+        var(--accent-fill, var(--accent));
+      border: 1px solid color-mix(in srgb, var(--accent-fill, var(--accent)) 55%, #d5f3ff);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .75), 0 3px 12px color-mix(in srgb, var(--accent-fill, var(--accent)) 55%, transparent);
+    }
+
+    /* the tab you're on keeps the page's colour, faceted, under a bright edge */
+    .tab.active {
+      background: linear-gradient(color-mix(in srgb, var(--page) 45%, transparent), color-mix(in srgb, var(--page) 45%, transparent)), var(--c-facets), var(--c-tint-layer), var(--page);
+      border-color: var(--c-rim);
+      box-shadow: inset 0 1px 0 var(--c-edge), 0 0 12px var(--c-glow);
+    }
+    .tab.active::after { left: 0; right: 0; height: 2px; }
+
+    /* dialogs, pop-ups, the find bar and the command palette: the same cuts, fainter (a 45% veil of the page over them) */
+    :is(dialog.shortcuts, .popover, .find-bar, .palette),
+    &:where([data-app="story-tracker"]) .dialog, &:where([data-app="story-tracker"]) .home-card, &:where([data-app="story-tracker"]) .popup-menu, &:where([data-app="story-tracker"]) .more-menu, &:where([data-app="story-tracker"]) .column-menu, &:where([data-app="story-tracker"]) .mention-pop, &:where([data-app="story-tracker"]) .record-picker, &:where([data-app="story-tracker"]) .page-find {
+      background: linear-gradient(color-mix(in srgb, var(--page) 45%, transparent), color-mix(in srgb, var(--page) 45%, transparent)), var(--c-facets), var(--c-tint-layer), var(--page);
+      border-color: var(--c-rim);
+      box-shadow: inset 0 1px 0 var(--c-edge), inset 0 -1px 0 var(--c-under-edge), 0 0 18px var(--c-glow), 0 20px 50px -12px rgba(0, 0, 20, .55);
+    }
+
+    /* the read-aloud (or player) bar and the export progress */
+    :is(.speak-bar, .audio-job) {
+      background: var(--c-facets), var(--c-cut), var(--c-tint-layer), var(--inverse-bg);
+      border-color: var(--c-rim);
+      box-shadow: inset 0 1px 0 var(--c-edge), inset 0 -1px 0 var(--c-under-edge), 0 6px 22px var(--c-glow);
+    }
+    :is(.speak-bar, .audio-job) select { background: var(--c-cut), color-mix(in srgb, var(--inverse-bg) 90%, var(--inverse-fg)); }
+
+    /* text boxes, lists and switches: wells with a cool rim */
+    :is(.shortcuts, .popover, .sidebar, .find-bar, .palette) :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), select, textarea),
+    .seg,
+    &:where([data-app="story-tracker"]) :where(.dialog, .home-card, .popup-menu, .more-menu, .column-menu, .mention-pop, .record-picker, .page-find, .column:not(.page-column)) :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]), select, textarea):not(.comment-text, .comment-box),
+    &:where([data-app="story-tracker"]) .room-header .mode-tabs {
+      background: linear-gradient(var(--c-well), var(--c-well)), var(--code-bg);
+      border-color: var(--c-rim);
+      box-shadow: inset 0 1px 3px rgba(0, 0, 20, .3), 0 1px 0 var(--c-edge);
+    }
+    .find-bar input,
+    &:where([data-app="story-tracker"]) .page-find input:not([type="checkbox"]) { border: 1px solid var(--c-rim); border-radius: 8px; padding: 5px 10px; }
+
+    /* what's selected: a cut stone in the theme's accent */
+    .row-selected, .seg button.active,
+    &:where([data-app="story-tracker"]) .room-header .mode-tab.active, &:where([data-app="story-tracker"]) .row-main.active {
+      --c-words: oklch(from var(--c-sel-ink, var(--on-fill, var(--on-accent))) clamp(0, calc((l - .6) * 1000), 1) 0 0);
+      background:
+        linear-gradient(180deg, rgb(from var(--c-words) 255 255 255 / calc(.3 * (255 - r) / 255)) 0 49%, transparent 50%),
+        linear-gradient(180deg, transparent 0 49%, rgb(from var(--c-words) 0 0 0 / calc(.2 * r / 255)) 50%),
+        var(--c-sel, var(--accent-fill, var(--accent)));
+      color: var(--c-sel-ink, var(--on-fill, var(--on-accent)));
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), inset 0 -1px 0 var(--c-under-edge), 0 3px 12px var(--c-glow);
+    }
+    .row-selected * { color: var(--c-sel-ink, var(--on-fill, var(--on-accent))); }
+
+    /* round buttons: a faceted rim around a dark centre. Those on the read-aloud bar, and any an app marks .tb-round. */
+    .tb-btn.tb-round:not(.tb-play, :disabled), .speak-bar .tb-btn:not(.tb-primary, .speak-play, :disabled):has(> svg:only-child) {
+      border-radius: 50%;
+      background: radial-gradient(closest-side, var(--btn-fill, #16214a) calc(100% - 4px), transparent calc(100% - 3px)) border-box, var(--c-rim-round) border-box;
+      border: 1px solid var(--c-edge);
+      color: var(--btn-ink, #f3f8ff);
+      box-shadow: 0 0 10px var(--c-glow), 0 3px 6px rgba(0, 0, 0, .45);
+    }
+    /* the play button: the same, its centre the accent */
+    .tb-btn.tb-play:not(:disabled), .speak-bar .tb-btn.speak-play:not(:disabled) {
+      border-radius: 50%;
+      /* the accent's own hue, made deep on a light bar and pale on a dark one, so it stands out on either */
+      --c-play: light-dark(oklch(from var(--accent-fill, var(--accent)) 0.45 c h), oklch(from var(--accent-fill, var(--accent)) 0.86 c h));
+      background: radial-gradient(closest-side, var(--c-play) calc(100% - 4px), transparent calc(100% - 3px)) border-box, var(--c-rim-play) border-box;
+      border: 1px solid #e9fbff;
+      color: light-dark(#ffffff, oklch(from var(--accent-fill, var(--accent)) 0.2 0.04 h));
+      box-shadow: 0 0 0 1px #e9fbff, 0 0 22px rgba(150, 215, 255, .8), 0 0 12px color-mix(in srgb, var(--accent-fill, var(--accent)) 70%, transparent);
+    }
+  }
+}

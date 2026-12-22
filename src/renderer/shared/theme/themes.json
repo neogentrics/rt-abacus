@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "groups": [
+    { "id": "shared", "label": "The shared ten" },
+    { "id": "dark", "label": "More dark themes" },
+    { "id": "colour", "label": "More colours" },
+    { "id": "light", "label": "More light themes" },
+    { "id": "colour-blind", "label": "Blue and orange, and colour-blind friendly" }
+  ],
+  "themes": [
+    { "id": "light", "label": "Paper", "tone": "light", "group": "shared", "since": "0.1.0", "flat": false, "aliases": [], "swatch": {"desk": "#e8ebf0", "page": "#ffffff", "accent": "#3b5bdb"} },
+    { "id": "sepia", "label": "Sepia", "tone": "light", "group": "shared", "since": "0.1.0", "flat": false, "aliases": [], "swatch": {"desk": "#e6dccb", "page": "#fbf6ec", "accent": "#a0521a"} },
+    { "id": "mist", "label": "Mist", "tone": "light", "group": "shared", "since": "0.1.0", "flat": false, "aliases": [], "swatch": {"desk": "#dfe5ec", "page": "#f6f8fb", "accent": "#355f94"} },
+    { "id": "dark", "label": "Night", "tone": "dark", "group": "shared", "since": "0.1.0", "flat": false, "aliases": [], "swatch": {"desk": "#0e1014", "page": "#171a21", "accent": "#7c9cff"} },
+    { "id": "forest", "label": "Forest", "tone": "dark", "group": "shared", "since": "0.1.0", "flat": false, "aliases": [], "swatch": {"desk": "#0b120e", "page": "#121c16", "accent": "#5fcf8e"} },
+    { "id": "dusk", "label": "Dusk", "tone": "dark", "group": "shared", "since": "0.1.0", "flat": false, "aliases": [], "swatch": {"desk": "#110e18", "page": "#1a1625", "accent": "#b197fc"} },
+    { "id": "blue", "label": "Blue", "tone": "light", "group": "shared", "since": "0.1.0", "flat": false, "aliases": [], "swatch": {"desk": "#1f6fa8", "page": "#f6faff", "accent": "#1b5fc1"} },
+    { "id": "red", "label": "Red", "tone": "light", "group": "shared", "since": "0.1.0", "flat": false, "aliases": [], "swatch": {"desk": "#a8201a", "page": "#fff8f3", "accent": "#b3122a"} },
+    { "id": "yellow", "label": "Yellow", "tone": "light", "group": "shared", "since": "0.1.0", "flat": false, "aliases": [], "swatch": {"desk": "#ffb627", "page": "#fffdf2", "accent": "#1d4e89"} },
+    { "id": "contrast", "label": "High Contrast", "tone": "dark", "group": "shared", "since": "0.1.0", "flat": true, "aliases": [], "swatch": {"desk": "#000000", "page": "#000000", "accent": "#ffd60a"} },
+    { "id": "cyber", "label": "Cyber", "tone": "dark", "group": "dark", "since": "0.4.0", "flat": false, "aliases": [], "swatch": {"desk": "#090b10", "page": "#141926", "accent": "#a97df3"} },
+    { "id": "obsidian", "label": "Obsidian", "tone": "dark", "group": "dark", "since": "0.4.0", "flat": false, "aliases": [], "swatch": {"desk": "#000000", "page": "#0d0d0d", "accent": "#b16cf0"} },
+    { "id": "slate", "label": "Slate", "tone": "dark", "group": "dark", "since": "0.4.0", "flat": false, "aliases": [], "swatch": {"desk": "#1a2028", "page": "#2b3440", "accent": "#8fb3d9"} },
+    { "id": "plum", "label": "Plum", "tone": "dark", "group": "dark", "since": "0.4.0", "flat": false, "aliases": [], "swatch": {"desk": "#3a0b1e", "page": "#4d0f28", "accent": "#dda0dd"} },
+    { "id": "ocean", "label": "Ocean", "tone": "dark", "group": "colour", "since": "0.4.0", "flat": false, "aliases": [], "swatch": {"desk": "#070e1c", "page": "#0c172d", "accent": "#4f8ff7"} },
+    { "id": "azure", "label": "Azure", "tone": "dark", "group": "colour", "since": "0.4.0", "flat": false, "aliases": [], "swatch": {"desk": "#06151e", "page": "#0a2230", "accent": "#06b6d4"} },
+    { "id": "evergreen", "label": "Evergreen", "tone": "dark", "group": "colour", "since": "0.4.0", "flat": false, "aliases": [], "swatch": {"desk": "#0a1c15", "page": "#164736", "accent": "#6cd18e"} },
+    { "id": "evergreen-soft", "label": "Evergreen Soft", "tone": "dark", "group": "colour", "since": "0.4.0", "flat": false, "aliases": [], "swatch": {"desk": "#122a20", "page": "#19352a", "accent": "#50c878"} },
+    { "id": "crimson", "label": "Crimson", "tone": "dark", "group": "colour", "since": "0.4.0", "flat": false, "aliases": [], "swatch": {"desk": "#26040a", "page": "#440914", "accent": "#ffd166"} },
+    { "id": "scarlet", "label": "Scarlet", "tone": "dark", "group": "colour", "since": "0.4.0", "flat": false, "aliases": [], "swatch": {"desk": "#1f0507", "page": "#2d090d", "accent": "#f65a75"} },
+    { "id": "solar", "label": "Solar", "tone": "dark", "group": "colour", "since": "0.4.0", "flat": false, "aliases": [], "swatch": {"desk": "#161205", "page": "#221b08", "accent": "#f59e0b"} },
+    { "id": "aero", "label": "Aero", "tone": "light", "group": "light", "since": "0.4.0", "flat": false, "aliases": [], "swatch": {"desk": "#b2c4d5", "page": "#f8fbff", "accent": "#1962a1"} },
+    { "id": "aero-sky", "label": "Aero Sky", "tone": "light", "group": "light", "since": "0.4.0", "flat": false, "aliases": [], "swatch": {"desk": "#9ec0df", "page": "#eaf2fb", "accent": "#1d4ed8"} },
+    { "id": "blue-orange", "label": "Blue/Orange", "tone": "dark", "group": "colour-blind", "since": "0.4.0", "flat": false, "aliases": ["blueOrange"], "swatch": {"desk": "#0a1827", "page": "#0d2034", "accent": "#ff8c00"} },
+    { "id": "colour-blind-blue-orange", "label": "Blue-Orange (colour-blind)", "tone": "dark", "group": "colour-blind", "since": "0.4.0", "flat": false, "aliases": ["colorblind-blue-orange"], "swatch": {"desk": "#0c131c", "page": "#20334a", "accent": "#75b3d5"} },
+    { "id": "colour-blind-cyan-magenta", "label": "Cyan-Magenta (colour-blind)", "tone": "dark", "group": "colour-blind", "since": "0.4.0", "flat": false, "aliases": ["colorblind-cyan-magenta"], "swatch": {"desk": "#110e19", "page": "#2c2340", "accent": "#d289b2"} }
+  ]
+}

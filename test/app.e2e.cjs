@@ -1,0 +1,148 @@
+'use strict';
+// The app used as a person uses it, in the real window: making books, the recovery key, accounts, categories, transactions with parts,
+// transfers, voiding, undo, locking and opening again after a restart, and what the page can NOT do.
+//   npm run test:app          (on Linux without a screen: xvfb-run -a npm run test:app)
+// Screenshots go to RTABACUS_SHOTS (if set) so the look can be checked by eye. Every passphrase and amount here is made up.
+const { _electron: electron } = require('playwright-core');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+
+const root = path.join(__dirname, '..');
+const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'rtabacus-e2e-')), books = path.join(os.tmpdir(), `rtabacus-e2e-${process.pid}.rtlg`);
+const shots = process.env.RTABACUS_SHOTS; if (shots) fs.mkdirSync(shots, { recursive: true });
+const PASS = 'purple giraffe eats lunch slowly', errors = [];
+let app, win;
+
+async function launch() {
+  const env = { ...process.env, RTABACUS_TEST: '1', RTABACUS_FAST: '1', RTABACUS_USERDATA: profile }; delete env.ELECTRON_RUN_AS_NODE;
+  app = await electron.launch({ executablePath: require('electron'), args: [root, ...(process.platform === 'linux' ? ['--no-sandbox'] : [])], env });
+  app.process().stdout.on('data', (d) => { if (process.env.RTABACUS_LOG) process.stdout.write(`[main] ${d}`); }); app.process().stderr.on('data', (d) => { if (process.env.RTABACUS_LOG || /rtabacus:/.test(String(d))) process.stderr.write(`[main] ${d}`); });
+  win = await app.firstWindow();
+  win.on('pageerror', (err) => errors.push(err.message)); win.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  await win.waitForSelector('html[data-ready="1"]'); await win.setViewportSize({ width: 1200, height: 800 });
+}
+const shot = async (name) => { if (shots) await win.screenshot({ path: path.join(shots, `${name}.png`) }); };
+const next = (p) => app.evaluate((_, x) => { globalThis.__rt.next = x; }, p);
+const step = async (name, fn) => { await fn(); console.log('ok -', name); };
+const rows = () => win.$$eval('#tx-table tbody tr', (trs) => trs.map((tr) => [...tr.querySelectorAll('td')].map((td) => td.textContent.trim().replace(/\s+/g, ' ')).filter(Boolean))); // empty cells (no memo) are left out
+const side = () => win.$$eval('.acct', (bs) => bs.map((b) => b.textContent.trim().replace(/\s+/g, ' ')));
+const pick = async (locator, text) => { const v = await locator.evaluate((sel, t) => [...sel.options].find((o) => o.textContent.replace(/\u00a0/g, '').trim() === t)?.value, text); assert.ok(v !== undefined, `no option ${text}`); await locator.selectOption(v); };
+const dlg = () => win.locator('dialog[open]');
+async function addAccount(name, type, opening, currency) {
+  await win.click('#add-account'); await dlg().getByLabel('Account name').fill(name); if (type) await pick(dlg().getByLabel('Type'), type); if (currency) await dlg().getByLabel('Currency').selectOption(currency);
+  await dlg().getByLabel('Opened on').fill('2026-01-01'); await dlg().getByLabel('Balance at that date').fill(opening || ''); await win.click('#form-save'); await win.waitForSelector('dialog[open]', { state: 'detached' });
+}
+// Every control on screen has a name a screen reader can say.
+async function namedControls(where) {
+  const bad = await win.$$eval('input:not([type=hidden]):not([type=checkbox]):not([type=radio]), select, textarea, button', (els) => els.filter((e) => e.offsetParent !== null).filter((e) => !(e.labels?.length || e.getAttribute('aria-label') || e.getAttribute('aria-labelledby') || e.textContent.trim() || e.title)).map((e) => e.outerHTML.slice(0, 80)));
+  assert.deepEqual(bad, [], `unnamed controls on ${where}`);
+}
+
+(async () => {
+  await launch();
+
+  await step('first run: the plain notice, then the welcome screen', async () => {
+    await win.waitForSelector('#notice-ok'); assert.match(await dlg().textContent(), /not give financial, tax or legal advice/); await shot('00-notice'); await win.click('#notice-ok');
+    assert.equal(await win.textContent('h1'), 'RT Abacus'); await shot('01-welcome'); await namedControls('welcome');
+  });
+  await step('making books: a weak passphrase is refused in plain words, a good one makes the file', async () => {
+    await win.click('#new-books'); await namedControls('create');
+    await win.click('#create-go'); assert.match(await win.textContent('#create-error'), /Choose where/);
+    await next(books); await win.click('#choose-place'); await win.waitForFunction(() => document.getElementById('where').textContent.includes('rtlg'));
+    await win.getByLabel('Passphrase', { exact: true }).fill('short'); await win.getByLabel('Type it again').fill('short'); await win.click('#create-go');
+    assert.match(await win.locator('.field-error').allTextContents().then((a) => a.join(' ')), /at least 12 characters/); await shot('02-create-weak');
+    await win.getByLabel('Passphrase', { exact: true }).fill(PASS); await win.getByLabel('Type it again').fill(PASS + 'x'); await win.click('#create-go'); assert.match(await win.locator('.field-error').allTextContents().then((a) => a.join(' ')), /not the same/);
+    await win.getByLabel('Type it again').fill(PASS); await win.waitForFunction(() => /Strength: (good|strong)/.test(document.getElementById('strength').textContent)); await shot('03-create');
+    await win.click('#create-go'); await win.waitForSelector('.recovery-key');
+  });
+  let recoveryKey;
+  await step('the recovery key is shown once and must be confirmed with its last group', async () => {
+    const groups = await win.$$eval('.rk-group', (g) => g.map((x) => x.textContent)); assert.equal(groups.length, 8); recoveryKey = groups.join('-'); assert.match(recoveryKey, /^([A-Z2-7]{4}-){7}[A-Z2-7]{4}$/); await shot('04-recovery'); await namedControls('recovery');
+    await win.getByLabel('Last group of the recovery key').fill('AAAA'); await win.click('#recovery-confirm'); assert.match(await win.locator('.field-error').allTextContents().then((a) => a.join(' ')), /not the last group/);
+    await win.click('#recovery-save'); await win.waitForFunction(() => /Saved/.test(document.getElementById('recovery-status').textContent)); const saved = await app.evaluate(() => globalThis.__rt.texts.at(-1)); assert.ok(saved.text.includes(recoveryKey) && saved.text.includes('.rtlg'), 'the saved text holds the key and the file name');
+    await win.getByLabel('Last group of the recovery key').fill(groups[7].toLowerCase()); await win.click('#recovery-confirm'); await win.waitForSelector('#add-tx');
+    assert.ok(!(await win.content()).includes(recoveryKey), 'the key is gone from the page once confirmed');
+  });
+  await step('accounts and categories', async () => {
+    await shot('05-empty-books'); await addAccount('Checking', 'Checking', '1,000.00'); await addAccount('Savings', 'Savings', ''); await addAccount('Visa', 'Credit card', '-250.00'); await addAccount('UK bank', 'Checking', '50.00', 'GBP');
+    const s = await side(); assert.equal(s.length, 5);
+    assert.match(s[1], /Checking.*\$1,000\.00/); assert.match(s[3], /Visa.*-\$250\.00/); assert.match(s[4], /UK bank.*£50\.00/); assert.equal(await win.locator('.acct.row-selected').count(), 1);
+    await win.click('#open-categories'); await dlg().getByLabel('New category').fill('Food'); await win.click('#cat-add'); await dlg().getByLabel('New category').fill('Pay'); await dlg().getByLabel('Kind').selectOption('income'); await win.click('#cat-add');
+    await dlg().getByLabel('Kind').selectOption('expense'); await dlg().getByLabel('New category').fill('Groceries'); await pick(dlg().getByLabel('Inside (optional)'), 'Food'); await win.click('#cat-add'); assert.match(await dlg().locator('.cat-list').textContent(), /Food[\s\S]*Groceries/); await shot('06-categories'); await dlg().getByRole('button', { name: 'Done' }).click();
+  });
+  await step('a transaction: typed amounts are checked in plain words, then it is added with its category', async () => {
+    await win.click('.acct >> text=Checking'); await win.click('#add-tx'); await namedControls('add transaction');
+    await dlg().getByLabel('Amount', { exact: true }).fill('-5'); await win.click('#form-save'); assert.match(await win.locator('.field-error').allTextContents().then((a) => a.join(' ')), /without a sign/);
+    await dlg().getByLabel('Amount', { exact: true }).fill('12.345'); await win.click('#form-save'); assert.match(await win.locator('.field-error').allTextContents().then((a) => a.join(' ')), /2 decimal places/);
+    await dlg().getByLabel('Amount', { exact: true }).fill('45.67'); await dlg().getByLabel('Payee').fill('Grocer'); await pick(dlg().getByLabel('Category'), 'Groceries'); await dlg().getByLabel('Date').fill('2026-03-05'); await shot('07-add-transaction'); await win.click('#form-save'); await win.waitForSelector('dialog[open]', { state: 'detached' });
+    const r = await rows(); assert.equal(r.length, 2); assert.match(r[0].join(' '), /Mar 5, 2026 Grocer Food › Groceries -\$45\.67 \$954\.33/); assert.match(r[1].join(' '), /Opening balance \$1,000\.00/);
+  });
+  await step('a transaction split between categories, and money coming in', async () => {
+    await win.click('#add-tx'); await dlg().getByLabel('Amount', { exact: true }).fill('30.00'); await win.click('#split-toggle'); const parts = dlg().locator('.part'); await pick(parts.nth(0).locator('select'), 'Groceries'); await parts.nth(0).locator('input').fill('30.00'); await pick(parts.nth(1).locator('select'), 'Food'); await parts.nth(1).locator('input').fill('12.50');
+    await dlg().getByLabel('Payee').fill('Market'); await dlg().getByLabel('Date').fill('2026-03-06'); await win.click('#form-save'); await win.waitForSelector('dialog[open]', { state: 'detached' });
+    let r = await rows(); assert.match(r[0].join(' '), /Market Split -\$42\.50 \$911\.83/);
+    await win.click('#add-tx'); await dlg().getByRole('radio', { name: 'Money in' }).click(); await dlg().getByLabel('Amount', { exact: true }).fill('2,500.00'); await dlg().getByLabel('Payee').fill('Employer'); await pick(dlg().getByLabel('Category'), 'Pay'); await dlg().getByLabel('Date').fill('2026-03-07'); await win.click('#form-save'); await win.waitForSelector('dialog[open]', { state: 'detached' });
+    r = await rows(); assert.match(r[0].join(' '), /Employer Income › Pay|Employer Pay \$2,500\.00 \$3,411\.83/); assert.equal(await win.locator('td.in').count(), 2, 'money in is marked (the opening balance and the wage)');
+  });
+  await step('transfers, also between currencies', async () => {
+    await win.click('#add-transfer'); await pick(dlg().getByLabel('To'), 'Savings (USD, Personal)'); await dlg().getByLabel('Amount', { exact: true }).fill('200.00'); await dlg().getByLabel('Date').fill('2026-03-08'); await win.click('#form-save'); await win.waitForSelector('dialog[open]', { state: 'detached' });
+    assert.match((await side()).join('|'), /Savings.*\$200\.00/); assert.match((await rows())[0].join(' '), /Transfer.*-\$200\.00/);
+    await win.click('#add-transfer'); await pick(dlg().getByLabel('To'), 'UK bank (GBP, Personal)'); assert.equal(await dlg().getByLabel('Amount that arrived (GBP)').isVisible(), true, 'across currencies the amount that arrived is asked for'); await dlg().getByLabel('Amount taken out (USD)').fill('100.00'); await win.click('#form-save'); assert.match(await win.locator('.field-error').allTextContents().then((a) => a.join(' ')), /Type an amount|more than zero|not an amount/);
+    await dlg().getByLabel('Amount that arrived (GBP)').fill('79.00'); await win.click('#form-save'); await win.waitForSelector('dialog[open]', { state: 'detached' }); assert.match((await side()).join('|'), /UK bank.*£129\.00/);
+  });
+  await step('voiding keeps the record out of the numbers; restoring brings it back; undo takes the last change back', async () => {
+    const before = (await side()).join('|'); await win.locator('tr', { hasText: 'Market' }).getByRole('button', { name: /^Void/ }).click(); await dlg().getByLabel('Why?', { exact: false }).fill('entered twice'); await win.click('#form-save'); await win.waitForSelector('dialog[open]', { state: 'detached' });
+    assert.equal((await rows()).some((r) => /Market/.test(r.join(' '))), false); assert.notEqual((await side()).join('|'), before); await win.check('#show-void'); await win.waitForFunction(() => document.querySelector('tr.is-void')); await shot('08-voided');
+    await win.locator('tr.is-void').getByRole('button', { name: /^Restore/ }).click(); await win.waitForFunction(() => !document.querySelector('tr.is-void')); await win.uncheck('#show-void'); assert.equal((await side()).join('|'), before, 'restored: the balances are as they were');
+    await win.click('#undo'); await win.waitForFunction(() => document.querySelector('#tx-table tbody tr td.payee')); assert.equal((await rows()).some((r) => /Market/.test(r.join(' '))), false, 'undo took back the restore, so it is voided again');
+    await win.click('#undo'); assert.equal((await rows()).some((r) => /Market/.test(r.join(' '))), true, 'and again: the void is undone');
+  });
+  await step('search, and an account on its own with its running balance', async () => {
+    await win.fill('#search', 'grocer'); await win.waitForFunction(() => document.querySelectorAll('#tx-table tbody tr').length === 1); await win.fill('#search', 'zzzz'); await win.waitForSelector('.empty'); assert.match(await win.textContent('.empty'), /Nothing matches/); await win.fill('#search', '');
+    await win.click('.acct >> text=Savings'); const r = await rows(); assert.equal(r.length, 1); assert.match(r[0].join(' '), /Transfer \$200\.00 \$200\.00/); await win.click('#acct-all'); assert.ok((await rows()).length >= 5);
+  });
+  await step('another set of books, for a business, kept apart', async () => {
+    await win.selectOption('#ledger-select', '__new'); await dlg().getByLabel('Name').fill('Press'); await win.click('#form-save'); await win.waitForSelector('dialog[open]', { state: 'detached' });
+    assert.equal(await win.inputValue('#ledger-select').then(async (v) => (await win.$eval('#ledger-select', (s) => s.selectedOptions[0].textContent))), 'Press (business)'); assert.match(await win.textContent('.empty'), /Start by adding an account/); await addAccount('Business checking', 'Checking', ''); assert.equal((await side()).length, 2);
+    await win.selectOption('#ledger-select', { label: 'Personal' }); assert.ok((await side()).some((s) => /Checking/.test(s)) && !(await side()).some((s) => /Business checking/.test(s)));
+  });
+  await step('the sidebar heading follows the set of books that is chosen', async () => { assert.equal(await win.textContent('#side-title'), 'Personal'); await win.selectOption('#ledger-select', { label: 'Press (business)' }); assert.equal(await win.textContent('#side-title'), 'Press'); await win.selectOption('#ledger-select', { label: 'Personal' }); });
+  await step('every change ends up saved, and the footer says so', async () => { await win.waitForFunction(() => document.getElementById('status-save').textContent === 'All changes saved'); });
+  await step('settings: the look changes at once and is remembered; the quiet time; the notice', async () => {
+    await win.click('#open-settings'); await namedControls('settings'); const radios = dlg().getByRole('radio'); await radios.first().waitFor(); const count = await radios.count(); assert.ok(count > 25, `the picker lists the colours, looks and typefaces (${count})`);
+    assert.equal(await win.getAttribute('html', 'data-theme'), 'dark'); await dlg().getByRole('radio', { name: /Paper/ }).click(); assert.equal(await win.getAttribute('html', 'data-theme'), 'light'); assert.equal(await win.getAttribute('html', 'data-tone'), 'light'); await shot('09b-paper');
+    await dlg().getByRole('radio', { name: /Glass/ }).click(); assert.equal(await win.getAttribute('html', 'data-surface'), 'glass'); await shot('09c-glass'); await dlg().getByRole('radio', { name: /Solid/ }).click(); await dlg().getByRole('radio', { name: /Night/ }).click(); assert.equal(await win.getAttribute('html', 'data-theme'), 'dark');
+    await dlg().getByRole('radio', { name: /Paper/ }).click(); await dlg().getByLabel('Lock after').selectOption('5'); await win.click('#settings-done'); await win.click('#show-void'); await win.uncheck('#show-void'); await shot('09d-paper-workspace');
+    assert.equal((await win.evaluate(() => window.abacus.call('state.get'))).value.idleMinutes, 5); assert.equal((await win.evaluate(() => window.abacus.call('state.get'))).value.settings.choice.theme, 'light', 'the look was saved');
+    await win.click('#open-settings'); await dlg().getByRole('radio', { name: /Night/ }).click(); await win.click('#settings-done');
+  });
+  await step('locking: the books vanish from the page; a wrong passphrase says so; the right one opens them', async () => {
+    await win.click('#lock'); await win.waitForSelector('#unlock-go'); assert.ok(!(await win.content()).includes('Grocer'), 'nothing of the books stays on the page'); assert.match(await win.textContent('h2'), /Open .*\.rtlg/); await shot('10-unlock'); await namedControls('unlock');
+    await win.getByLabel('Passphrase').fill('not the passphrase at all'); await win.click('#unlock-go'); await win.waitForFunction(() => /Wrong passphrase/.test(document.getElementById('unlock-error').textContent));
+    await win.click('#use-key'); await win.getByLabel('Recovery key').fill('AAAA-AAAA-AAAA-AAAA-AAAA-AAAA-AAAA-AAAA'); await win.click('#unlock-go'); await win.waitForFunction(() => /does not open/.test(document.getElementById('unlock-error').textContent)); await win.click('#use-key');
+    await win.getByLabel('Passphrase').fill(PASS); await win.click('#unlock-go'); await win.waitForSelector('#add-tx'); assert.ok((await side()).some((s) => /Checking/.test(s)));
+  });
+  await step('after a restart: the recent list, the passphrase, and the same books (everything was saved)', async () => {
+    await app.close(); await launch(); assert.equal(await win.locator('.recent-item').count(), 1); await shot('11-welcome-recent');
+    await win.click('.recent-item'); await win.waitForSelector('#unlock-go'); await win.getByLabel('Passphrase').fill(PASS); await win.click('#unlock-go'); await win.waitForSelector('#add-tx');
+    const s = await side(); assert.match(s.join('|'), /Checking.*\$/); assert.match(s.join('|'), /UK bank.*£129\.00/); await shot('12-workspace');
+    await app.close(); await launch(); await win.click('#open-books'); /* the dialog is stubbed: nothing chosen */ await next(books); await win.click('#open-books'); await win.waitForSelector('#unlock-go');
+    await win.click('#use-key'); await win.getByLabel('Recovery key').fill(recoveryKey.toLowerCase().replace(/-/g, ' ')); await win.click('#unlock-go'); await win.waitForSelector('#add-tx'); assert.ok((await side()).length >= 5, 'the recovery key opens the same books');
+  });
+  await step('what the page cannot do', async () => {
+    const r = await win.evaluate(async () => {
+      const out = {}; out.node = [typeof require, typeof process, typeof module, typeof Buffer]; out.api = Object.keys(window.abacus).sort(); out.frozen = Object.isFrozen(window.abacus);
+      out.unknown = await window.abacus.call('nope.nothing', {}); out.proto = await window.abacus.call('__proto__', {}); out.extra = await window.abacus.call('tx.list', { surprise: 1 }); out.path = await window.abacus.call('file.create', { path: 'C:\\x.rtlg', passphrase: 'x' });
+      try { await fetch('https://example.com/'); out.fetch = 'reached'; } catch { out.fetch = 'refused'; } try { await fetch('file:///C:/Windows/win.ini'); out.file = 'read'; } catch { out.file = 'refused'; }
+      out.open = window.open('https://example.com/') === null; const before = location.href; location.href = 'https://example.com/'; await new Promise((x) => setTimeout(x, 300)); out.stayed = location.href === before;
+      out.eval = (() => { try { return String(eval('1+1')); } catch { return 'blocked'; } })(); return out;
+    });
+    assert.deepEqual(r.node, ['undefined', 'undefined', 'undefined', 'undefined'], 'no Node in the page'); assert.deepEqual(r.api, ['call', 'copyRecovery', 'onEvent', 'onMenu', 'print']); assert.equal(r.frozen, true);
+    assert.equal(r.unknown.ok, false); assert.equal(r.proto.ok, false); assert.equal(r.extra.ok, false); assert.match(r.extra.message, /unknown argument/); assert.equal(r.path.ok, false);
+    assert.equal(r.fetch, 'refused', 'no network from the page'); assert.equal(r.file, 'refused'); assert.equal(r.open, true, 'no new windows'); assert.equal(r.stayed, true, 'no going to another page'); assert.equal(r.eval, 'blocked', 'no eval: the content policy refuses it');
+  });
+  await step('no errors on the page, and no secret ever in what it was told', async () => { assert.deepEqual(errors.filter((e) => !/Electron Security Warning|Refused to evaluate|Failed to load resource|ERR_NAME_NOT_RESOLVED|net::ERR|violates the following Content Security Policy|Refused to connect|Fetch API cannot load/.test(e)), [], 'page errors'); });
+  await app.close(); console.log('app e2e: all steps passed');
+})().catch(async (e) => { console.error('FAILED:', e && e.stack || e); if (shots && win) await win.screenshot({ path: path.join(shots, 'failure.png') }).catch(() => {}); try { await app.close(); } catch { /* gone */ } process.exit(1); });

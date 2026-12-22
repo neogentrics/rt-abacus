@@ -5,11 +5,11 @@ A budget and money tracker for Windows, macOS and Linux, with a personal mode an
 Marks: `[ ]` planned, `[~]` being built, `[x]` done, `[?]` proposed and not yet agreed. No dates are promised. Bugs come before new features. The shared modules (see "Shared modules") are built and tagged first, then the app is assembled from them.
 
 ## v0.1 | Step zero: prove it
-Status: planned
+Status: done except three checks that need things only the owner has (real bank exports, a Mac, a repo with releases)
 Goal: Measure the risky parts before building the app. Nothing is released.
 
-- [x] Check recon-core and recon-theme 0.7.0 for the app stack, updater, theme picker and any chart or spreadsheet code that already exists, so nothing is built twice (recon-core already has the updater, update card and the safe-write and sync-folder pieces; no chart or spreadsheet module; Electron 45 has Argon2id built in)
-- [x] Encrypted file prototype: passphrase to key with Argon2id, AES-256-GCM in chunks, key slots for passphrase and recovery key, safe save (write new file, then swap), timed on an old PC and a new one (128 MiB and 3 passes proposed: 0.2 s on a new PC, 0.6 s on an old one)
+- [x] Check recon-core and recon-theme 0.7.0 for the app stack, updater, theme picker and any chart or spreadsheet code that already exists, so nothing is built twice (recon-core already has the updater, update card and the safe-write and sync-folder pieces; no chart or spreadsheet module; Electron 45 has scrypt built in but NOT Argon2id)
+- [x] Encrypted file prototype: passphrase to key with scrypt (Argon2id was tried: it does not run inside Electron), AES-256-GCM in chunks, key slots for passphrase and recovery key, safe save (write new file, then swap), timed on an old PC and a new one (128 MiB (scrypt): 0.5 s on a new PC, 0.9 s on an old one, measured inside Electron)
 - [x] Break tests on the prototype: wrong passphrase, one flipped bit, truncated file, power cut in the middle of a save. Each must refuse cleanly and never open half a file (every flipped byte, every cut length and every save cut-off refused cleanly; 32 tests pass on Linux and Windows)
 - [x] Money maths prototype: whole numbers in the smallest unit for currencies with 0, 2, 3 and 4 decimals, rounding, splitting an amount so the parts add back exactly (165 currencies from the official list; found and fixed a typed-number bug)
 - [x] Schedule engine prototype checked against 200 hand-written dates (month end, leap day, every two weeks across New Year, weekend moves, a pay date that slides) (4,000 random rules match an independent date library, 0 disagreements)
@@ -21,19 +21,19 @@ Goal: Measure the risky parts before building the app. Nothing is released.
 - [x] Licence list for every library and font, read before any is added (one package with no licence field still to read; the ECB and SIX data terms still to read)
 
 ## v0.2 | Alpha: the locked file
-Status: planned
+Status: in progress (the app runs and passes its tests on Windows; installers, the updater and the Mac and Linux runs are still to do)
 Goal: Make a ledger file, lock it, open it, and put money in it by hand.
 
 - [ ] The updater is in the very first build testers install (same Reader model, update card from recon-core)
-- [ ] First run: choose a passphrase, see the recovery key once, print it or save it, confirm you did
-- [ ] Open, lock and auto-lock after idle time; wrong passphrase gives a plain message and a delay
-- [ ] Optional remember-on-this-PC through the OS keychain, off by default, and not offered where the system only fakes a keychain
-- [ ] Check my recovery key button, and the key is checked when the file is made
-- [ ] A file holds several ledgers and a list of local users from day one (only one user is shown for now)
-- [ ] Accounts: checking, savings, cash, credit card, loan; starting balances
-- [ ] Add, edit, split and delete transactions by hand; categories; notes; transfers between accounts
-- [ ] Not financial advice notice on first run and in About
-- [ ] Looks from recon-theme, Windows, macOS and Linux builds
+- [x] First run: choose a passphrase, see the recovery key once, print it or save it, confirm you did (tested in the real window)
+- [~] Open, lock and auto-lock after idle time; wrong passphrase gives a plain message and a delay (open, lock, wrong passphrase and the delay are tested; the idle timer is tested with a fake clock, not yet in the window)
+- [~] Optional remember-on-this-PC through the OS keychain, off by default, and not offered where the system only fakes a keychain (built and unit tested; real Windows keychain only)
+- [x] Check my recovery key button, and the key is checked when the file is made
+- [~] A file holds several ledgers and a list of local users from day one (several ledgers work and are tested; the user list is not shown yet)
+- [x] Accounts: checking, savings, cash, credit card, loan; starting balances (accounts in other currencies work too)
+- [x] Add, edit, split and void transactions by hand; categories; notes; transfers between accounts, also between currencies (voiding keeps the record, as agreed; undo for the last change)
+- [x] Not financial advice notice on first run and in About
+- [~] Looks from recon-theme, Windows, macOS and Linux builds (the theme picker with colours, looks and typefaces works; only Windows is tested so far)
 
 ## v0.3 | Alpha: bills and the calendar
 Status: planned

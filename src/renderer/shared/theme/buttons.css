@@ -1,0 +1,76 @@
+/* Buttons that stand apart (recon-theme 0.5.0). Load it LAST, after the app's own styles and after the look stylesheets.
+
+   A button takes a colour from across the wheel from the theme's own (a blue theme gets orange buttons, a red one teal), light
+   on a dark bar and strong on a light one (turned a little less far there, so that orange does not go brown), so it differs from what's behind it in lightness as well as in colour. It does that in every
+   theme and every look, Solid included, without a colour being picked by hand: the hue comes from --desk (or --btn-base, if
+   set) and the lightness from the surface's colour-scheme, which theme.css and brand.js already set on every panel.
+
+   The main button (.tb-primary, .big-btn) keeps the theme's accent. High Contrast and forced colours are left alone.
+   test/looks/looks.e2e.cjs measures each button against what's behind it (3:1) and its words on it. */
+
+@media screen and (forced-colors: none) {
+  /* Yellow's bar runs into orange, which is darker than yellow: its buttons have to be deeper to stand apart there */
+  :root[data-theme="yellow"] { --btn-deep: 0.43; }
+  /* obsidian's desk is pure black, which has no hue to take the opposite of */
+  :root[data-theme="obsidian"] { --btn-base: var(--accent); }
+
+  /* the read-aloud bar is in the page's opposite colours, so it is light where the page is dark, and the other way about */
+  :root[data-tone="light"]:not([data-theme="contrast"]) :is(.speak-bar, .audio-job) { color-scheme: dark; }
+  :root[data-tone="dark"]:not([data-theme="contrast"]) :is(.speak-bar, .audio-job) { color-scheme: light; }
+
+  :root:root[data-theme]:not([data-theme="contrast"]) {
+    .tb-btn:not(.tb-primary, :disabled),
+    .seg button.active,
+    &:where([data-app="story-tracker"]) :is(.room-header, .library-bar) :is(.bar-button:not(.in-menu), .bar-primary):not(:disabled),
+    &:where([data-app="story-tracker"]) :is(.column-actions, .format-bar, .page-find, .dialog-actions, .prefs-foot) button:not(.primary, .quiet, :disabled),
+    &:where([data-app="story-tracker"]) .room-header .mode-tab.active {
+      --btn-fill: light-dark(oklch(from var(--btn-base, var(--desk)) var(--btn-deep, 0.51) 0.17 calc(h + 140)), oklch(from var(--btn-base, var(--desk)) 0.87 0.11 calc(h + 180)));
+      --btn-ink: light-dark(#ffffff, oklch(from var(--btn-base, var(--desk)) 0.2 0.05 calc(h + 180)));
+      /* what lies over the colour moves away from the words: a shade under white words, a shine under dark ones */
+      --btn-shine: light-dark(transparent, rgb(255 255 255 / 0.45));
+      --btn-shade: light-dark(rgb(0 0 0 / 0.22), transparent);
+      background-color: var(--btn-fill);
+      color: var(--btn-ink);
+      border-color: color-mix(in srgb, var(--btn-fill) 70%, #ffffff);
+    }
+    .tb-btn:not(.tb-primary, :disabled):hover,
+    &:where([data-app="story-tracker"]) :is(.room-header, .library-bar) :is(.bar-button:not(.in-menu), .bar-primary):not(:disabled):hover,
+    &:where([data-app="story-tracker"]) :is(.column-actions, .format-bar, .page-find, .dialog-actions, .prefs-foot) button:not(.primary, .quiet, :disabled):hover { filter: brightness(1.1); }
+    /* held down: ringed in its words' colour */
+    .tb-btn[aria-pressed="true"]:not(.tb-primary, :disabled),
+    &:where([data-app="story-tracker"]) .format-bar button[aria-pressed="true"]:not(:disabled) { box-shadow: inset 0 0 0 2px var(--btn-ink), inset 0 3px 6px rgb(0 0 0 / 0.3); }
+  }
+
+  /* the main button keeps the accent, which may be near its bar in shade (a colour chosen in Customize Theme): a fine ring
+     sets it apart. An outline, so a look's own shadows stay; the focus ring still wins. */
+  :root:root[data-theme]:not([data-theme="contrast"]) {
+    .tb-primary:not(:focus-visible, :disabled), .big-btn:not(:focus-visible, :disabled),
+    &:where([data-app="story-tracker"]) button.primary:not(:focus-visible, :disabled) { outline: 1px solid light-dark(rgb(0 0 0 / 0.6), rgb(255 255 255 / 0.75)); }
+  }
+
+  /* each look's own finish over that colour (Crystal's round buttons draw themselves, in crystal.css) */
+  :root:root[data-surface="metallic"]:not([data-theme="contrast"]), :root:root[data-surface="glass"]:not([data-theme="contrast"]), :root:root[data-surface="solid"]:not([data-theme="contrast"]), :root:root[data-surface="neon"]:not([data-theme="contrast"]), :root:root[data-surface="matte"]:not([data-theme="contrast"]), :root:root[data-surface="retro"]:not([data-theme="contrast"]), :root:root[data-surface="holographic"]:not([data-theme="contrast"]), :root:root[data-surface="carbon"]:not([data-theme="contrast"]) {
+    .tb-btn:not(.tb-primary, :disabled),
+    .seg button.active,
+    &:where([data-app="story-tracker"]) :is(.room-header, .library-bar) :is(.bar-button:not(.in-menu), .bar-primary):not(:disabled),
+    &:where([data-app="story-tracker"]) :is(.column-actions, .format-bar, .page-find, .dialog-actions, .prefs-foot) button:not(.primary, .quiet, :disabled),
+    &:where([data-app="story-tracker"]) .room-header .mode-tab.active { background-image: linear-gradient(180deg, var(--btn-shine) 0%, transparent 45%, var(--btn-shade) 100%); }
+  }
+  :root:root[data-surface="solid"]:not([data-theme="contrast"]), :root:root[data-surface="matte"]:not([data-theme="contrast"]), :root:root[data-surface="retro"]:not([data-theme="contrast"]) {
+    .tb-btn:not(.tb-primary, :disabled),
+    .seg button.active,
+    &:where([data-app="story-tracker"]) :is(.room-header, .library-bar) :is(.bar-button:not(.in-menu), .bar-primary):not(:disabled),
+    &:where([data-app="story-tracker"]) :is(.column-actions, .format-bar, .page-find, .dialog-actions, .prefs-foot) button:not(.primary, .quiet, :disabled),
+    &:where([data-app="story-tracker"]) .room-header .mode-tab.active { background-image: none; }
+  }
+  :root:root[data-surface="crystal"]:not([data-theme="contrast"]) {
+    .tb-btn:not(.tb-primary, .tb-round, .tb-play, :disabled):not(.speak-bar .tb-btn:has(> svg:only-child)),
+    &:where([data-app="story-tracker"]) :is(.room-header, .library-bar) :is(.bar-button:not(.in-menu), .bar-primary):not(:disabled),
+    &:where([data-app="story-tracker"]) :is(.column-actions, .format-bar, .page-find, .dialog-actions, .prefs-foot) button:not(.primary, .quiet, :disabled) {
+      background-image: linear-gradient(180deg, var(--btn-shine) 0 49%, transparent 50%), linear-gradient(180deg, transparent 0 49%, var(--btn-shade) 50%);
+    }
+    /* a round button's rim and centre are crystal.css's: only the icon's colour is set here, to go with the centre */
+    .tb-btn.tb-round:not(.tb-play, :disabled), .speak-bar .tb-btn:not(.tb-primary, .speak-play, :disabled):has(> svg:only-child) { background-color: transparent; }
+    .tb-btn.tb-play:not(:disabled), .speak-bar .tb-btn.speak-play:not(:disabled) { color: light-dark(#ffffff, oklch(from var(--accent-fill, var(--accent)) 0.2 0.04 h)); background-color: transparent; }
+  }
+}

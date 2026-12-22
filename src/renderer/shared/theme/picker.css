@@ -1,0 +1,48 @@
+/* The picker (picker.js): colours, look and typeface. It uses only the theme's own tokens, so it takes on whatever theme and look it sits in.
+   A chosen option has a ring and a tick, never colour alone. Load it with the app's own styles; it adds no look finish of its own. */
+
+.rt-picker { display: grid; gap: 22px; color: var(--text); font-family: var(--font-sans); }
+.rt-sec h3 { margin: 0 0 2px; font-size: 15px; color: var(--heading, var(--text)); }
+.rt-note { margin: 0 0 10px; font-size: 12.5px; color: var(--text-soft); }
+.rt-group { margin: 14px 0 6px; font-size: 12.5px; font-weight: 600; letter-spacing: .02em; color: var(--text-soft); }
+
+.rt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+.rt-radios { display: grid; gap: 6px; }
+
+.rt-opt {
+  position: relative; display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 30px 8px 10px; text-align: left;
+  font: inherit; font-size: 13.5px; color: var(--text); background: var(--page); border: 1px solid var(--rule, var(--chrome-border)); border-radius: 8px; cursor: pointer;
+}
+.rt-opt:hover { border-color: var(--accent); }
+.rt-opt:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.rt-opt[aria-checked="true"] { background: var(--accent-soft, var(--page)); border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.rt-mark { position: absolute; right: 10px; top: 50%; translate: 0 -50%; display: none; font-size: 13px; font-weight: 700; color: var(--text); }
+.rt-opt[aria-checked="true"] .rt-mark { display: inline; }
+
+.rt-chip { flex: none; width: 34px; height: 22px; border-radius: 5px; border: 1px solid var(--rule, var(--chrome-border)); background: var(--page); }
+.rt-name { font-weight: 600; }
+
+.rt-look, .rt-font { flex-wrap: wrap; row-gap: 2px; }
+.rt-blurb { flex-basis: 100%; font-size: 12px; font-weight: 400; color: var(--text-soft); }
+.rt-tag { padding: 0 6px; font-size: 11px; font-weight: 600; border: 1px solid var(--text-soft); border-radius: 999px; color: var(--text); }
+
+.rt-option { display: flex; align-items: flex-start; gap: 8px; margin-top: 8px; padding: 8px 10px; border: 1px dashed var(--rule, var(--chrome-border)); border-radius: 8px; }
+.rt-option[hidden] { display: none; }
+.rt-option label { display: grid; gap: 1px; font-size: 13.5px; }
+.rt-flat { margin: 8px 0 0; }
+
+.rt-row { display: grid; grid-template-columns: 1fr auto; gap: 6px; }
+.rt-grid-fonts { grid-template-columns: 1fr; }
+.rt-remove, .rt-add {
+  padding: 6px 10px; font: inherit; font-size: 13px; color: var(--text); background: var(--page); border: 1px solid var(--rule, var(--chrome-border)); border-radius: 8px; cursor: pointer;
+}
+.rt-remove:hover, .rt-add:hover { border-color: var(--accent); }
+.rt-remove:focus-visible, .rt-add:focus-visible, .rt-option input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.rt-addrow { margin-top: 10px; }
+.rt-help { margin: 6px 0 0; font-size: 12.5px; color: var(--text-soft); }
+.rt-error { margin: 6px 0 0; padding: 6px 10px; font-size: 13px; color: var(--del-text); border: 1px solid var(--del-text); border-radius: 8px; }
+.rt-error[hidden] { display: none; }
+
+@media (forced-colors: active) {
+  .rt-opt[aria-checked="true"] { outline: 2px solid Highlight; }
+}

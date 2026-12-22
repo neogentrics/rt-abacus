@@ -1,0 +1,29 @@
+{
+  "source": "neogentrics/*",
+  "into": "src/main/modules",
+  "modules": {
+    "recon-money": {
+      "tag": "v0.1.0",
+      "commit": "04ae91d7ce227aa349d3948c67f7817609ede875",
+      "files": {
+        "iso4217.js": "3fef90977eca020c1d29734706df7c28ff3e59cd1054b0b27b207566ca90d5cd",
+        "money.js": "a779196265d88e3ce8fd986c68c9993273f60e520cc8f797b917210974fd068b"
+      }
+    },
+    "recon-vault": {
+      "tag": "v0.4.0",
+      "commit": "6b86a2dc485c7a24c562af924514bd6fd490d904",
+      "files": {
+        "vault.js": "9c467f8eb1ae2ef2284eabfb4781a60250087bd72530443afdea927a12869c49"
+      }
+    },
+    "recon-ledger": {
+      "tag": "v0.2.0",
+      "commit": "9c947fb236dfbd363a2c830262ec1ab2fe588aad",
+      "files": {
+        "ledger.js": "6d40f4a69d4ca17f2e86821938ee41d9f258caadab1e0f45e2549aef60540975"
+      }
+    }
+  },
+  "hash": "2904ab1d11c4a01eda6951f513c23f54b2c411582499ce809008cc28775ee869"
+}

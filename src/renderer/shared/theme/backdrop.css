@@ -1,0 +1,82 @@
+/* The look's own background, carried into every screen (recon-theme v0.7.0).
+
+   Until now a look finished the bars and panels, and a screen of its own (a home screen, Preferences, an empty state) was plain.
+   This file lays each look's texture behind the whole window (the body, where the desk shows) and behind any element marked
+   class="screen". Put .screen on the container of a full-window screen, and keep your text in it as you would on any page.
+
+   Load it after the looks and before buttons.css. Solid takes nothing from it, Glass keeps its own backdrop on the body, and
+   High Contrast, forced colours and a request for more contrast stay flat, and nothing is painted when printing or exporting.
+
+   Under the page being read (.page, and Story Tracker's .sheet) it is the same texture at under half the strength (--look-k): the owner
+   asked for the look under the words too, and long reading needs it quieter than a home screen. The editor's own boxes (inputs,
+   text areas) are left plain. Glass keeps its own frosted page.
+
+   The texture only moves away from the text colour (lighter under dark words, darker under light ones), so reading is never
+   harder than in Solid. test/looks/looks.e2e.cjs measures it on every theme in every look. */
+
+@media screen and (forced-colors: none) and (prefers-contrast: no-preference) {
+  /* the two colours every texture is made of: one that moves away from the text, and a tint of the theme's own accent that does too */
+  :root[data-surface]:not([data-surface="solid"]):not([data-theme="contrast"]) { --look-k: 1; --look-away: #fff; --look-tint: oklch(from var(--accent) 0.95 0.04 h); }
+  :root[data-tone="dark"][data-surface]:not([data-surface="solid"]):not([data-theme="contrast"]) { --look-away: #000; --look-tint: oklch(from var(--accent) 0.26 0.07 h); }
+
+  :root[data-surface="metallic"]:not([data-theme="contrast"]),
+  :root[data-surface="metallic"]:not([data-theme="contrast"]) :is(.page, :where([data-app="story-tracker"]) .sheet) {
+    --look-layers:
+      repeating-linear-gradient(90deg, color-mix(in srgb, var(--look-away) calc(7% * var(--look-k)), transparent) 0 1px, transparent 1px 4px),
+      linear-gradient(180deg, color-mix(in srgb, var(--look-away) calc(14% * var(--look-k)), transparent), transparent 35%, color-mix(in srgb, var(--look-tint) calc(40% * var(--look-k)), transparent));
+  }
+  :root[data-surface="crystal"]:not([data-theme="contrast"]),
+  :root[data-surface="crystal"]:not([data-theme="contrast"]) :is(.page, :where([data-app="story-tracker"]) .sheet) {
+    --look-layers:
+      conic-gradient(from 200deg at 90% -5%, color-mix(in srgb, var(--look-tint) calc(55% * var(--look-k)), transparent) 0 14%, transparent 14% 28%, color-mix(in srgb, var(--look-away) calc(12% * var(--look-k)), transparent) 28% 36%, transparent 36%),
+      linear-gradient(118deg, transparent 0 60%, color-mix(in srgb, var(--look-tint) calc(40% * var(--look-k)), transparent) 60% 61%, transparent 61% 100%),
+      linear-gradient(62deg, transparent 0 78%, color-mix(in srgb, var(--look-away) calc(10% * var(--look-k)), transparent) 78% 100%);
+  }
+  :root[data-surface="neon"]:not([data-theme="contrast"]),
+  :root[data-surface="neon"]:not([data-theme="contrast"]) :is(.page, :where([data-app="story-tracker"]) .sheet) {
+    --look-layers:
+      linear-gradient(color-mix(in srgb, var(--look-tint) calc(70% * var(--look-k)), transparent) 1px, transparent 1px) 0 0 / 32px 32px,
+      linear-gradient(90deg, color-mix(in srgb, var(--look-tint) calc(70% * var(--look-k)), transparent) 1px, transparent 1px) 0 0 / 32px 32px,
+      radial-gradient(70% 60% at 50% 0%, color-mix(in srgb, var(--look-tint) calc(80% * var(--look-k)), transparent), transparent);
+  }
+  :root[data-surface="matte"]:not([data-theme="contrast"]),
+  :root[data-surface="matte"]:not([data-theme="contrast"]) :is(.page, :where([data-app="story-tracker"]) .sheet) {
+    --look-layers: radial-gradient(120% 80% at 50% -10%, color-mix(in srgb, var(--look-tint) calc(70% * var(--look-k)), transparent), transparent 70%);
+  }
+  :root[data-surface="retro"]:not([data-theme="contrast"]),
+  :root[data-surface="retro"]:not([data-theme="contrast"]) :is(.page, :where([data-app="story-tracker"]) .sheet) {
+    --look-layers:
+      repeating-linear-gradient(0deg, color-mix(in srgb, var(--look-away) calc(12% * var(--look-k)), transparent) 0 1px, transparent 1px 3px),
+      radial-gradient(90% 70% at 50% 40%, transparent 55%, color-mix(in srgb, var(--look-tint) calc(70% * var(--look-k)), transparent));
+  }
+  :root[data-surface="holographic"]:not([data-theme="contrast"]),
+  :root[data-surface="holographic"]:not([data-theme="contrast"]) :is(.page, :where([data-app="story-tracker"]) .sheet) {
+    --look-layers: conic-gradient(from 120deg at 75% 15%,
+      oklch(from var(--look-tint) l c h / calc(0.45 * var(--look-k))), oklch(from var(--look-tint) l c calc(h + 70) / calc(0.45 * var(--look-k))), oklch(from var(--look-tint) l c calc(h + 150) / calc(0.45 * var(--look-k))),
+      oklch(from var(--look-tint) l c calc(h + 230) / calc(0.45 * var(--look-k))), oklch(from var(--look-tint) l c calc(h + 300) / calc(0.45 * var(--look-k))), oklch(from var(--look-tint) l c h / calc(0.45 * var(--look-k))));
+  }
+  :root[data-surface="carbon"]:not([data-theme="contrast"]),
+  :root[data-surface="carbon"]:not([data-theme="contrast"]) :is(.page, :where([data-app="story-tracker"]) .sheet) {
+    --look-layers:
+      repeating-conic-gradient(color-mix(in srgb, var(--look-away) calc(10% * var(--look-k)), transparent) 0 25%, transparent 0 50%) 0 0 / 8px 8px,
+      linear-gradient(160deg, color-mix(in srgb, var(--look-tint) calc(50% * var(--look-k)), transparent), transparent 50%);
+  }
+
+  /* the window: the texture over the desk (Glass already paints its own desk on the body) */
+  :root:is([data-surface="metallic"], [data-surface="crystal"], [data-surface="neon"], [data-surface="matte"], [data-surface="retro"], [data-surface="holographic"], [data-surface="carbon"]):not([data-theme="contrast"]) body {
+    background: var(--look-layers), var(--desk-fill);
+  }
+  /* a screen of its own: the same texture over the page, kept quiet because words sit right on it */
+  :root:is([data-surface="metallic"], [data-surface="crystal"], [data-surface="neon"], [data-surface="matte"], [data-surface="retro"], [data-surface="holographic"], [data-surface="carbon"]):not([data-theme="contrast"]) .screen {
+    background: var(--look-layers), var(--page);
+  }
+  /* the page being read: the same texture, gentler (Glass keeps its own frosted page, Solid stays plain) */
+  :root:is([data-surface="metallic"], [data-surface="crystal"], [data-surface="neon"], [data-surface="matte"], [data-surface="retro"], [data-surface="holographic"], [data-surface="carbon"]):not([data-theme="contrast"]) :is(.page, :where([data-app="story-tracker"]) .sheet) {
+    --look-k: 0.4;
+    background: var(--look-layers), var(--page);
+  }
+  /* Glass: its frosted desk shows through a veil of the page's own colour */
+  :root[data-surface="glass"]:not([data-theme="contrast"]) .screen {
+    background: linear-gradient(color-mix(in srgb, var(--page) 95%, transparent), color-mix(in srgb, var(--page) 95%, transparent)), var(--glass-desk);
+  }
+}

@@ -1,0 +1,49 @@
+// Settings: the look, how long before it locks, remembering on this PC, the passphrase, the recovery key, and the plain notice.
+import { h, call, field, modal, announce } from './dom.js';
+import { state, hooks } from './state.js';
+
+export const NOTICE_TITLE = 'Not financial advice';
+export const NOTICE_TEXT = 'RT Abacus keeps your records and does arithmetic with them. It does not give financial, tax or legal advice. An exchange rate it shows is for information only and is not the rate any bank or shop will give you. Check anything that matters with a qualified person.';
+
+export const noticeDialog = (first = false) => modal(first ? 'Before you start' : NOTICE_TITLE, (dlg, close) => {
+  dlg.append(h('p', { text: NOTICE_TEXT }), h('p', { text: 'Your books are kept in one file on this computer, locked with your passphrase. Nothing is sent anywhere.' }), h('div', { class: 'dialog-actions' }, h('button', { type: 'button', class: 'big-btn', id: 'notice-ok', on: { click: () => close(true) }, text: first ? 'I understand' : 'Close' })));
+}).then(async (ok) => { if (first && ok) state.settings = await call('notice.accept'); });
+
+function passphraseDialog() {
+  return modal('Change passphrase', (dlg, close) => {
+    const cur = field('Current passphrase', h('input', { type: 'password', autocomplete: 'current-password', maxlength: '1000' })), next = field('New passphrase', h('input', { type: 'password', autocomplete: 'new-password', maxlength: '1000' }), { hint: 'At least 12 characters. A few ordinary words in a row, with spaces, works well.' }), again = field('Type the new one again', h('input', { type: 'password', autocomplete: 'new-password', maxlength: '1000' }));
+    const err = h('p', { class: 'field-error form-error', role: 'alert' });
+    dlg.append(h('form', { novalidate: true, on: { submit: async (e) => { e.preventDefault(); err.textContent = ''; if (next.control.value !== again.control.value) { again.setError('The two are not the same.'); return; } try { state.info = await call('passphrase.change', { current: cur.control.value, next: next.control.value }); close(true); } catch (ex) { if (ex.code === 'weak_passphrase') next.setError(ex.message); else err.textContent = ex.message; } } } }, cur, next, again, err,
+      h('p', { class: 'fine', text: 'Your recovery key keeps working. A passphrase remembered on this PC is forgotten and must be remembered again.' }), h('div', { class: 'dialog-actions' }, h('button', { type: 'button', class: 'tb-btn', on: { click: () => close() }, text: 'Cancel' }), h('button', { type: 'submit', class: 'big-btn', text: 'Change passphrase' }))));
+  }).then((ok) => { if (ok) announce('Passphrase changed.'); });
+}
+
+function checkRecoveryDialog() {
+  return modal('Check my recovery key', (dlg, close) => {
+    const key = field('Recovery key', h('input', { type: 'text', autocomplete: 'off', spellcheck: 'false', maxlength: '60', placeholder: 'ABCD-EFGH-IJKL-MNOP-QRST-UVWX-YZ23-4567' }), { hint: 'Type or paste the key you kept. Nothing is changed.' }), out = h('p', { role: 'status', id: 'check-result' });
+    dlg.append(h('form', { novalidate: true, on: { submit: async (e) => { e.preventDefault(); out.textContent = ''; try { const r = await call('recovery.check', { recoveryKey: key.control.value }); out.textContent = r.matches ? 'Yes: this key opens your books.' : 'No: this key does not open your books.'; out.className = r.matches ? 'ok' : 'bad'; } catch (ex) { out.textContent = ex.message; } } } }, key, out, h('div', { class: 'dialog-actions' }, h('button', { type: 'button', class: 'tb-btn', on: { click: () => close() }, text: 'Close' }), h('button', { type: 'submit', class: 'big-btn', text: 'Check' }))));
+  });
+}
+
+function renewRecoveryDialog() {
+  return modal('Make a new recovery key', (dlg, close) => {
+    const pass = field('Your passphrase', h('input', { type: 'password', autocomplete: 'current-password', maxlength: '1000' }), { hint: 'The old recovery key stops working the moment the new one is made.' }), err = h('p', { class: 'field-error form-error', role: 'alert' });
+    dlg.append(h('form', { novalidate: true, on: { submit: async (e) => { e.preventDefault(); err.textContent = ''; try { const r = await call('recovery.renew', { passphrase: pass.control.value }); state.info = r.info; state.recoveryKey = r.recoveryKey; close(true); } catch (ex) { err.textContent = ex.message; } } } }, pass, err, h('div', { class: 'dialog-actions' }, h('button', { type: 'button', class: 'tb-btn', on: { click: () => close() }, text: 'Cancel' }), h('button', { type: 'submit', class: 'big-btn', text: 'Make a new key' }))));
+  }).then((ok) => { if (ok) { state.ui.screen = 'recovery'; hooks.render(); } });
+}
+
+export async function settingsDialog() {
+  const picker = await import('./shared/theme/picker.js'), lists = state.lists;
+  await modal('Settings', (dlg, close) => {
+    const look = h('div', { class: 'look-host', id: 'look-host' });
+    if (lists) picker.mountPicker(look, { themes: lists.themes, looks: lists.looks, fonts: lists.fonts, choice: state.settings.choice, sections: ['colours', 'looks', 'fonts'], onChange: async (c) => { picker.applyChoice(document.documentElement, c, lists); try { state.settings = await call('settings.set', { choice: c }); } catch { /* the look still applies for now */ } } });
+    const idle = field('Lock after', h('select', {}, ...[[0, 'Never'], [1, '1 minute'], [5, '5 minutes'], [10, '10 minutes'], [15, '15 minutes'], [30, '30 minutes'], [60, '1 hour']].map(([v, l]) => h('option', { value: String(v), text: l }))), { hint: 'Without any use. Your changes are saved first.' }); idle.control.value = String(state.settings.idleMinutes);
+    idle.control.addEventListener('change', async () => { try { state.settings = await call('settings.set', { idleMinutes: Number(idle.control.value) }); state.info = await call('state.get'); announce('Saved.'); } catch (ex) { idle.setError(ex.message); } });
+    const kc = state.info?.keychain, remember = kc?.ok ? h('label', { class: 'check' }, h('input', { type: 'checkbox', id: 'remember-setting', checked: state.info.remembered, on: { change: async (e) => { try { state.info = await call('remember.set', { enabled: e.target.checked }); announce(e.target.checked ? 'Remembered on this PC.' : 'Forgotten.'); } catch (ex) { e.target.checked = !e.target.checked; announce(ex.message); } } } }), ' Remember on this PC, so I do not have to type my passphrase here') : h('p', { class: 'fine', text: `Remembering is not offered on this computer: ${kc?.reason || 'no protected store.'}` });
+    const btn = (text, id, fn) => h('button', { type: 'button', class: 'tb-btn', id, on: { click: fn }, text });
+    dlg.append(h('section', {}, h('h3', { text: 'Look' }), look), h('section', {}, h('h3', { text: 'Privacy' }), idle, remember),
+      h('section', {}, h('h3', { text: 'Passphrase and recovery key' }), h('div', { class: 'actions' }, btn('Change passphrase\u2026', 'change-pass', () => passphraseDialog()), btn('Check my recovery key\u2026', 'check-recovery', () => checkRecoveryDialog()), btn('Make a new recovery key\u2026', 'renew-recovery', () => { close(); renewRecoveryDialog(); }))),
+      h('section', {}, h('h3', { text: NOTICE_TITLE }), h('p', { class: 'fine', text: NOTICE_TEXT }), h('p', { class: 'fine', text: `RT Abacus ${state.version}, by the Recon Towers Dev Department.` })),
+      h('div', { class: 'dialog-actions' }, h('button', { type: 'button', class: 'big-btn', id: 'settings-done', on: { click: () => close() }, text: 'Done' })));
+  }, { wide: true });
+}

@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "note": "The looks, to build a picker from, as themes.json does for colours. `id` is what an app sets as data-surface and saves. A look is chosen apart from the colours: every look works over every theme.",
+  "looks": [
+    { "id": "solid", "label": "Solid", "file": null, "since": "0.1.0", "blurb": "Plain, flat colour. Nothing added." },
+    { "id": "metallic", "label": "Metallic", "file": "metallic.css", "since": "0.2.0", "blurb": "Brushed metal bars and panels with a bright edge." },
+    { "id": "glass", "label": "Glass", "file": "glass.css", "since": "0.2.0", "blurb": "Frosted, see-through panels over a colourful backdrop." },
+    { "id": "crystal", "label": "Crystal", "file": "crystal.css", "since": "0.5.0", "blurb": "Cut and bright: facets of light, each layer turned a little in colour.", "options": [{ "id": "sapphire", "attribute": "data-crystal", "value": "sapphire", "label": "Blue version", "hint": "Blue with orange buttons. Easier to tell apart for some colour-blind readers." }] },
+    { "id": "neon", "label": "Neon Glow", "file": "neon.css", "since": "0.6.0", "blurb": "Edge-lit panels with a glowing line." },
+    { "id": "matte", "label": "Matte", "file": "matte.css", "since": "0.6.0", "blurb": "Soft, dull and calm." },
+    { "id": "retro", "label": "Retro CRT", "file": "retro.css", "since": "0.6.0", "blurb": "An old monitor: scan lines and a gentle glow." },
+    { "id": "holographic", "label": "Holographic", "file": "holographic.css", "since": "0.6.0", "blurb": "A shifting rainbow sheen." },
+    { "id": "carbon", "label": "Carbon", "file": "carbon.css", "since": "0.6.0", "blurb": "Dark woven fibre with a quiet shine." }
+  ]
+}

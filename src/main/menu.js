@@ -1,0 +1,12 @@
+'use strict';
+// The menu. Every item only tells the page what the person asked for; the page does it (and refuses what is not possible just then).
+function menuTemplate({ send, about, mac = false, devtools = false }) {
+  const item = (label, command, accelerator) => ({ label, accelerator, click: () => send(command) });
+  const file = [item('&New books\u2026', 'new', 'CmdOrCtrl+Shift+N'), item('&Open books\u2026', 'open', 'CmdOrCtrl+O'), { type: 'separator' }, item('&Lock now', 'lock', 'CmdOrCtrl+L'), { type: 'separator' }, mac ? { role: 'close' } : { role: 'quit' }];
+  const edit = [item('&Add a transaction', 'add', 'CmdOrCtrl+N'), item('Add a &transfer', 'transfer', 'CmdOrCtrl+T'), { type: 'separator' }, item('&Undo last change', 'undo', 'CmdOrCtrl+Z'), { type: 'separator' }, item('&Find', 'find', 'CmdOrCtrl+F'), { type: 'separator' }, { role: 'cut' }, { role: 'copy' }, { role: 'paste' }, { role: 'selectAll' }];
+  const view = [{ role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' }, { type: 'separator' }, { role: 'togglefullscreen' }, ...(devtools ? [{ type: 'separator' }, { role: 'toggleDevTools' }] : [])];
+  const help = [item('&Settings\u2026', 'settings', 'CmdOrCtrl+,'), item('&Not financial advice', 'notice'), { type: 'separator' }, { label: `&About RT Abacus`, click: about }];
+  const t = [{ label: '&File', submenu: file }, { label: '&Edit', submenu: edit }, { label: '&View', submenu: view }, { label: '&Help', submenu: help }];
+  return mac ? [{ label: 'RT Abacus', submenu: [{ label: 'About RT Abacus', click: about }, { type: 'separator' }, { role: 'hide' }, { role: 'quit' }] }, ...t] : t;
+}
+module.exports = { menuTemplate };

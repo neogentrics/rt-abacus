@@ -1,0 +1,60 @@
+// Small helpers shared by every screen. The page is built with the DOM only (never innerHTML), so nothing from the books can become markup.
+
+/** h('button', { class: 'tb-btn', on: { click: fn }, text: 'Save' }, child, child) */
+export function h(tag, props = {}, ...kids) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (v === undefined || v === null || v === false) continue;
+    if (k === 'class') node.className = v;
+    else if (k === 'text') node.textContent = v;
+    else if (k === 'on') for (const [ev, fn] of Object.entries(v)) node.addEventListener(ev, fn);
+    else if (k === 'value') node.value = v;
+    else if (k === 'checked') node.checked = !!v;
+    else if (k === 'dataset') Object.assign(node.dataset, v);
+    else node.setAttribute(k, v === true ? '' : String(v));
+  }
+  node.append(...kids.flat().filter((x) => x !== undefined && x !== null && x !== false));
+  return node;
+}
+export const clear = (node) => { while (node.firstChild) node.firstChild.remove(); return node; };
+export const $ = (sel, root = document) => root.querySelector(sel);
+
+/** Say something to a screen reader (and nobody else). */
+export function announce(message) { const live = document.getElementById('live'); live.textContent = ''; setTimeout(() => { live.textContent = message; }, 30); }
+
+/** Ask the app for something. Throws ApiError (with .code, .message, .tries) when it says no. */
+export class ApiError extends Error { constructor(r) { super(r.message || 'Something went wrong.'); this.code = r.code; this.tries = r.tries; } }
+export async function call(name, args = {}) {
+  const r = await window.abacus.call(name, args);
+  if (!r || r.ok !== true) throw new ApiError(r || { code: 'error', message: 'Something went wrong.' });
+  return r.value;
+}
+
+/** A field with its label, hint and error, wired together for a screen reader. */
+let fieldId = 0;
+export function field(label, control, { hint, error = true } = {}) {
+  const id = `f${++fieldId}`; control.id = id;
+  const hintNode = hint ? h('p', { class: 'hint', id: `${id}-h`, text: hint }) : null, errNode = error ? h('p', { class: 'field-error', id: `${id}-e`, role: 'alert' }) : null;
+  const described = [hintNode && `${id}-h`, errNode && `${id}-e`].filter(Boolean).join(' '); if (described) control.setAttribute('aria-describedby', described);
+  const wrap = h('div', { class: 'field' }, h('label', { for: id, text: label }), control, hintNode, errNode);
+  wrap.setError = (msg) => { if (errNode) errNode.textContent = msg || ''; control.toggleAttribute('aria-invalid', !!msg); }; wrap.control = control;
+  return wrap;
+}
+
+/** A modal dialog. build(dialog, close) fills it; resolves with whatever close(value) is given (undefined if dismissed). */
+export function modal(title, build, { wide = false, id } = {}) {
+  return new Promise((resolve) => {
+    const dlg = h('dialog', { class: `shortcuts modal${wide ? ' wide' : ''}`, 'aria-labelledby': 'modal-title', id });
+    const close = (value) => { dlg.close(); dlg.remove(); resolve(value); };
+    dlg.append(h('h2', { id: 'modal-title', text: title }));
+    build(dlg, close);
+    dlg.addEventListener('cancel', (e) => { e.preventDefault(); close(undefined); });
+    document.body.append(dlg); dlg.showModal();
+    const first = dlg.querySelector('[autofocus], input:not([type=hidden]), select, textarea, button'); first?.focus();
+  });
+}
+
+/** A plain yes/no question. */
+export const confirmBox = (title, message, yes = 'Yes', no = 'Cancel') => modal(title, (dlg, close) => {
+  dlg.append(h('p', { text: message }), h('div', { class: 'dialog-actions' }, h('button', { type: 'button', class: 'tb-btn', on: { click: () => close(false) }, text: no }), h('button', { type: 'button', class: 'big-btn', autofocus: true, on: { click: () => close(true) }, text: yes })));
+}).then((v) => v === true);

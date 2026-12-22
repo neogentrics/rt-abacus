@@ -1,0 +1,327 @@
+{
+  "version": 1,
+  "note": "Fonts bundled with the theme. Every one is under the SIL Open Font License 1.1: keep each licence file beside its font files.",
+  "defaults": [
+    {
+      "id": "sans",
+      "label": "Sans serif",
+      "stack": "var(--font-sans)"
+    },
+    {
+      "id": "serif",
+      "label": "Serif",
+      "stack": "var(--font-serif)"
+    },
+    {
+      "id": "mono",
+      "label": "Monospace",
+      "stack": "var(--font-mono)"
+    }
+  ],
+  "budgetKB": 800,
+  "families": [
+    {
+      "id": "atkinson-hyperlegible-next",
+      "label": "Atkinson Hyperlegible Next",
+      "family": "Atkinson Hyperlegible Next",
+      "kind": "sans",
+      "tags": [
+        "dyslexia-friendly",
+        "high-legibility"
+      ],
+      "note": "Made by the Braille Institute so that letters are easy to tell apart.",
+      "since": "0.7.0",
+      "stack": "\"Atkinson Hyperlegible Next\", var(--font-sans)",
+      "licence": "OFL-1.1",
+      "copyright": "Copyright 2020-2024 The Atkinson Hyperlegible Next Project Authors",
+      "licenceFile": "fonts/atkinson-hyperlegible-next/LICENSE.txt",
+      "source": "https://github.com/googlefonts/atkinson-hyperlegible-next",
+      "files": [
+        {
+          "file": "atkinson-hyperlegible-next/atkinson-hyperlegible-next-latin-ext-wght-normal.woff2",
+          "subset": "latin-ext",
+          "weight": "200 800",
+          "range": "U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF"
+        },
+        {
+          "file": "atkinson-hyperlegible-next/atkinson-hyperlegible-next-latin-wght-normal.woff2",
+          "subset": "latin",
+          "weight": "200 800",
+          "range": "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD"
+        }
+      ],
+      "native": [
+        {
+          "file": "atkinson-hyperlegible-next/AtkinsonHyperlegibleNext-Variable.ttf",
+          "format": "truetype",
+          "weight": "200 800",
+          "variable": true,
+          "axes": "wght"
+        },
+        {
+          "file": "atkinson-hyperlegible-next/AtkinsonHyperlegibleNext-Regular.ttf",
+          "format": "truetype",
+          "weight": "400",
+          "variable": false
+        },
+        {
+          "file": "atkinson-hyperlegible-next/AtkinsonHyperlegibleNext-Bold.ttf",
+          "format": "truetype",
+          "weight": "700",
+          "variable": false
+        }
+      ]
+    },
+    {
+      "id": "lexend",
+      "label": "Lexend",
+      "family": "Lexend",
+      "kind": "sans",
+      "tags": [
+        "dyslexia-friendly",
+        "easy-reading"
+      ],
+      "note": "Designed to make reading smoother and quicker.",
+      "since": "0.7.0",
+      "stack": "\"Lexend\", var(--font-sans)",
+      "licence": "OFL-1.1",
+      "copyright": "Copyright 2019 The Lexend Project Authors",
+      "licenceFile": "fonts/lexend/LICENSE.txt",
+      "source": "https://github.com/googlefonts/lexend",
+      "files": [
+        {
+          "file": "lexend/lexend-latin-ext-wght-normal.woff2",
+          "subset": "latin-ext",
+          "weight": "100 900",
+          "range": "U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF"
+        },
+        {
+          "file": "lexend/lexend-latin-wght-normal.woff2",
+          "subset": "latin",
+          "weight": "100 900",
+          "range": "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD"
+        }
+      ],
+      "native": [
+        {
+          "file": "lexend/Lexend-Variable.ttf",
+          "format": "truetype",
+          "weight": "100 900",
+          "variable": true,
+          "axes": "wght"
+        },
+        {
+          "file": "lexend/Lexend-Regular.ttf",
+          "format": "truetype",
+          "weight": "400",
+          "variable": false
+        },
+        {
+          "file": "lexend/Lexend-Bold.ttf",
+          "format": "truetype",
+          "weight": "700",
+          "variable": false
+        }
+      ]
+    },
+    {
+      "id": "opendyslexic",
+      "label": "OpenDyslexic",
+      "family": "OpenDyslexic",
+      "kind": "sans",
+      "tags": [
+        "dyslexia-friendly"
+      ],
+      "note": "Weighted letter bottoms. Some readers find it helps; many do not, so it is one choice among several.",
+      "since": "0.7.0",
+      "stack": "\"OpenDyslexic\", var(--font-sans)",
+      "licence": "OFL-1.1",
+      "copyright": "Copyright (c) 2019-07-29, Abbie Gonzalez (https://abbiecod.es), with Reserved Font Name OpenDyslexic. Copyright (c) 12/2012 - 2019",
+      "licenceFile": "fonts/opendyslexic/LICENSE.txt",
+      "source": "https://github.com/antijingoist/opendyslexic",
+      "files": [
+        {
+          "file": "opendyslexic/opendyslexic-latin-400-normal.woff2",
+          "subset": "latin",
+          "weight": "400",
+          "range": "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD"
+        },
+        {
+          "file": "opendyslexic/opendyslexic-latin-700-normal.woff2",
+          "subset": "latin",
+          "weight": "700",
+          "range": "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD"
+        }
+      ],
+      "native": [
+        {
+          "file": "opendyslexic/OpenDyslexic-Regular.otf",
+          "format": "opentype",
+          "weight": "400",
+          "variable": false
+        },
+        {
+          "file": "opendyslexic/OpenDyslexic-Bold.otf",
+          "format": "opentype",
+          "weight": "700",
+          "variable": false
+        }
+      ]
+    },
+    {
+      "id": "inter",
+      "label": "Inter",
+      "family": "Inter",
+      "kind": "sans",
+      "tags": [
+        "screen-text"
+      ],
+      "note": "A clean typeface made for reading on screens.",
+      "since": "0.7.0",
+      "stack": "\"Inter\", var(--font-sans)",
+      "licence": "OFL-1.1",
+      "copyright": "Copyright 2016 The Inter Project Authors",
+      "licenceFile": "fonts/inter/LICENSE.txt",
+      "source": "https://github.com/rsms/inter",
+      "files": [
+        {
+          "file": "inter/inter-latin-ext-wght-normal.woff2",
+          "subset": "latin-ext",
+          "weight": "100 900",
+          "range": "U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF"
+        },
+        {
+          "file": "inter/inter-latin-wght-normal.woff2",
+          "subset": "latin",
+          "weight": "100 900",
+          "range": "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD"
+        }
+      ],
+      "native": [
+        {
+          "file": "inter/Inter-Variable.ttf",
+          "format": "truetype",
+          "weight": "100 900",
+          "variable": true,
+          "axes": "opsz, wght"
+        },
+        {
+          "file": "inter/Inter-Regular.ttf",
+          "format": "truetype",
+          "weight": "400",
+          "variable": false
+        },
+        {
+          "file": "inter/Inter-Bold.ttf",
+          "format": "truetype",
+          "weight": "700",
+          "variable": false
+        }
+      ]
+    },
+    {
+      "id": "literata",
+      "label": "Literata",
+      "family": "Literata",
+      "kind": "serif",
+      "tags": [
+        "book-text"
+      ],
+      "note": "A serif made for long reading on screens.",
+      "since": "0.7.0",
+      "stack": "\"Literata\", var(--font-serif)",
+      "licence": "OFL-1.1",
+      "copyright": "Copyright 2017 The Literata Project Authors",
+      "licenceFile": "fonts/literata/LICENSE.txt",
+      "source": "https://github.com/googlefonts/literata",
+      "files": [
+        {
+          "file": "literata/literata-latin-ext-wght-normal.woff2",
+          "subset": "latin-ext",
+          "weight": "200 900",
+          "range": "U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF"
+        },
+        {
+          "file": "literata/literata-latin-wght-normal.woff2",
+          "subset": "latin",
+          "weight": "200 900",
+          "range": "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD"
+        }
+      ],
+      "native": [
+        {
+          "file": "literata/Literata-Variable.ttf",
+          "format": "truetype",
+          "weight": "200 900",
+          "variable": true,
+          "axes": "opsz, wght"
+        },
+        {
+          "file": "literata/Literata-Regular.ttf",
+          "format": "truetype",
+          "weight": "400",
+          "variable": false
+        },
+        {
+          "file": "literata/Literata-Bold.ttf",
+          "format": "truetype",
+          "weight": "700",
+          "variable": false
+        }
+      ]
+    },
+    {
+      "id": "jetbrains-mono",
+      "label": "JetBrains Mono",
+      "family": "JetBrains Mono",
+      "kind": "mono",
+      "tags": [
+        "code"
+      ],
+      "note": "A monospace with tall letters and clear differences between look-alike characters.",
+      "since": "0.7.0",
+      "stack": "\"JetBrains Mono\", var(--font-mono)",
+      "licence": "OFL-1.1",
+      "copyright": "Copyright 2020 The JetBrains Mono Project Authors",
+      "licenceFile": "fonts/jetbrains-mono/LICENSE.txt",
+      "source": "https://github.com/JetBrains/JetBrainsMono",
+      "files": [
+        {
+          "file": "jetbrains-mono/jetbrains-mono-latin-ext-wght-normal.woff2",
+          "subset": "latin-ext",
+          "weight": "100 800",
+          "range": "U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF"
+        },
+        {
+          "file": "jetbrains-mono/jetbrains-mono-latin-wght-normal.woff2",
+          "subset": "latin",
+          "weight": "100 800",
+          "range": "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD"
+        }
+      ],
+      "native": [
+        {
+          "file": "jetbrains-mono/JetBrainsMono-Variable.ttf",
+          "format": "truetype",
+          "weight": "100 800",
+          "variable": true,
+          "axes": "wght"
+        },
+        {
+          "file": "jetbrains-mono/JetBrainsMono-Regular.ttf",
+          "format": "truetype",
+          "weight": "400",
+          "variable": false
+        },
+        {
+          "file": "jetbrains-mono/JetBrainsMono-Bold.ttf",
+          "format": "truetype",
+          "weight": "700",
+          "variable": false
+        }
+      ]
+    }
+  ],
+  "nativeNote": "For apps that cannot read woff2 (Avalonia, other desktop toolkits). Each family's files are in fonts-native/<id>/. The static Regular (400) and Bold (700) files are in the groups fonts-native (all families) and font-native-<id> (one). Avalonia ignores a variable font's weight axis, so use the static files there; the variable files (variable: true) are in the separate group fonts-native-variable, for toolkits that do apply the axis. A web or Electron app that takes only woff2 pulls none of these. Upright styles only. All are under the SIL Open Font License 1.1: keep the licence file beside the fonts.",
+  "nativeBudgetKB": 4500
+}

@@ -1,0 +1,8 @@
+node_modules/
+dist/
+out/
+*.rtlg
+*.rtlg.bak*
+*.rtlg.tmp*
+.DS_Store
+Thumbs.db

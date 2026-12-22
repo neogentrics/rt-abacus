@@ -1,0 +1,39 @@
+'use strict';
+// The app's own small settings file (in its own folder, never inside a person's books): recent files, the look, the quiet time before
+// locking, whether the not-financial-advice notice has been read. Every value is checked when read and when set; an unreadable or
+// odd file falls back to the defaults and is never trusted.
+const path = require('node:path');
+
+const MAX_RECENT = 8, FILE = 'settings.json';
+const DEFAULTS = Object.freeze({ recent: [], idleMinutes: 10, noticeAccepted: false, choice: { theme: 'dark', look: 'solid', crystal: false, font: 'theme' }, autoTheme: true });
+const THEME_ID = /^[a-z0-9][a-z0-9-]{0,40}$/, FONT_ID = /^(theme|sans|serif|mono|[a-z0-9][a-z0-9-]{0,40}|user:[^\u0000-\u001f/\\]{1,80})$/;
+
+function clean(raw) {
+  const out = JSON.parse(JSON.stringify(DEFAULTS)); if (!raw || typeof raw !== 'object') return out;
+  if (Array.isArray(raw.recent)) out.recent = [...new Set(raw.recent.filter((p) => typeof p === 'string' && p.length > 0 && p.length < 1024 && /\.rtlg$/i.test(p)))].slice(0, MAX_RECENT);
+  if (Number.isInteger(raw.idleMinutes) && raw.idleMinutes >= 0 && raw.idleMinutes <= 240) out.idleMinutes = raw.idleMinutes;
+  if (typeof raw.noticeAccepted === 'boolean') out.noticeAccepted = raw.noticeAccepted;
+  if (typeof raw.autoTheme === 'boolean') out.autoTheme = raw.autoTheme;
+  const c = raw.choice; if (c && typeof c === 'object') { if (typeof c.theme === 'string' && THEME_ID.test(c.theme)) out.choice.theme = c.theme; if (typeof c.look === 'string' && THEME_ID.test(c.look)) out.choice.look = c.look; if (typeof c.crystal === 'boolean') out.choice.crystal = c.crystal; if (typeof c.font === 'string' && FONT_ID.test(c.font)) out.choice.font = c.font; }
+  return out;
+}
+
+function makeSettings({ dir, fsApi = require('node:fs') }) {
+  const file = path.join(dir, FILE); let value;
+  const load = () => { try { value = clean(JSON.parse(fsApi.readFileSync(file, 'utf8'))); } catch { value = clean(null); } return value; };
+  const save = () => { const tmp = `${file}.tmp`; fsApi.mkdirSync(dir, { recursive: true }); fsApi.writeFileSync(tmp, JSON.stringify(value, null, 2)); fsApi.renameSync(tmp, file); };
+  load();
+  return {
+    get: () => JSON.parse(JSON.stringify(value)),
+    set(patch) { // only these can be set from outside; a bad value is ignored and the old one stays
+      const next = { ...value, choice: { ...value.choice } }; patch = patch && typeof patch === 'object' ? patch : {};
+      for (const k of ['idleMinutes', 'noticeAccepted', 'autoTheme']) if (k in patch && clean({ [k]: patch[k] })[k] === patch[k]) next[k] = patch[k];
+      if (patch.choice && typeof patch.choice === 'object') for (const k of ['theme', 'look', 'crystal', 'font']) if (k in patch.choice && clean({ choice: { [k]: patch.choice[k] } }).choice[k] === patch.choice[k]) next.choice[k] = patch.choice[k];
+      value = clean(next); save(); return JSON.parse(JSON.stringify(value));
+    },
+    addRecent(p) { value = clean({ ...value, recent: [p, ...value.recent.filter((x) => x !== p)] }); save(); },
+    removeRecent(p) { value = clean({ ...value, recent: value.recent.filter((x) => x !== p) }); save(); },
+  };
+}
+
+module.exports = { makeSettings, clean, DEFAULTS, MAX_RECENT };

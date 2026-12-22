@@ -21,7 +21,7 @@ Goal: Measure the risky parts before building the app. Nothing is released.
 - [x] Licence list for every library and font, read before any is added (one package with no licence field still to read; the ECB and SIX data terms still to read)
 
 ## v0.2 | Alpha: the locked file
-Status: in progress (the app runs and passes its tests on Windows and Linux; the Windows installer builds; the Linux packages, the Mac run and the first real update are still to do)
+Status: in progress (the app runs and passes its tests on Windows and Linux; Windows and Linux packages build; the Mac run, the first real update and an installer run-through are still to do)
 Goal: Make a ledger file, lock it, open it, and put money in it by hand.
 
 - [~] The updater is in the very first build testers install (the shared updater and update card from recon-core 0.7.0 are in, and nothing is sent unless the person says yes; tested with a stand-in updater, so the first real update still has to be proved on a release)
@@ -34,7 +34,7 @@ Goal: Make a ledger file, lock it, open it, and put money in it by hand.
 - [x] Accounts: checking, savings, cash, credit card, loan; starting balances (accounts in other currencies work too)
 - [x] Add, edit, split and void transactions by hand; categories; notes; transfers between accounts, also between currencies (voiding keeps the record, as agreed; undo for the last change)
 - [x] Not financial advice notice on first run and in About
-- [~] Looks from recon-theme, Windows, macOS and Linux builds (the theme picker works; the Windows installer and portable file build and start, with no WinShell or elevate.exe in them; Linux and Mac packages still to build)
+- [~] Looks from recon-theme, Windows, macOS and Linux builds (the theme picker works; the Windows installer and portable file and the Linux AppImage, .deb and .tar.gz build, and the portable file, the unpacked Windows app and the AppImage start; the Windows installer has been built and checked but not yet run through an install; the Mac package cannot be built here and still needs a Mac)
 
 ## v0.3 | Alpha: bills and the calendar
 Status: planned

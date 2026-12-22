@@ -152,5 +152,6 @@
     "electron-updater": {
       "semver": "^7.8.6"
     }
-  }
+  },
+  "desktopName": "rt-abacus.desktop"
 }

@@ -23,6 +23,7 @@ const path = require('node:path');
 
 class AppError extends Error { constructor(code, message, extra) { super(message || code); this.name = 'AppError'; this.code = code; if (extra) Object.assign(this, extra); } }
 const MIN_PASSPHRASE = 12, FILE_EXTENSION = '.rtlg', DEFAULT_IDLE_MS = 10 * 60 * 1000;
+const UNDO_STEPS = 50, UNDO_BYTES = 64 * 1024 * 1024;
 
 // A rough count of how hard a passphrase is to guess, for a meter. It is an estimate and says so: it cannot know a person's pet names.
 function strength(passphrase) {
@@ -50,6 +51,7 @@ class Session {
     Object.assign(this, { vault, L, money, schedule, fs: fsApi, keychain, now, wait, timers, params: params || vault.DEFAULT_PARAMS, onEvent, idleMs, saveDelayMs });
     this.state = 'locked'; this.path = null; this.file = null; this.dek = null; this.ledger = null; this.pendingRecovery = null;
     this.dirty = false; this.saveTimer = null; this.idleTimer = null; this.failures = new Map(); this.lastSaveError = null; this.lastSaved = null;
+    this.before = null; this.steps = []; // for undo: the books as they were before each change, in memory only, gone on lock
   }
 
   // ---------- what a screen may know ----------
@@ -76,6 +78,7 @@ class Session {
       this.vault.saveAtomic(target, sealed.file, { fs: this.fs, verify: (b) => { if (!this.vault.open(b, { recoveryKey: sealed.recoveryKey }).equals(ledger.toBytes())) throw new Error('the new file did not read back'); } });
     } catch (e) { dek.fill(0); throw this.friendly(e); }
     Object.assign(this, { state: 'unlocked', path: target, file: sealed.file, dek, ledger, pendingRecovery: sealed.recoveryKey, dirty: false, lastSaved: this.now() });
+    this.forgetSteps(); this.before = ledger.toBytes();
     if (remember) this.remember(true).then(() => this.onEvent('remembered'), () => this.onEvent('remember-failed')); // the store may ask the person something: the books do not wait
     this.touch(); this.onEvent('opened'); return { recoveryKey: sealed.recoveryKey, info: this.info() };
   }
@@ -101,6 +104,7 @@ class Session {
     try { plain = this.vault.readPayload(bytes, dek); ledger = this.L.fromBytes(plain, { money: this.money, schedule: this.schedule }); } catch (e) { dek.fill(0); throw this.friendly(e); }
     this.failures.delete(target);
     Object.assign(this, { state: 'unlocked', path: target, file: bytes, dek, ledger, pendingRecovery: null, dirty: false, lastSaved: this.now(), lastSaveError: null });
+    this.forgetSteps(); this.before = ledger.toBytes();
     this.touch(); this.onEvent('opened'); return this.info();
   }
 
@@ -139,12 +143,29 @@ class Session {
     if (this.pendingRecovery && !force) throw new AppError('recovery_unconfirmed', 'You have not confirmed your recovery key yet. It is shown only once.');
     if (this.dirty) { try { this.saveNow(); } catch (e) { throw new AppError('save_failed', `Your latest changes could not be saved (${this.friendly(e).message}) Fix the problem, or save a copy somewhere else, and then lock.`); } }
     this.timers.clear(this.saveTimer); this.timers.clear(this.idleTimer); this.saveTimer = this.idleTimer = null;
-    this.dek.fill(0); Object.assign(this, { state: 'locked', path: null, file: null, dek: null, ledger: null, pendingRecovery: null, dirty: false, lastSaveError: null });
+    this.forgetSteps(); this.dek.fill(0); Object.assign(this, { state: 'locked', path: null, file: null, dek: null, ledger: null, pendingRecovery: null, dirty: false, lastSaveError: null });
     this.onEvent('locked'); return this.info();
   }
 
   // ---------- saving ----------
-  commit() { this.need(); this.dirty = true; this.touch(); this.timers.clear(this.saveTimer); this.saveTimer = this.timers.set(() => { try { this.saveNow(); } catch { /* reported through the event */ } }, this.saveDelayMs); this.onEvent('changed'); }
+  // Undo takes the books back to just before the last change, whatever kind it was: a half-reversed change (a payment back, its bill
+  // still due) cannot happen. `label` names the change; a change with no label (setting up new books) is not one to undo.
+  remember_(label) {
+    let now; try { now = this.ledger.toBytes(); } catch { return; } // books that cannot be written are reported by the save
+    if (this.before && now.equals(this.before)) return;
+    if (label && this.before) this.steps.push({ label, bytes: this.before });
+    this.before = now;
+    for (let size = this.steps.reduce((n, s) => n + s.bytes.length, 0); this.steps.length > UNDO_STEPS || (size > UNDO_BYTES && this.steps.length > 1);) { const old = this.steps.shift(); size -= old.bytes.length; old.bytes.fill(0); }
+  }
+  fromBefore(bytes) { return this.L.fromBytes(bytes, { money: this.money, schedule: this.schedule }); }
+  undo() {
+    this.need(); const step = this.steps.pop(); if (!step) return null;
+    this.ledger = this.fromBefore(step.bytes); this.before = this.ledger.toBytes(); this.commit(); return step.label;
+  }
+  // Throw away what a command did before it failed part way.
+  rollback() { this.need(); if (this.before) this.ledger = this.fromBefore(this.before); }
+  forgetSteps() { for (const s of this.steps) s.bytes.fill(0); this.steps = []; this.before = null; }
+  commit(label) { this.need(); this.remember_(label); this.dirty = true; this.touch(); this.timers.clear(this.saveTimer); this.saveTimer = this.timers.set(() => { try { this.saveNow(); } catch { /* reported through the event */ } }, this.saveDelayMs); this.onEvent('changed'); }
   // Never write over what something else wrote. A file that has gone is simply written again: nothing is covered.
   assertUnchanged() {
     let disk; try { disk = this.fs.readFileSync(this.path); } catch (e) { if (e.code === 'ENOENT') return; throw e; }

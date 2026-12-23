@@ -162,6 +162,9 @@ async function namedControls(where) {
     await cell(1, 0).fill('09:00'); await cell(1, 1).fill('17:00'); await cell(1, 2).fill('30'); await cell(2, 0).fill('22:00'); await cell(2, 1).fill('06:00');
     assert.match(await win.textContent('#week-total'), /Week: 15h 30m, of which 8h at night/); await namedControls('a week of shifts'); await shot('22-week'); await win.click('#form-save'); await gone();
     await win.waitForFunction((n) => document.querySelectorAll('tr[data-id]').length === n, before + 2);
+    await win.click('#undo'); await win.waitForFunction((n) => document.querySelectorAll('tr[data-id]').length === n, before); assert.match(await win.textContent('#flash'), /Undone: a week of shifts\./, 'Undo is on the Pay screen and says what it took back');
+    await win.click('#add-shift'); await dlg().getByLabel('Hours', { exact: true }).fill('2'); await dlg().getByLabel('Note (optional)').fill('covered for a friend'); await win.click('#form-save'); await gone(); await win.waitForSelector('#shift-table .payee .sub'); assert.equal(await win.locator('#shift-table .payee .sub').evaluate((n) => getComputedStyle(n).display), 'block', 'the note has its own line'); await shot('22b-shift-note');
+    await win.click('#view-bills'); assert.ok(await win.isVisible('#undo'), 'and on the Bills screen');
     await win.click('#view-calendar'); await win.waitForSelector('#calendar'); await win.locator('.day-num').nth(10).click(); await shot('23-calendar-day');
     await win.click('#day-tx'); await dlg().getByLabel('Date').waitFor(); assert.equal(await dlg().getByLabel('Date').inputValue(), await win.locator('#calendar td').nth(10).getAttribute('data-day'), 'the day pressed is filled in'); await win.keyboard.press('Escape'); await gone();
     await win.locator('.day-num').nth(10).click(); await win.click('#day-close'); await gone(); await win.click('#view-tx'); await win.waitForSelector('#tx-table');

@@ -7,6 +7,17 @@ import { settingsDialog, themeDialog } from './settings.js';
 import { billsView, calendarView, billForm } from './bills.js';
 import { jobsView } from './jobs.js';
 
+// what each command that can be undone is called in words
+const UNDONE = {
+  'tx.add': 'a new transaction', 'tx.edit': 'a change to a transaction', 'tx.void': 'voiding a transaction', 'tx.unvoid': 'restoring a transaction', 'tx.cleared': 'a cleared mark',
+  'account.add': 'a new account', 'account.update': 'a change to an account', 'account.close': 'closing an account', 'account.reopen': 'reopening an account', 'account.remove': 'deleting an account',
+  'category.add': 'a new category', 'category.update': 'a change to a category', 'category.remove': 'deleting a category', 'category.archive': 'hiding or showing a category', 'category.addStarters': 'the starter categories', 'ledger.add': 'a new set of books',
+  'bill.add': 'a new bill', 'bill.edit': 'a change to a bill', 'bill.end': 'stopping or restarting a bill', 'bill.remove': 'deleting a bill', 'due.pay': 'marking a bill paid', 'due.unpay': 'undoing a bill payment', 'due.change': 'a change to one bill date',
+  'holiday.add': 'a new holiday', 'holiday.remove': 'removing a holiday', 'holiday.addUsual': 'the usual bank holidays',
+  'job.add': 'a new job', 'job.edit': 'a change to a job', 'job.end': 'ending or restarting a job', 'job.remove': 'deleting a job', 'shift.add': 'a new shift', 'shift.addMany': 'a week of shifts', 'shift.edit': 'a change to a shift', 'shift.remove': 'deleting a shift',
+  'pay.received': 'saying the pay arrived', 'pay.undo': 'taking back that the pay arrived',
+};
+
 const typeLabel = { checking: 'Checking', savings: 'Savings', cash: 'Cash', credit: 'Credit card', loan: 'Loan', other: 'Other' };
 export const currentLedger = () => state.books.ledgers.find((l) => l.id === state.ui.ledgerId) || state.books.ledgers[0];
 export const ledgerAccounts = () => state.books.accounts.filter((a) => a.ledgerId === currentLedger().id);
@@ -69,7 +80,7 @@ export function workspaceScreen() {
   }
   async function pick(id) { if (view() !== 'tx') { state.ui.view = 'tx'; state.ui.accountId = id; state.ui.limit = 200; await hooks.refreshRows(); hooks.render(); return; } state.ui.accountId = id; state.ui.limit = 200; await hooks.refreshRows(); fill(); announce(id ? `Showing ${state.books.accounts.find((a) => a.id === id).name}` : 'Showing all accounts'); }
   const fill = () => { sideTitle.textContent = currentLedger().name; fillSide(); fillList(); };
-  async function undo() { try { const r = await call('history.undoLast'); await hooks.refreshBooks(); await hooks.refreshRows(); announce('Undone.'); fill(); } catch (e) { announce(e.message); flash(e.message); } }
+  async function undo() { try { const r = await call('history.undoLast'); await hooks.refreshBooks(); await hooks.refreshRows(); hooks.render(); const said = `Undone: ${UNDONE[r.undid] || 'the last change'}.`; announce(said); flash(said); } catch (e) { announce(e.message); flash(e.message); } }
   async function lockNow() { // the app's 'locked' event redraws the screen
     if (!(await forms.confirmAll())) return; // a form left open with something typed asks first
     try { await call('file.lock'); } catch (e) { flash(e.code === 'save_failed' ? 'Not locked: the latest changes are not saved yet.' : e.message); }
@@ -86,9 +97,9 @@ export function workspaceScreen() {
   const main = h('main', { class: 'page ledger-main', 'aria-label': 'Books' }, view() === 'tx' ? h('div', { class: 'list-head' }, title, editBtn, h('label', { class: 'check' }, h('input', { type: 'checkbox', id: 'show-void', checked: state.ui.showVoid, on: { change: async (e) => { state.ui.showVoid = e.target.checked; state.ui.limit = 200; await hooks.refreshRows(); fillList(); } } }), ' Show voided')) : null, listHost);
   const saveCopy = h('button', { type: 'button', class: 'tb-btn small', id: 'save-copy', hidden: true, on: { click: copyElsewhere }, text: 'Save a copy somewhere else\u2026' });
   const foot = h('footer', { class: 'statusbar' }, status, saveCopy, h('span', { id: 'flash', class: 'flash', role: 'status' }), h('span', { class: 'spacer' }), h('span', { class: 'fine', text: 'Records only: not financial advice.' }));
-  if (view() !== 'tx') { search.hidden = true; bar.querySelector('#undo').hidden = true; }
+  if (view() !== 'tx') search.hidden = true;
   const node = h('div', { class: 'app' }, bar, h('div', { class: 'body' }, side, main), foot);
   node.refresh = () => { fill(); }; node.status = () => { const i = state.info; status.textContent = !i ? '' : i.saveError ? `Not saved: ${i.saveError}` : i.dirty ? 'Saving\u2026' : 'All changes saved'; status.classList.toggle('bad', Boolean(i?.saveError)); saveCopy.hidden = !i?.saveError; };
-  node.menu = (cmd) => ({ add: () => transactionForm({}), transfer: () => transferForm({}), bill: () => billForm(), bills: () => show('bills'), calendar: () => show('calendar'), money: () => show('tx'), pay: () => show('jobs'), undo: () => (view() === 'tx' ? undo() : flash('Undo is for transactions. Go to Money to use it.')), lock: lockNow, 'close-books': async () => { state.ui.closing = true; await lockNow(); if (state.info?.state === 'unlocked') state.ui.closing = false; }, find: () => { show('tx'); document.getElementById('search')?.focus(); }, settings: () => settingsDialog() }[cmd] || (() => {}))();
+  node.menu = (cmd) => ({ add: () => transactionForm({}), transfer: () => transferForm({}), bill: () => billForm(), bills: () => show('bills'), calendar: () => show('calendar'), money: () => show('tx'), pay: () => show('jobs'), undo, lock: lockNow, 'close-books': async () => { state.ui.closing = true; await lockNow(); if (state.info?.state === 'unlocked') state.ui.closing = false; }, find: () => { show('tx'); document.getElementById('search')?.focus(); }, settings: () => settingsDialog() }[cmd] || (() => {}))();
   fill(); node.status(); return node;
 }

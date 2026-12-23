@@ -26,7 +26,7 @@ function periodChoices(rule) {
   return null;
 }
 
-function jobCommands({ Args, LIMIT, AppError, ledgerOf, wrapLedger, commit, positive, plainText, money, locale, today }) {
+function jobCommands({ Args, LIMIT, AppError, ledgerOf, wrapLedger, commit, rollback, positive, plainText, money, locale, today }) {
   const dec = new Intl.NumberFormat(locale).formatToParts(1.5).find((p) => p.type === 'decimal')?.value || '.';
   // hours, a multiplier or a percent, as typed: kept as exact decimal text
   const number = (A, key, label, max) => {
@@ -125,6 +125,13 @@ function jobCommands({ Args, LIMIT, AppError, ledgerOf, wrapLedger, commit, posi
       return { id: s.id, jobId: s.jobId, date: s.date, minutes: s.minutes, nightMinutes: s.nightMinutes, gigs: s.gigs, tipsText: s.tips === '0' ? '' : plainText(BigInt(s.tips), currencyOf(jobOf(s.jobId))), memo: s.memo };
     },
     'shift.add': (a) => { const A = new Args(a, 'shift.add'), jobId = A.id('jobId'), values = shiftValues(A, jobOf(jobId)); A.done(); return commit({ id: wrapLedger(() => ledgerOf().addShift({ jobId, ...values })) }); },
+    // a week typed at once: all of it or none, and one step to undo
+    'shift.addMany': (a) => {
+      const A = new Args(a, 'shift.addMany'), jobId = A.id('jobId'), list = A.raw('shifts'); A.done();
+      if (!Array.isArray(list) || !list.length || list.length > 31) throw new AppError('bad_request', 'shift.addMany: give 1 to 31 shifts.');
+      const job = jobOf(jobId), all = list.map((one) => { if (!one || typeof one !== 'object' || Array.isArray(one)) throw new AppError('bad_request', 'shift.addMany: each shift must be an object.'); const I = new Args(one, 'shift.addMany'), values = shiftValues(I, job); I.done(); return values; });
+      try { return commit({ ids: wrapLedger(() => all.map((values) => ledgerOf().addShift({ jobId, ...values }))) }); } catch (e) { rollback(); throw e; }
+    },
     'shift.edit': (a) => {
       const A = new Args(a, 'shift.edit'), id = A.id('id'), s = ledgerOf().shifts({}).find((x) => x.id === id); if (!s) throw new AppError('not_found', 'That shift is no longer in the books.');
       const values = shiftValues(A, jobOf(s.jobId)); A.done(); wrapLedger(() => ledgerOf().editShift(id, values)); return commit({ id });

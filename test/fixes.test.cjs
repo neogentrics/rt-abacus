@@ -31,9 +31,9 @@ test('an account is corrected, closed, reopened and deleted; one in use is only 
   await b.call('tx.add', { type: 'entry', accountId: a, date: '2026-02-01', direction: 'out', amountText: '1.00' }); assert.equal((await of(a)).inUse, true);
   assert.equal(await code(b.call('account.remove', { id: a })), 'ledger_account_in_use');
   await b.call('account.close', { id: a, on: '2026-12-22' }); assert.ok((await of(a)).closedOn); await b.call('account.reopen', { id: a }); assert.equal((await of(a)).closedOn, null);
-  // the spare one's opening balance was corrected (which can be undone) and then the account went: Undo passes over it
+  // Undo takes back the newest change, here the deleting of an account
   await b.call('account.update', { id: spare, name: 'Spare', type: 'checking', openingText: '6.00' }); await b.call('account.remove', { id: spare }); assert.equal(await of(spare), undefined);
-  await b.call('history.undoLast'); assert.equal((await b.call('tx.list', {})).rows.length, 1, 'the newest change left to undo is the transaction');
+  assert.equal((await b.call('history.undoLast')).undid, 'account.remove'); assert.equal((await of(spare)).balance, '600', 'the account is back with its opening balance');
 });
 
 test('new personal books can start with categories and bank holidays; categories can be renamed, moved and deleted', async () => {

@@ -61,7 +61,8 @@ function createApi({ session, settings, dialogs, money, L, vault, currencies = [
   const ledgerOf = () => session.need();
   const wrapLedger = (fn) => { try { return fn(); } catch (e) { if (e instanceof AppError) throw e; if (e && e.name === 'LedgerError') throw new AppError(`ledger_${e.code}`, ledgerMessage(e)); throw e; } };
   const ledgerMessage = (e) => ({ account_closed: e.message, account_has_later_transactions: e.message, split_sum: 'The parts do not add up to the whole amount.', not_found: 'That is no longer in the books.', limit: 'The books have reached a size limit.', conflict: 'A later change depends on this one. Undo that first.', not_undoable: 'That change cannot be undone.', already_undone: 'That change was already undone.' }[e.code] || e.message);
-  const commit = (v) => { session.commit(); return v; };
+  let running = null; // the command being run, to name the change for Undo
+  const commit = (v) => { session.commit(running); return v; };
   const today = () => localDay(now()); // the day on this computer's calendar, not the day in Greenwich
 
   // ----- views -----
@@ -130,7 +131,7 @@ function createApi({ session, settings, dialogs, money, L, vault, currencies = [
     'file.create': async (a) => {
       const A = new Args(a, 'file.create'), token = A.str('token', { max: 64 }), passphrase = secret(A, 'passphrase'), ledgerName = A.str('ledgerName', { max: LIMIT.name, optional: true }) || 'Personal', kind = A.oneOf('kind', ['personal', 'business'], { optional: true }) || 'personal', currency = A.str('currency', { max: 3, optional: true }) || 'USD', remember = A.bool('remember'), starters = A.bool('starterCategories'), holidays = A.bool('holidays'); A.done();
       const p = peek(token); const r = await session.create({ path: p, passphrase, ledgerName, kind, currency, remember }); grants.delete(token); settings.addRecent(p); session.setIdleMinutes(settings.get().idleMinutes);
-      if (starters && kind === 'personal') addStarters(ledgerOf().ledgers()[0].id); if (holidays) addHolidays(currency); if (starters || holidays) commit({});
+      if (starters && kind === 'personal') addStarters(ledgerOf().ledgers()[0].id); if (holidays) addHolidays(currency); if (starters || holidays) session.commit(); // part of making the books, not something to undo
       return { info: session.info(), recoveryKey: r.recoveryKey };
     },
     // Choosing a file and opening it are two steps, so the unlock screen can say which file and whether a key is remembered for it.
@@ -226,9 +227,9 @@ function createApi({ session, settings, dialogs, money, L, vault, currencies = [
     'tx.unvoid': (a) => { const A = new Args(a, 'tx.unvoid'), id = A.id('id'); A.done(); wrapLedger(() => ledgerOf().unvoidTransaction(id)); return commit({ id }); },
     'tx.cleared': (a) => { const A = new Args(a, 'tx.cleared'), id = A.id('id'), value = A.bool('value', { optional: false }); A.done(); wrapLedger(() => ledgerOf().setCleared(id, value)); return commit({ id }); },
     'history.undoLast': (a) => {
-      new Args(a, 'history.undoLast').done(); const ledger = ledgerOf(), h = ledger.history();
-      for (let i = h.length - 1; i >= 0; i--) { const e = h[i]; if (e.undo && !e.undoneBy && e.op !== 'undo') { try { ledger.getTransaction(e.target); } catch { continue; } wrapLedger(() => ledger.undo(e.seq)); return commit({ undid: e.op, target: e.target }); } }
-      throw new AppError('nothing_to_undo', 'There is nothing to undo.');
+      new Args(a, 'history.undoLast').done(); ledgerOf(); const label = session.undo();
+      if (!label) throw new AppError('nothing_to_undo', 'There is nothing to undo. Undo covers the changes made since the books were unlocked.');
+      return { undid: label };
     },
     'account.add': (a) => {
       const A = new Args(a, 'account.add'), ledgerId = A.id('ledgerId'), name = A.str('name', { max: LIMIT.name }), type = A.oneOf('type', L.ACCOUNT_TYPES), openedOn = A.day('openedOn'), ccy = A.str('currency', { max: 3, optional: true }), openingText = A.str('openingText', { max: 40, optional: true, empty: true }); A.done();
@@ -280,12 +281,12 @@ function createApi({ session, settings, dialogs, money, L, vault, currencies = [
     'update.openPage': async (a) => { new Args(a, 'update.openPage').done(); if (!updates) return false; await openPage(updates.pageUrl()); return true; },
   };
   Object.assign(commands, billCommands({ Args, LIMIT, AppError, ledgerOf, wrapLedger, commit, positive, plainText, money, today }));
-  Object.assign(commands, jobCommands({ Args, LIMIT, AppError, ledgerOf, wrapLedger, commit, positive, plainText, money, locale, today }));
+  Object.assign(commands, jobCommands({ Args, LIMIT, AppError, ledgerOf, wrapLedger, commit, rollback: () => session.rollback(), positive, plainText, money, locale, today }));
   const names = Object.freeze(Object.keys(commands));
   async function call(name, args) {
     if (typeof name !== 'string' || !Object.prototype.hasOwnProperty.call(commands, name)) throw new AppError('bad_request', 'Unknown command.');
     let size = 0; try { size = JSON.stringify(args ?? null).length; } catch { throw new AppError('bad_request', 'Arguments must be plain data.'); } if (size > 200 * 1024) throw new AppError('bad_request', 'Arguments are too large.');
-    return commands[name](args);
+    running = name; return commands[name](args);
   }
   return { call, names };
 }

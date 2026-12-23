@@ -7,6 +7,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 Nothing released yet. The roadmap lists what is planned.
 
+### 0.4.0-alpha.5
+- Undo takes back the last change whatever it was, and all of it. Undoing after a bill payment was taken back could restore the money and leave the bill due (issue 11).
+- Undo is on every screen. A week of shifts is saved, and undone, as one change.
+- A shift note has its own line (issue 12).
+
 ### 0.4.0-alpha.4
 - A pay on the calendar opens its own actions: it arrived, undo, details, open Jobs and pay.
 - The buttons in the Categories list line up in columns.

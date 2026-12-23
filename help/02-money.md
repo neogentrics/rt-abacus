@@ -18,7 +18,7 @@ Tick **Split between categories** when one payment covers several things.
 
 - **Edit** changes a transaction.
 - **Void** takes it out of balances and totals but keeps the record, with your reason. **Restore** brings it back.
-- **Undo** takes back the last change to your transactions.
+- **Undo** (Ctrl+Z) takes back your last change, whatever it was: a transaction, a bill and its payment, a shift, a category. Press it again for the one before. It covers the changes made since you unlocked the books.
 
 ## Finding things
 

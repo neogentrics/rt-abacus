@@ -9,6 +9,7 @@ Nothing released yet. The roadmap lists what is planned.
 
 ### 0.4.0-alpha.4
 - A pay on the calendar opens its own actions: it arrived, undo, details, open Jobs and pay.
+- The buttons in the Categories list line up in columns.
 
 ### 0.4.0-alpha.3
 From the first full test (issues 3 to 10):

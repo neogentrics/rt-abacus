@@ -66,7 +66,7 @@ Goal: Type in a week's shifts and see what the pay will be and the day it lands.
 - [x] Overtime over 40 hours in a week and a night or shift extra, each switchable per job
 - [x] Pay period, pay day and the delay between them
 - [x] Payout choice per job: direct deposit, or instant pay with its fee (flat or percent, per job)
-- [x] Expected pay shows on the calendar; match it to the real deposit and see the difference
+- [x] Expected pay shows on the calendar; match it to the real deposit and see the difference; press it there to say it arrived
 - [x] Pay is gross; take-home is the amount you enter or a percent you set. No tax is worked out here
 
 ## v0.5 | Alpha: other currencies

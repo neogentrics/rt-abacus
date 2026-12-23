@@ -18,7 +18,7 @@ podman run --rm --security-opt seccomp=unconfined -v "$dist:/pkg:ro" "$image" sh
   missing=$(for f in "$dir/rt-abacus" "$dir"/*.so*; do ldd "$f"; done | grep "not found" | sort -u || true)
   [ -z "$missing" ] || { echo "MISSING LIBRARIES:"; echo "$missing"; exit 1; }
   echo "ok - dnf installed it and no library is missing"
-  command -v rt-abacus >/dev/null; ls /usr/share/applications/rt-abacus.desktop >/dev/null; echo "ok - command and menu entry are there"
+  command -v rt-abacus >/dev/null; ls /usr/share/applications/rt-abacus.desktop >/dev/null; ls /usr/share/icons/hicolor/48x48/apps/rt-abacus.png /usr/share/icons/hicolor/256x256/apps/rt-abacus.png >/dev/null; echo "ok - command and menu entry are there"
   dnf -q -y install '"$screen"' >/dev/null
   useradd -m tester
   su tester -c "xvfb-run -a timeout 120 rt-abacus --smoke" 2>&1 | grep -x "rtabacus: window loaded" # no such line, no pass

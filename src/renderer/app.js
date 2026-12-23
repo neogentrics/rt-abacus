@@ -1,5 +1,5 @@
 // RT Abacus: starting up, choosing which screen to show, and keeping what is on it fresh.
-import { h, clear, call, $, announce, modal } from './dom.js';
+import { h, clear, call, $, announce, modal, notify } from './dom.js';
 import { state, hooks } from './state.js';
 import { welcomeScreen, createScreen, unlockScreen, recoveryScreen } from './welcome.js';
 import { workspaceScreen } from './workspace.js';
@@ -44,6 +44,7 @@ function onEvent({ name, info, status }) {
     loadRecent().then(() => call('file.choose', { recent: 0 })).then((c) => { state.chosen = c; render(); }).catch(() => { state.ui.screen = 'welcome'; render(); });
     return;
   }
+  if (name === 'remember-failed') notify('The key was not remembered: the keyring did not open. Your books are fine; you will be asked for your passphrase.');
   if (name === 'idle-lock-blocked') { announce('The books could not lock yet: finish the recovery key or fix the save problem first.'); }
   if (['saved', 'changed', 'save-error'].includes(name)) current?.status?.();
 }

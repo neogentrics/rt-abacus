@@ -25,7 +25,7 @@ function fakeTimers() {
 }
 function fakeKeychain({ ok = true } = {}) {
   const map = new Map();
-  return { status: () => (ok ? { ok: true, reason: '' } : { ok: false, reason: 'No protected store here.' }), has: (id) => map.has(id), store: (id, key) => map.set(id, Buffer.from(key)), load: (id) => (map.has(id) ? Buffer.from(map.get(id)) : null), remove: (id) => map.delete(id), map };
+  return { status: () => (ok ? { ok: true, reason: '' } : { ok: false, reason: 'No protected store here.' }), has: (id) => map.has(id), store: async (id, key) => { map.set(id, Buffer.from(key)); }, load: async (id) => (map.has(id) ? Buffer.from(map.get(id)) : null), remove: (id) => map.delete(id), map };
 }
 function makeSession(over = {}) {
   const events = [], timers = over.timers || fakeTimers(), waits = [];

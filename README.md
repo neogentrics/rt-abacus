@@ -39,6 +39,8 @@ RT Abacus is one of the **RT Folio** business apps from the Recon Towers Dev Dep
 
 The Linux builds are a `.rpm` (Fedora), a `.deb` (Ubuntu and Debian), an AppImage and a `.tar.gz`. Nothing has to be installed by hand: the `.rpm` and `.deb` name what they need and the system fetches it, and the AppImage runs without libfuse2. Remembering the file's key on this PC is offered only where the desktop has a keyring (GNOME Keyring or KWallet); without one the app works the same and asks for your passphrase.
 
+"Remember on this PC" uses your desktop's keyring. If the keyring is locked (common when you are logged in automatically), your system asks for its password; if you cancel, nothing is remembered and you type your passphrase as usual.
+
 ## Help and licence
 
 Bugs and questions: see [SUPPORT.md](SUPPORT.md). Security problems: see [SECURITY.md](SECURITY.md); please do not open a public issue for them. This project is proprietary software ([LICENSE](LICENSE)); contributions are by invitation ([CONTRIBUTING.md](CONTRIBUTING.md)).

@@ -1,5 +1,5 @@
 // The screens before the books are open: welcome, making new books, unlocking, and the recovery key.
-import { h, call, field, announce, modal, ApiError } from './dom.js';
+import { h, call, field, announce, notify, modal, ApiError } from './dom.js';
 import { currencyName } from './format.js';
 import { state, hooks } from './state.js';
 
@@ -86,7 +86,7 @@ export function unlockScreen() {
   async function open(args) {
     err.textContent = ''; go.disabled = true;
     try {
-      state.info = await call('file.open', args); if (remember?.querySelector('input')?.checked && !args.remembered && !useKey) await call('remember.set', { enabled: true }).catch(() => {});
+      state.info = await call('file.open', args); if (remember?.querySelector('input')?.checked && !args.remembered && !useKey) call('remember.set', { enabled: true }).then((i) => { state.info = i; }, (e) => notify(e.message)); // the keyring may ask first: the books do not wait
       pass.control.value = key.control.value = ''; state.ui.message = ''; await hooks.refreshBooks(); state.ui.screen = 'workspace'; hooks.render();
     } catch (ex) {
       go.disabled = false; const slow = ex.tries >= 3 ? ' Waiting a moment between tries.' : '';

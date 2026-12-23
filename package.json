@@ -129,7 +129,7 @@
         "tar.gz"
       ],
       "category": "Office",
-      "icon": "build/icon.png",
+      "icon": "build/icons",
       "maintainer": "Recon Towers Dev Department <author@neogentrics.com>",
       "synopsis": "A private budget and money tracker",
       "syncDesktopName": true,

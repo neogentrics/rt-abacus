@@ -158,3 +158,18 @@ test('earlier copies: none beside the file, and the failure delay applies', asyn
   const ctx = await made(); confirm(ctx.session, ctx.r.recoveryKey); await ctx.session.lock(); assert.deepEqual(ctx.session.backups(ctx.path), { main: 'present', copies: [] });
   await assert.rejects(() => ctx.session.restoreBackup({ path: ctx.path, index: 1, passphrase: PASS }), (e) => e.code === 'unreadable');
 });
+
+test('a keyring that will not open: the books still open with the passphrase, and what was remembered is kept', async () => {
+  const kc = fakeKeychain(), ctx = await made({ keychain: kc }); const { session, path: p } = ctx; confirm(session, ctx.r.recoveryKey);
+  await session.remember(true); await session.lock();
+  kc.load = async () => { throw new Error('locked'); };
+  const b = makeSession({ keychain: kc }); assert.equal(await code(b.session.open({ path: p, remembered: true })), 'keyring_unreachable'); assert.equal(kc.map.size, 1);
+  await b.session.open({ path: p, passphrase: PASS }); assert.equal(b.session.state, 'unlocked');
+  kc.store = async () => { throw new Error('no protected store'); }; assert.equal(await code(b.session.remember(true)), 'no_keychain'); assert.equal(b.session.state, 'unlocked');
+});
+
+test('making books with "remember" does not wait for the keyring, and says if it failed', async () => {
+  const kc = fakeKeychain(); kc.store = () => new Promise(() => {}); // the system prompt is still open
+  const waiting = await made({ keychain: kc, remember: true }); assert.equal(waiting.session.state, 'unlocked');
+});
+

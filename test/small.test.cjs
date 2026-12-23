@@ -7,18 +7,39 @@ const { fs, path, tmp } = require('./helpers.cjs');
 const { makeKeychain } = require('../src/main/keychain.js');
 const { makeSettings, clean, MAX_RECENT } = require('../src/main/settings.js');
 
-const fakeStore = (o = {}) => ({ isEncryptionAvailable: () => o.available !== false, getSelectedStorageBackend: () => o.backend || 'gnome_libsecret', encryptString: (s) => Buffer.from(s, 'utf8').map((b) => b ^ 0x5a), decryptString: (b) => Buffer.from(b).map((x) => x ^ 0x5a).toString('utf8') });
+// Like Electron's asynchronous safeStorage. `tag` is what the sealed bytes start with: "v10" means sealed with the fixed key.
+const fakeStore = (o = {}) => {
+  const flip = (b) => Buffer.from(b).map((x) => x ^ 0x5a), calls = [], store = {
+    calls, getSelectedStorageBackend: () => o.backend || 'gnome_libsecret',
+    isAsyncEncryptionAvailable: async () => { calls.push('available'); if (o.hang) return new Promise(() => {}); return o.available !== false; },
+    encryptStringAsync: async (s) => { calls.push('encrypt'); return Buffer.concat([Buffer.from(o.tag || 'v11'), flip(Buffer.from(s, 'utf8'))]); },
+    decryptStringAsync: async (b) => { calls.push('decrypt'); if (o.locked) throw new Error('temporarily unavailable'); return { result: flip(b.subarray(3)).toString('utf8'), shouldReEncrypt: false }; },
+    isEncryptionAvailable() { throw new Error('the blocking call must never be made'); },
+  };
+  return store;
+};
 const ID = 'a'.repeat(32);
 
-test('keychain: only a real protected store is offered; the key round-trips; bad ids and bad data are refused', () => {
+test('keychain: the key round-trips; bad ids and bad data are refused', async () => {
   const dir = tmp(), key = crypto.randomBytes(32), k = makeKeychain({ safeStorage: fakeStore(), dir, platform: 'win32' });
-  assert.deepEqual(k.status(), { ok: true, reason: '' }); assert.equal(k.has(ID), false); k.store(ID, key); assert.equal(k.has(ID), true); assert.ok(k.load(ID).equals(key)); assert.ok(!fs.readFileSync(path.join(dir, 'remembered.json'), 'utf8').includes(key.toString('base64')), 'the file does not hold the key in the clear');
-  k.remove(ID); assert.equal(k.has(ID), false); assert.equal(k.load(ID), null);
-  for (const bad of ['', 'xyz', 'A'.repeat(32), '../../x', 5, null]) { assert.equal(k.has(bad), false); assert.equal(k.load(bad), null); assert.throws(() => k.store(bad, key)); } assert.throws(() => k.store(ID, Buffer.alloc(5))); assert.throws(() => k.store(ID, 'not a buffer'));
-  fs.writeFileSync(path.join(dir, 'remembered.json'), '{ not json'); assert.equal(k.has(ID), false); k.status(); fs.writeFileSync(path.join(dir, 'remembered.json'), JSON.stringify({ [ID]: 'garbage' })); assert.equal(k.load(ID), null, 'unreadable data is not a key');
-  const linux = makeKeychain({ safeStorage: fakeStore({ backend: 'basic_text' }), dir: tmp(), platform: 'linux' }); assert.equal(linux.status().ok, false); assert.match(linux.status().reason, /no keyring/); assert.throws(() => linux.store(ID, key), /no protected store/);
-  assert.equal(makeKeychain({ safeStorage: fakeStore({ backend: 'kwallet6' }), dir: tmp(), platform: 'linux' }).status().ok, true); assert.equal(makeKeychain({ safeStorage: fakeStore({ available: false }), dir: tmp() }).status().ok, false); assert.equal(makeKeychain({ safeStorage: null, dir: tmp() }).status().ok, false);
-  assert.equal(makeKeychain({ safeStorage: { isEncryptionAvailable() { throw new Error('boom'); } }, dir: tmp() }).status().ok, false, 'a store that throws is not trusted');
+  assert.deepEqual(k.status(), { ok: true, reason: '' }); assert.equal(k.has(ID), false); await k.store(ID, key); assert.equal(k.has(ID), true); assert.ok((await k.load(ID)).equals(key)); assert.ok(!fs.readFileSync(path.join(dir, 'remembered.json'), 'utf8').includes(key.toString('base64')));
+  k.remove(ID); assert.equal(k.has(ID), false); assert.equal(await k.load(ID), null);
+  for (const bad of ['', 'xyz', 'A'.repeat(32), '../../x', 5, null]) { assert.equal(k.has(bad), false); assert.equal(await k.load(bad), null); await assert.rejects(k.store(bad, key)); }
+  await assert.rejects(k.store(ID, Buffer.alloc(5))); await assert.rejects(k.store(ID, 'text'));
+  fs.writeFileSync(path.join(dir, 'remembered.json'), '{ not json'); assert.equal(k.has(ID), false);
+  const pending = k.store(ID, key); k.remove(ID); await pending; assert.equal(k.has(ID), false, 'forgotten while the store was still answering stays forgotten');
+});
+
+test('keychain: nothing touches the store until asked, and only a store that really protects is used', async () => {
+  const key = crypto.randomBytes(32), at = (o, extra = {}) => { const store = fakeStore(o); return { store, k: makeKeychain({ safeStorage: store, dir: tmp(), platform: 'linux', ...extra }) }; };
+  const good = at(); assert.equal(good.k.status().ok, true); good.k.has(ID); assert.equal(await good.k.load(ID), null); assert.deepEqual(good.store.calls, [], 'starting the app asks the keyring nothing');
+  const basic = at({ backend: 'basic_text' }); assert.equal(basic.k.status().ok, false); assert.match(basic.k.status().reason, /no keyring/); await assert.rejects(basic.k.store(ID, key), /no protected store/);
+  const fallback = at({ tag: 'v10' }); await assert.rejects(fallback.k.store(ID, key), /no protected store/); assert.equal(fallback.k.has(ID), false, 'a key sealed with the fixed key is never kept');
+  const portal = at({ tag: 'v12', backend: 'kwallet6' }); await portal.k.store(ID, key); assert.equal(portal.k.has(ID), true);
+  const silent = at({ hang: true }, { waitMs: 20 }); await assert.rejects(silent.k.store(ID, key), /did not answer/);
+  const dir = tmp(); await makeKeychain({ safeStorage: fakeStore(), dir, platform: 'linux' }).store(ID, key);
+  const locked = makeKeychain({ safeStorage: fakeStore({ locked: true }), dir, platform: 'linux' }); await assert.rejects(locked.load(ID)); assert.equal(locked.has(ID), true, 'a locked keyring does not lose what was remembered');
+  assert.equal(makeKeychain({ safeStorage: null, dir: tmp() }).status().ok, false);
 });
 test('settings: defaults, checked values, recent files, and an odd file never trusted', () => {
   const dir = tmp(), s = makeSettings({ dir }); assert.deepEqual(s.get().recent, []); assert.equal(s.get().idleMinutes, 10); assert.equal(s.get().noticeAccepted, false); assert.equal(s.get().choice.theme, 'dark');

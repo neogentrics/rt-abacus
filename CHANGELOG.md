@@ -15,6 +15,10 @@ Nothing released yet. The roadmap lists what is planned.
 ### Linux packages
 - A Fedora `.rpm` beside the `.deb`, AppImage and `.tar.gz`. The AppImage no longer needs libfuse2. Checked on a clean Fedora 45 in a container.
 - The AppImage no longer carries the tray-icon and GConf libraries the app never used; with them went its only GPL code.
+- Checked on a Fedora 45 GNOME desktop (a virtual machine): both builds start, and the app now has its own icon in the dock.
+
+### Fixed (0.4.0 alpha)
+- On a Linux desktop with a locked keyring, the app could freeze at start behind a system password prompt, and stay frozen after Cancel. The keyring is now only asked when you ask to remember, or to open what was remembered; the app carries on while the prompt is open, and says so if the key was not remembered.
 
 ### Added (0.3.0 alpha, in progress)
 - Bills and subscriptions: repeat rules (weekly to yearly, last day of the month, the same weekday each month), a coming-up list and a month calendar, mark paid (adds the transaction), skip or change one date, stop or delete a bill.

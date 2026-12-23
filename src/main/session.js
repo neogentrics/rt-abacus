@@ -74,7 +74,7 @@ class Session {
       this.vault.saveAtomic(target, sealed.file, { fs: this.fs, verify: (b) => { if (!this.vault.open(b, { recoveryKey: sealed.recoveryKey }).equals(ledger.toBytes())) throw new Error('the new file did not read back'); } });
     } catch (e) { dek.fill(0); throw this.friendly(e); }
     Object.assign(this, { state: 'unlocked', path: target, file: sealed.file, dek, ledger, pendingRecovery: sealed.recoveryKey, dirty: false, lastSaved: this.now() });
-    if (remember) this.remember(true).catch(() => {});
+    if (remember) this.remember(true).then(() => this.onEvent('remembered'), () => this.onEvent('remember-failed')); // the store may ask the person something: the books do not wait
     this.touch(); this.onEvent('opened'); return { recoveryKey: sealed.recoveryKey, info: this.info() };
   }
 
@@ -87,7 +87,11 @@ class Session {
     catch (e) { if (e instanceof AppError) throw e; throw new AppError('unreadable', e.code === 'ENOENT' ? 'That file is not there any more. Has it been moved?' : `That file could not be read (${e.code || 'error'}).`); }
     let dek;
     try {
-      if (remembered) { dek = this.keychain && this.keychain.load(this.vault.fileId(bytes)); if (!dek || !this.vault.keyMatches(bytes, dek)) { try { this.keychain?.remove(this.vault.fileId(bytes)); } catch { /* nothing to remove */ } throw new AppError('remembered_failed', 'The remembered key no longer works. Type your passphrase.'); } }
+      if (remembered) {
+        try { dek = this.keychain && await this.keychain.load(this.vault.fileId(bytes)); } catch { throw new AppError('keyring_unreachable', 'Your keyring could not be opened. Type your passphrase.'); }
+        if (this.state === 'unlocked') { dek?.fill(0); throw new AppError('already_open', 'Lock the books you have open first.'); }
+        if (!dek || !this.vault.keyMatches(bytes, dek)) { try { this.keychain?.remove(this.vault.fileId(bytes)); } catch { /* nothing to remove */ } throw new AppError('remembered_failed', 'The remembered key no longer works. Type your passphrase.'); }
+      }
       else if (recoveryKey !== undefined) dek = this.vault.unlock(bytes, { recoveryKey });
       else dek = this.vault.unlock(bytes, { passphrase });
     } catch (e) { if (e && (e.code === 'wrong_secret' || e.code === 'bad_recovery_key')) this.failures.set(target, tries + 1); throw this.friendly(e, { tries: this.failures.get(target) || 0, byRecovery: recoveryKey !== undefined }); }
@@ -175,7 +179,10 @@ class Session {
     this.need(); if (!this.keychain) throw new AppError('no_keychain', 'This computer has no protected store RT Abacus can trust.');
     const st = this.keychain.status(); const id = this.vault.fileId(this.file);
     if (!enabled) { this.keychain.remove(id); return this.info(); }
-    if (!st.ok) throw new AppError('no_keychain', st.reason); this.keychain.store(id, this.dek); return this.info();
+    if (!st.ok) throw new AppError('no_keychain', st.reason);
+    const key = Buffer.from(this.dek); // a copy: locking wipes the original while the store may still be asking the person
+    try { await this.keychain.store(id, key); } catch { throw new AppError('no_keychain', 'The key could not be remembered: the keyring did not open. Unlock it, then start RT Abacus again.'); } finally { key.fill(0); }
+    return this.info();
   }
 
   // ---------- plain sentences for what went wrong ----------

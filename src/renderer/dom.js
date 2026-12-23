@@ -22,6 +22,9 @@ export const $ = (sel, root = document) => root.querySelector(sel);
 /** Say something to a screen reader (and nobody else). */
 export function announce(message) { const live = document.getElementById('live'); live.textContent = ''; setTimeout(() => { live.textContent = message; }, 30); }
 
+/** Something the person must see, whatever screen they are on: it stays until they press OK. Read out too. */
+export function notify(message) { const box = document.getElementById('notify'); box.querySelector('p').textContent = message; box.querySelector('button').onclick = () => { box.hidden = true; }; box.hidden = false; announce(message); }
+
 /** Ask the app for something. Throws ApiError (with .code, .message, .tries) when it says no. */
 export class ApiError extends Error { constructor(r) { super(r.message || 'Something went wrong.'); this.code = r.code; this.tries = r.tries; } }
 export async function call(name, args = {}) {

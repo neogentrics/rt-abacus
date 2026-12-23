@@ -5,29 +5,64 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-Nothing released yet. The roadmap lists what is planned.
+Nothing released yet. These are test builds. The roadmap lists what is planned.
 
-### 0.6.0-alpha.1
+## [0.6.0-alpha.2] - 2026-12-23
+
+### In short
+- **What’s new.** After an update the app shows what changed, and Help can show it again.
+
+### Changes
+- The shared What’s new window (recon-core v0.10.0), with Help, What’s new.
+
+## [0.6.0-alpha.1] - 2026-12-23
+
+### In short
+- **Bank statements.** Bring in a CSV, OFX or QFX file and see every row before it is added.
+- **One Undo.** A whole import is taken back in one step.
+
+### Changes
 - Import a bank statement (CSV, OFX, QFX): see every row first, skip what is already there, keep the category a payee had last time, join the two halves of a transfer, and take it all back with one Undo.
 
-### 0.5.0-alpha.1
+## [0.5.0-alpha.1] - 2026-12-23
+
+### In short
+- **Other currencies.** Keep what you paid or earned abroad, with the rate of that day.
+- **A total in one currency.** All your accounts added up, in the currency you pick.
+
+### Changes
 - Other currencies: a transaction can keep what was paid or earned in another currency, with the rate of that day and where it came from.
 - Transfers between currencies can take the arriving amount from the day's rate.
 - A total of all accounts in a currency you pick, with each account's own amount, the rate, its date and its source.
 - Exchange rates from the European Central Bank and Rates By Exchange Rate API (fawazahmed0 exchange-api when those cannot answer). Off until you turn them on; "Refresh now" asks once. Saved rates are used offline.
 - A rate you type, or the sum your bank really took, is kept instead of the public rate.
-- Everything in 0.4.0-alpha.3 to 0.4.0-alpha.5 below.
+- Everything in 0.4.0-alpha.3 to 0.4.0-alpha.5.
 
-### 0.4.0-alpha.5
+## [0.4.0-alpha.5] - 2026-12-23
+
+### In short
+- **Undo works everywhere.** It takes back your whole last change, on every screen.
+
+### Changes
 - Undo takes back the last change whatever it was, and all of it. Undoing after a bill payment was taken back could restore the money and leave the bill due (issue 11).
 - Undo is on every screen. A week of shifts is saved, and undone, as one change.
 - A shift note has its own line (issue 12).
 
-### 0.4.0-alpha.4
+## [0.4.0-alpha.4] - 2026-12-23
+
+### In short
+- **Pay on the calendar.** Press a pay to say it arrived or to see how it was worked out.
+
+### Changes
 - A pay on the calendar opens its own actions: it arrived, undo, details, open Jobs and pay.
 - The buttons in the Categories list line up in columns.
 
-### 0.4.0-alpha.3
+## [0.4.0-alpha.3] - 2026-12-23
+
+### In short
+- **Fixes from the first test.** Accounts and categories can be changed, bank holidays added, and a week of shifts entered at once.
+
+### Changes
 From the first full test (issues 3 to 10):
 - The list of transactions is loaded as soon as the books open. It could look empty after unlocking.
 - Accounts can be renamed, corrected, closed, reopened and deleted; categories renamed, moved and deleted. New personal books can start with a plain set of categories.
@@ -38,7 +73,13 @@ From the first full test (issues 3 to 10):
 - On the calendar a day offers to add a bill or a transaction; paid and skipped bills say so.
 - New books are not offered a cloud-synced Documents folder; the chosen folder is shown; the window comes back where it was; All accounts shows the total when there is one currency; moves between your own accounts are not shown as spending; "Check now" no longer says "up to date" when there is nothing to compare with.
 
-### 0.4.0-alpha.2
+## [0.4.0-alpha.2] - 2026-12-22
+
+### In short
+- **Safer closing.** Closing and locking can no longer lose changes.
+- **Help pages.** Press F1.
+
+### Changes
 - Closing and locking can no longer lose changes. If a save fails, the app says why and stays open, and offers to save a copy somewhere else. "Quit and lose the latest changes" and "Lock and lose them" are gone.
 - A file that another program or computer has changed is no longer written over.
 - Esc, Cancel, Back and closing the window ask before throwing away what was typed in a form.
@@ -47,28 +88,44 @@ From the first full test (issues 3 to 10):
 - The app name is in the title bar only, no longer repeated inside the window.
 - A release workflow for Windows, macOS and Linux builds. It runs only when the owner starts it.
 
-### Added (0.4.0 alpha, in progress)
+## [0.4.0-alpha.1] - 2026-12-22
+
+### In short
+- **Jobs and pay.** Shifts, tips and overtime, and what each pay should be.
+
+### Changes
 - Jobs and pay: hourly, salary and per-job work, tips, overtime past 40 hours in a week (or your own number), a night extra, pay periods and pay days moved off weekends and holidays, instant pay with its fee.
 - Shifts, what each pay should be and how it was worked out, expected pay on the calendar, and matching it to the deposit that arrived (or adding it). Expected pay counts when bills are checked for enough money.
 - Figures are before tax unless you say what reaches you, as a set amount or a percent.
 
-### Linux packages
+Linux packages:
+
 - A Fedora `.rpm` beside the `.deb`, AppImage and `.tar.gz`. The AppImage no longer needs libfuse2. Checked on a clean Fedora 45 in a container.
 - The AppImage no longer carries the tray-icon and GConf libraries the app never used; with them went its only GPL code.
 - Checked on a Fedora 45 GNOME desktop (a virtual machine): both builds start, and the app now has its own icon in the dock.
 
-### Supported Windows
+Supported Windows:
+
 - Windows 10 version 22H2 (build 19045) or later, 64-bit; no server editions. The installer and the portable file say so and stop on anything else (a silent install ends with code 1633). An installed copy keeps working and is offered no updates there.
 
-### Fixed (0.4.0 alpha)
 - On a Linux desktop with a locked keyring, the app could freeze at start behind a system password prompt, and stay frozen after Cancel. The keyring is now only asked when you ask to remember, or to open what was remembered; the app carries on while the prompt is open, and says so if the key was not remembered.
 
-### Added (0.3.0 alpha, in progress)
+## [0.3.0-alpha.1] - 2026-12-22
+
+### In short
+- **Bills and a calendar.** See what is coming and what will run short.
+
+### Changes
 - Bills and subscriptions: repeat rules (weekly to yearly, last day of the month, the same weekday each month), a coming-up list and a month calendar, mark paid (adds the transaction), skip or change one date, stop or delete a bill.
 - A warning when an account will not hold a bill, a monthly set-aside figure for the next twelve months, and your own list of holidays for the weekend rules.
 - Fix: the day shown as today is this computer's day, not the day in Greenwich.
 
-### Added (0.2.0 alpha, in progress)
+## [0.2.0-alpha.1] - 2026-12-22
+
+### In short
+- **A locked file.** Your books open only with your passphrase or recovery key.
+
+### Changes
 - The app window: welcome, make new books, unlock, recovery key screens; accounts, categories, transactions with splits, transfers (also between currencies), void and undo, search; several sets of books in one file (personal and business kept apart); settings with the shared look picker.
 - The locked file (`.rtlg`): scrypt and AES-256-GCM, passphrase and recovery key, safe saves with three backups, idle lock, optional remember-on-this-PC through the OS keychain.
 - The page can only ask the main process for a fixed list of things; it has no file, network or Node access.

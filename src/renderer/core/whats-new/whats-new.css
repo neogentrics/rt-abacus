@@ -1,0 +1,38 @@
+/* The What's new window. Only the theme's own variables are used, so it takes any app's theme and look. It
+   grows and shrinks with the window: its size is a share of the window's, within a smallest and a largest. */
+dialog.wn { width: clamp(22rem, 76vw, 66rem); max-width: none; height: clamp(20rem, 84vh, 54rem); max-height: none; padding: 0; overflow: hidden;
+  border: 2px solid var(--accent); box-shadow: 0 18px 60px rgb(0 0 0 / .45); }
+dialog.wn[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 0; align-content: stretch; }
+dialog.wn::backdrop { background: rgb(0 0 0 / .55); }
+
+.wn-head { padding: 18px clamp(16px, 3vw, 32px) 14px; background: var(--accent-fill, var(--accent)); color: var(--on-fill, var(--on-accent)); }
+.wn-head h2 { margin: 0; color: inherit; font-size: clamp(1.35rem, 2.4vw, 1.9rem); line-height: 1.2; }
+.wn-note { margin: 4px 0 0; font-size: .95rem; opacity: .92; }
+/* The eye beside the heading has to be seen on the heading's colour. */
+.wn-head .eye { color: inherit; }
+
+.wn-body { overflow: auto; padding: 18px clamp(16px, 3vw, 32px) 22px; font-size: clamp(1.05rem, 1.4vw, 1.2rem); line-height: 1.65; }
+.wn-body:focus-visible { outline-offset: -4px; }
+.wn-version { max-width: 46rem; margin: 0 auto 28px; padding: 0; background: none; border: 0; box-shadow: none; display: block; }
+.wn-version:last-child { margin-bottom: 4px; }
+.wn-version h3 { margin: 0 0 12px; font-size: 1.35em; line-height: 1.25; padding-bottom: 6px; border-bottom: 2px solid var(--rule-strong); }
+
+/* The plain points: a card each, a short headline and one sentence, with room between them. */
+.wn-points { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.wn-points li { display: grid; gap: 2px; padding: 10px 16px 12px; background: var(--page); border: 1px solid var(--rule); border-inline-start: 5px solid var(--accent); border-radius: var(--radius); max-width: 40rem; }
+.wn-points strong { font-size: 1.1em; line-height: 1.3; }
+.wn-points span { max-width: 36rem; }
+
+/* Every change: one click away, in the same words the changelog has, with short lines. */
+.wn-full { max-width: 40rem; }
+.wn-body[data-view="short"] .wn-full:not(.wn-always) { display: none; }
+.wn-body[data-view="all"] .wn-full:not(.wn-always) { margin-top: 18px; padding-top: 6px; border-top: 1px dashed var(--rule-strong); }
+.wn-full h4 { margin: 16px 0 4px; font-size: 1.05em; }
+.wn-full ul, .wn-full ol { margin: 4px 0 8px; padding-inline-start: 1.3em; }
+.wn-full li { margin: 6px 0; }
+.wn-full p { margin: 8px 0; }
+
+.wn-foot { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; padding: 12px clamp(16px, 3vw, 32px); border-top: 1px solid var(--rule-strong); background: var(--page); }
+.wn-foot-links { display: flex; flex-wrap: wrap; gap: 8px; }
+.wn-foot form { margin: 0; }
+.wn-foot .big-btn { padding: 8px 22px; font-size: 1.05rem; }

@@ -88,7 +88,7 @@ function setup() {
   rates = makeRates({ dir, settings, fetch: get, codes: Object.keys(MINOR_DIGITS), onChange: () => send('rt:event', { name: 'rates' }) });
   updates = makeUpdates({ settings, Updater, send: (s) => { send('rt:event', { name: 'update', status: { state: s.state, version: s.version } }); menu(); } });
   if (TEST) { globalThis.__rt.updates = updates; globalThis.__rt.session = session; }
-  api = createApi({ rates, session, settings, dialogs, money, L, vault, currencies: Object.keys(MINOR_DIGITS).sort(), themeLists, helpPages, locale: app.getLocale() || 'en-US', version: app.getVersion(), updates, openPage: (url) => TEST ? (globalThis.__rt.opened = url, Promise.resolve()) : shell.openExternal(url) });
+  api = createApi({ rates, session, settings, dialogs, money, L, vault, currencies: Object.keys(MINOR_DIGITS).sort(), themeLists, helpPages, locale: app.getLocale() || 'en-US', version: app.getVersion(), changelog: () => fs.readFileSync(path.join(app.getAppPath(), 'CHANGELOG.md'), 'utf8'), updates, openPage: (url) => TEST ? (globalThis.__rt.opened = url, Promise.resolve()) : shell.openExternal(url) });
 
   ipcMain.handle('rt:call', async (event, name, args) => {
     if (!trusted(event)) return { ok: false, code: 'untrusted', message: 'That request did not come from the app.' };

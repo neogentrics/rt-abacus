@@ -12,6 +12,7 @@ const { currencyCommands } = require('./currency-api');
 const { billCommands } = require('./bills-api');
 const { jobCommands } = require('./jobs-api');
 const { importCommands } = require('./import-api.js');
+const { due } = require('./core/whats-new-notes/notes.js');
 const { usualHolidays, SETS } = require('./holidays');
 const { isSynced } = require('./places');
 
@@ -37,7 +38,7 @@ class Args {
   done() { for (const k of Object.keys(this.a)) if (!this.used.has(k)) throw new AppError('bad_request', `${this.c}: unknown argument ${k.slice(0, 30)}.`); }
 }
 
-function createApi({ session, settings, dialogs, money, L, vault, currencies = [], themeLists = () => null, locale = 'en-US', now = () => new Date(), fsApi = require('node:fs'), version = '0.0.0', updates = null, openPage = async () => {}, helpPages = () => [], rates = null }) {
+function createApi({ session, settings, dialogs, money, L, vault, currencies = [], themeLists = () => null, locale = 'en-US', now = () => new Date(), fsApi = require('node:fs'), version = '0.0.0', changelog = () => '', updates = null, openPage = async () => {}, helpPages = () => [], rates = null }) {
   const grants = new Map(), GRANT_MS = 5 * 60 * 1000; let chosen = null; // the one file the person has chosen to open (a path the screen never sees)
   const grant = (p) => { const token = crypto.randomBytes(16).toString('hex'); grants.set(token, { path: p, until: now().getTime() + GRANT_MS }); for (const [t, g] of grants) if (g.until < now().getTime()) grants.delete(t); return token; };
   const peek = (token) => { const g = grants.get(token); if (!g || g.until < now().getTime()) throw new AppError('bad_request', 'That file choice has expired. Choose it again.'); return g.path; };
@@ -298,6 +299,15 @@ function createApi({ session, settings, dialogs, money, L, vault, currencies = [
     'update.get': (a) => { new Args(a, 'update.get').done(); return updates ? updates.status() : { state: 'idle', enabled: false }; },
     'update.check': async (a) => { new Args(a, 'update.check').done(); if (!updates) return { state: 'off' }; const r = await updates.check(); return { state: r.state, version: r.version, message: r.state === 'unsupported' ? r.message : r.message ? 'Could not reach the release list. Nothing was changed.' : undefined, url: undefined }; },
     'update.install': (a) => { new Args(a, 'update.install').done(); return updates ? updates.installNow() : false; },
+    // ----- what's new: the notes the app carries, for the versions not yet seen (recon-core) -----
+    'whatsNew.get': (a) => {
+      const A = new Args(a, 'whatsNew.get'), onStart = A.bool('onStart', { dflt: false }); A.done();
+      let text = ''; try { text = changelog(); } catch { /* nothing to show */ }
+      const { notes, remember } = due({ changelog: text, current: version, seen: settings.get().seenVersion, fresh: settings.fresh, onStart });
+      if (remember) settings.setSeenVersion(remember);
+      return notes;
+    },
+    'whatsNew.openOnline': async (a) => { new Args(a, 'whatsNew.openOnline').done(); await openPage('https://github.com/neogentrics/rt-abacus/blob/main/CHANGELOG.md'); return true; },
     'update.openPage': async (a) => { new Args(a, 'update.openPage').done(); if (!updates) return false; await openPage(updates.pageUrl()); return true; },
   };
   const cx = currencyCommands({ Args, AppError, ledgerOf, positive, money, rates, settings, openPage, locale, today });

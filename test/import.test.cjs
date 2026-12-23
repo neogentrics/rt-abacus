@@ -51,3 +51,14 @@ test('an OFX statement says whether the books agree with the bank; wrong files a
   const g = await r.file('dec.csv', CSV); await r.call('file.lock'); assert.equal(await code(r.call('import.plan', { token: g.token, accountId: r.chk, profile: g.profile })), 'locked'); assert.equal(r.session.scratch, null, 'the statement goes when the books lock');
   r.box.statement = null;
 });
+
+test('what’s new: nothing on a first run, the unseen versions after an update, this version from Help', async () => {
+  const dir = tmp(), ctx = makeSession(), text = '# Changelog\n\n## [2.0.0] - 2026-12-23\n\n### In short\n- **New.** A thing.\n\n## [1.0.0] - 2026-12-01\n\n- First.\n';
+  const api = (settings, version) => createApi({ session: ctx.session, settings, dialogs: {}, money, L, vault, version, changelog: () => text });
+  const first = makeSettings({ dir }); assert.equal(first.fresh, true); assert.equal(await api(first, '1.0.0').call('whatsNew.get', { onStart: true }), null);
+  const later = makeSettings({ dir }); assert.equal(later.fresh, false); const notes = await api(later, '2.0.0').call('whatsNew.get', { onStart: true }); assert.deepEqual(notes.versions, ['2.0.0']); assert.equal(notes.entries[0].points[0].title, 'New.');
+  assert.equal(await api(makeSettings({ dir }), '2.0.0').call('whatsNew.get', { onStart: true }), null, 'once');
+  assert.deepEqual((await api(makeSettings({ dir }), '2.0.0').call('whatsNew.get', {})).versions, ['2.0.0'], 'and again from Help');
+  const real = require('node:fs').readFileSync(path.join(__dirname, '..', 'CHANGELOG.md'), 'utf8'), pkg = require('../package.json');
+  const { entryFor } = require('../src/main/core/whats-new-notes/notes.js'); assert.ok(entryFor(real, pkg.version)?.points.length, 'this version has its In short list');
+});

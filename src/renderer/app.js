@@ -70,7 +70,14 @@ const notice = window.RTUpdate.createUpdateNotice({
   canRestart: () => (state.info?.recoveryPending ? 'Finish your recovery key first.' : ''),
   dotTarget: () => document.querySelector('#open-settings'),
 });
+// What changed, once after an update; Help, What's new shows this version's notes at any time.
+const whatsNew = window.RTWhatsNew.create({ openOnline: () => call('whatsNew.openOnline').catch(() => {}) });
+async function showWhatsNew(onStart) {
+  const notes = await call('whatsNew.get', { onStart });
+  if (notes || !onStart) whatsNew.show({ heading: `What’s new in RT Abacus ${state.version}`, entries: notes?.entries ?? [] });
+}
 function onMenu(cmd) {
+  if (cmd === 'whats-new') { showWhatsNew(false).catch(() => {}); return; }
   if (cmd === 'update-restart') { call('update.install').catch(() => {}); return; }
   if (cmd === 'update-check') { checkForUpdates().then((m) => modal('Check for updates', (dlg, close) => { dlg.append(h('p', { role: 'status', text: m }), h('div', { class: 'dialog-actions' }, h('button', { type: 'button', class: 'big-btn', id: 'update-dialog-close', on: { click: () => close() }, text: 'Close' }))); })); return; }
   if (cmd === 'notice') { noticeDialog(false); return; }
@@ -94,5 +101,6 @@ async function boot() {
   if (state.info.state === 'unlocked') await refreshBooks();
   render(); reportPending(); document.documentElement.dataset.ready = '1';
   if (!state.settings.noticeAccepted) await noticeDialog(true);
+  showWhatsNew(true).catch(() => {});
 }
 boot().catch((e) => { clear($('#root')).append(h('main', { class: 'screen' }, h('div', { class: 'welcome-card' }, h('h1', { text: 'RT Abacus could not start' }), h('p', { text: String(e && e.message || e) })))); document.documentElement.dataset.ready = '1'; });

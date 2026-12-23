@@ -6,7 +6,7 @@ const path = require('node:path');
 const { validateProfile } = require('./modules/recon-import/import.js');
 
 const MAX_RECENT = 8, FILE = 'settings.json';
-const DEFAULTS = Object.freeze({ recent: [], idleMinutes: 10, noticeAccepted: false, updateChecks: false, textSize: 'normal', rateUpdates: false, totalCurrency: '', importMappings: {}, choice: { theme: 'dark', look: 'solid', crystal: false, font: 'theme' }, autoTheme: true });
+const DEFAULTS = Object.freeze({ recent: [], idleMinutes: 10, noticeAccepted: false, updateChecks: false, textSize: 'normal', rateUpdates: false, totalCurrency: '', seenVersion: '', importMappings: {}, choice: { theme: 'dark', look: 'solid', crystal: false, font: 'theme' }, autoTheme: true });
 const THEME_ID = /^[a-z0-9][a-z0-9-]{0,40}$/, FONT_ID = /^(theme|sans|serif|mono|[a-z0-9][a-z0-9-]{0,40}|user:[^\u0000-\u001f/\\]{1,80})$/;
 
 function clean(raw) {
@@ -21,6 +21,8 @@ function clean(raw) {
   if (['normal', 'large', 'larger'].includes(raw.textSize)) out.textSize = raw.textSize;
   // which column is which, for each kind of statement file: keyed by a mark of its headings, at most 20, the newest kept
   if (raw.importMappings && typeof raw.importMappings === 'object') for (const [k, v] of Object.entries(raw.importMappings).slice(-20)) if (/^[0-9a-f]{24}$/.test(k)) { try { out.importMappings[k] = validateProfile(v); } catch { /* left out */ } }
+  // the version whose notes were last shown: only the app writes it
+  if (typeof raw.seenVersion === 'string' && /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]{1,30})?$/.test(raw.seenVersion)) out.seenVersion = raw.seenVersion;
   const c = raw.choice; if (c && typeof c === 'object') { if (typeof c.theme === 'string' && THEME_ID.test(c.theme)) out.choice.theme = c.theme; if (typeof c.look === 'string' && THEME_ID.test(c.look)) out.choice.look = c.look; if (typeof c.crystal === 'boolean') out.choice.crystal = c.crystal; if (typeof c.font === 'string' && FONT_ID.test(c.font)) out.choice.font = c.font; }
   return out;
 }
@@ -29,8 +31,11 @@ function makeSettings({ dir, fsApi = require('node:fs') }) {
   const file = path.join(dir, FILE); let value;
   const load = () => { try { value = clean(JSON.parse(fsApi.readFileSync(file, 'utf8'))); } catch { value = clean(null); } return value; };
   const save = () => { const tmp = `${file}.tmp`; fsApi.mkdirSync(dir, { recursive: true }); fsApi.writeFileSync(tmp, JSON.stringify(value, null, 2)); fsApi.renameSync(tmp, file); };
+  const fresh = !fsApi.existsSync(file); // no settings yet: a first run, not an update
   load();
   return {
+    fresh,
+    setSeenVersion(v) { value = clean({ ...value, seenVersion: v }); save(); },
     get: () => JSON.parse(JSON.stringify(value)),
     set(patch) { // only these can be set from outside; a bad value is ignored and the old one stays
       const next = { ...value, choice: { ...value.choice } }; patch = patch && typeof patch === 'object' ? patch : {};

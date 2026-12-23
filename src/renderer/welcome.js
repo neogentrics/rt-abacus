@@ -41,19 +41,25 @@ export function createScreen() {
   const where = h('p', { class: 'where', id: 'where', text: 'No place chosen yet.' }), chooseBtn = h('button', { type: 'button', class: 'tb-btn', id: 'choose-place', text: 'Choose where to keep the file\u2026' });
   const back = h('button', { type: 'button', class: 'tb-btn', id: 'create-back', 'data-dismiss': '', on: { click: () => { state.ui.screen = 'welcome'; hooks.render(); } }, text: 'Back' });
   const err = h('p', { class: 'field-error form-error', role: 'alert', id: 'create-error' }), go = h('button', { type: 'submit', class: 'big-btn', id: 'create-go', text: 'Make the books' });
-  chooseBtn.addEventListener('click', async () => { try { const r = await call('dialog.saveNew'); if (r) { token = r.token; fileName = r.name; where.textContent = `The file will be called ${r.name}.`; } } catch (e) { err.textContent = e.message; } });
+  chooseBtn.addEventListener('click', async () => { try { const r = await call('dialog.saveNew'); if (r) { token = r.token; fileName = r.name; where.textContent = `The file will be called ${r.name}, in ${r.folder}.${r.synced ? ' A cloud service copies that folder, so your (locked) books would be copied too.' : ''}`; } } catch (e) { err.textContent = e.message; } });
   pass.control.addEventListener('input', () => { clearTimeout(strengthTimer); strengthTimer = setTimeout(async () => { try { const s = await call('passphrase.strength', { passphrase: pass.control.value }); meter.textContent = pass.control.value ? `Strength: ${s.label}${s.problem ? `. ${s.problem}` : ''}` : ''; meter.dataset.level = s.label; } catch { /* the meter is a nicety */ } }, 150); });
+  // what the new books start with: both can be changed afterwards
+  const AREAS = { USD: 'United States', GBP: 'England and Wales', EUR: 'euro payment days' };
+  const starters = h('input', { type: 'checkbox', id: 'starter-categories', checked: true }), holidays = h('input', { type: 'checkbox', id: 'starter-holidays', checked: true }), holidayWords = h('span', {});
+  const starterRow = h('label', { class: 'check' }, starters, ' Start with a plain set of categories (for personal books)'), holidayRow = h('label', { class: 'check' }, holidays, holidayWords);
+  const areaSync = () => { const where_ = AREAS[currency.control.value]; holidayRow.hidden = !where_; holidayWords.textContent = ` Add the usual bank holidays (${where_ || ''}), so bills are ready before the banks close`; };
+  currency.control.addEventListener('change', areaSync); areaSync();
   const form = h('form', { class: 'create-form', novalidate: true, on: { submit: async (e) => {
     e.preventDefault(); err.textContent = ''; pass.setError(''); again.setError('');
     if (!token) { err.textContent = 'Choose where to keep the file first.'; return; }
     if (pass.control.value !== again.control.value) { again.setError('The two passphrases are not the same.'); again.control.focus(); return; }
     go.disabled = true;
     try {
-      const r = await call('file.create', { token, passphrase: pass.control.value, ledgerName: name.control.value.trim() || 'Personal', kind: kind.control.value, currency: currency.control.value, remember: Boolean(document.getElementById('remember')?.checked) });
+      const r = await call('file.create', { token, passphrase: pass.control.value, ledgerName: name.control.value.trim() || 'Personal', kind: kind.control.value, currency: currency.control.value, remember: Boolean(document.getElementById('remember')?.checked), starterCategories: starters.checked, holidays: !holidayRow.hidden && holidays.checked });
       pass.control.value = again.control.value = ''; state.info = r.info; state.recoveryKey = r.recoveryKey; token = null; await hooks.refreshBooks(); state.ui.screen = 'recovery'; hooks.render();
     } catch (ex) { go.disabled = false; if (ex.code === 'weak_passphrase') { pass.setError(ex.message); pass.control.focus(); } else err.textContent = ex.message; }
   } } },
-    h('h2', { text: 'Make new books' }), name, kind, currency, h('div', { class: 'place' }, chooseBtn, where), pass, show, meter, again, remember, err,
+    h('h2', { text: 'Make new books' }), name, kind, currency, h('div', { class: 'place' }, chooseBtn, where), starterRow, holidayRow, pass, show, meter, again, remember, err,
     h('div', { class: 'dialog-actions' }, back, go));
   guard(form, { dismiss: '#create-back', isOpen: () => form.isConnected, close: () => back.click(), also: () => Boolean(token) }); // leaving with something typed asks first
   return h('main', { class: 'screen create', 'aria-label': 'Make new books' }, h('div', { class: 'welcome-card' }, form, h('p', { class: 'fine', text: 'Your passphrase is never stored or sent anywhere. If you lose it and the recovery key you will be shown next, nobody can open your books, including us.' })));

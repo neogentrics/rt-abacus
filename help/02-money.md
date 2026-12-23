@@ -17,7 +17,7 @@ Tick **Split between categories** when one payment covers several things.
 - A transfer between two currencies can take the arriving amount from the rate of the day, or you type what arrived.
 - **Total** beside *All accounts* adds everything up in one currency you choose, with each account's own amount beside it.
 
-Rates are downloaded only if you turn on **Download exchange rates** in **Settings**, or press **Refresh now** there. They come from the European Central Bank and Rates By Exchange Rate API, with fawazahmed0 exchange-api when those cannot answer. Offline, the saved rates are used and the app says how old they are. A rate is for information only: no bank or shop will give you exactly it.
+Rates are downloaded only if you turn on **Download exchange rates** in **Preferences**, or press **Refresh now** there. They come from the European Central Bank and Rates By Exchange Rate API, with fawazahmed0 exchange-api when those cannot answer. Offline, the saved rates are used and the app says how old they are. A rate is for information only: no bank or shop will give you exactly it.
 
 ## Categories
 
@@ -32,3 +32,10 @@ Rates are downloaded only if you turn on **Download exchange rates** in **Settin
 ## Finding things
 
 Type in the search box, or pick an account on the left to see it with a running balance. **Clear** marks a line as checked against your bank statement.
+
+## Changing what you set up
+
+- **Edit account** (beside an account's name) renames it, corrects its kind or starting balance, closes it, or deletes it if nothing uses it.
+- **Categories** renames, moves, hides or deletes them. Only an unused one can be deleted.
+- **File, Close books** saves, locks and goes back to the start screen.
+- **Theme** changes the colours; **Preferences** also has **Text size**.

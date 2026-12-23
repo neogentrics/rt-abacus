@@ -26,6 +26,8 @@ const { refusePortable } = require('./core/system-check/system-check');
 const { createCloseGuard } = require('./core/close-guard/close-guard');
 const { helpPages } = require('./help');
 const { makeRates } = require('./rates');
+const { defaultFolder } = require('./places');
+const { rememberWindow } = require('./window-state');
 
 const RENDERER = path.join(__dirname, '..', 'renderer'), SHARED = path.join(RENDERER, 'shared', 'theme');
 const TEST = !app.isPackaged && process.env.RTABACUS_TEST === '1';          // test hooks exist only in an unpackaged copy
@@ -39,10 +41,11 @@ let win = null, session = null, api = null, settings = null, updates = null, rat
 const readJson = (f) => JSON.parse(fs.readFileSync(path.join(SHARED, f), 'utf8'));
 const themeLists = () => { try { return { themes: readJson('themes.json'), looks: readJson('looks.json'), fonts: readJson('fonts.json') }; } catch { return null; } };
 
+const booksFolder = () => defaultFolder({ documents: app.getPath('documents'), home: app.getPath('home') });
 const dialogs = {
   async saveNew(title = 'Where should the new books be kept?') {
     if (TEST) { const p = globalThis.__rt.next; globalThis.__rt.next = null; return p; }
-    const r = await dialog.showSaveDialog(win, { title, defaultPath: path.join(app.getPath('documents'), `My books${FILE_EXTENSION}`), filters: [{ name: 'RT Abacus books', extensions: [FILE_EXTENSION.slice(1)] }], properties: ['createDirectory', 'showOverwriteConfirmation'] });
+    const r = await dialog.showSaveDialog(win, { title, defaultPath: path.join(booksFolder(), `My books${FILE_EXTENSION}`), filters: [{ name: 'RT Abacus books', extensions: [FILE_EXTENSION.slice(1)] }], properties: ['createDirectory', 'showOverwriteConfirmation'] });
     return r.canceled || !r.filePath ? null : (r.filePath.toLowerCase().endsWith(FILE_EXTENSION) ? r.filePath : `${r.filePath}${FILE_EXTENSION}`);
   },
   async open() {
@@ -62,7 +65,7 @@ const dialogs = {
   },
   async saveText(name, text) {
     if (TEST) { globalThis.__rt.texts.push({ name, text }); return true; }
-    const r = await dialog.showSaveDialog(win, { title: 'Save your recovery key', defaultPath: path.join(app.getPath('documents'), name), filters: [{ name: 'Text', extensions: ['txt'] }] });
+    const r = await dialog.showSaveDialog(win, { title: 'Save your recovery key', defaultPath: path.join(booksFolder(), name), filters: [{ name: 'Text', extensions: ['txt'] }] });
     if (r.canceled || !r.filePath) return false; fs.writeFileSync(r.filePath, text, { encoding: 'utf8', flag: 'wx' }); return true;
   },
 };
@@ -110,8 +113,10 @@ function open() {
   const ses = electronSession.defaultSession;
   ses.webRequest.onBeforeRequest((details, done) => done({ cancel: !(/^(file|devtools|chrome-extension):/i.test(details.url) || (details.webContentsId == null && (updates.allows(details.url) || rates.allows(details.url)))) })); // only the app's own files load; GitHub only for the updater, after a yes, never for the page
   ses.setSpellCheckerEnabled(false); ses.setPermissionRequestHandler((contents, permission, done) => done(false));
-  win = new BrowserWindow({ width: 1180, height: 780, minWidth: 900, minHeight: 600, title: 'RT Abacus', show: !SMOKE, backgroundColor: '#14112b',
+  const place = rememberWindow({ dir: app.getPath('userData'), screen: require('electron').screen, width: 1180, height: 780 });
+  win = new BrowserWindow({ ...place.bounds, minWidth: 900, minHeight: 600, title: 'RT Abacus', show: !SMOKE, backgroundColor: '#14112b',
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false, webSecurity: true } });
+  place.watch(win);
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', (event) => event.preventDefault());
   // Closing never loses work (recon-core close-guard): every way of closing waits until the page has answered close.prepare.

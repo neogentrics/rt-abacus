@@ -54,6 +54,7 @@ async function namedControls(where) {
     await win.keyboard.press('Escape'); await win.click('#discard-yes'); await win.waitForSelector('#new-books'); await win.click('#new-books');
     await win.click('#create-go'); assert.match(await win.textContent('#create-error'), /Choose where/);
     await next(books); await win.click('#choose-place'); await win.waitForFunction(() => document.getElementById('where').textContent.includes('rtlg'));
+    assert.match(await win.textContent('#where'), /rtlg, in .+\./, 'the folder is shown'); assert.equal(await win.isChecked('#starter-categories'), true); assert.equal(await win.isChecked('#starter-holidays'), true); await win.uncheck('#starter-categories'); await win.uncheck('#starter-holidays');
     await win.getByLabel('Passphrase', { exact: true }).fill('short'); await win.getByLabel('Type it again').fill('short'); await win.click('#create-go');
     assert.match(await win.locator('.field-error').allTextContents().then((a) => a.join(' ')), /at least 12 characters/); await shot('02-create-weak');
     await win.getByLabel('Passphrase', { exact: true }).fill(PASS); await win.getByLabel('Type it again').fill(PASS + 'x'); await win.click('#create-go'); assert.match(await win.locator('.field-error').allTextContents().then((a) => a.join(' ')), /not the same/);
@@ -152,6 +153,32 @@ async function namedControls(where) {
     await win.locator('#received-table').getByRole('button', { name: /^Undo/ }).click(); await dlg().getByRole('button', { name: 'Undo it' }).click(); await win.waitForSelector('#received-table', { state: 'detached' });
     await win.click('#view-tx'); await win.waitForSelector('#tx-table'); assert.ok(!(await rows()).some((r) => /155\.00/.test(r.join(' '))), 'the added deposit was voided with the undo');
   });
+  await step('a week of shifts at once; a day on the calendar offers to add to it', async () => {
+    const pad = (n) => String(n).padStart(2, '0'), iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`, inDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return iso(d); };
+    const gone = () => win.waitForSelector('dialog[open]', { state: 'detached' });
+    await win.click('#view-jobs'); await win.waitForSelector('#add-week'); const before = await win.locator('tr[data-id]').count();
+    await win.click('#add-week'); await dlg().getByLabel('Week starting').fill(inDays(-21));
+    const cell = (row, col) => win.locator(`#week-grid tbody tr:nth-child(${row}) input`).nth(col);
+    await cell(1, 0).fill('09:00'); await cell(1, 1).fill('17:00'); await cell(1, 2).fill('30'); await cell(2, 0).fill('22:00'); await cell(2, 1).fill('06:00');
+    assert.match(await win.textContent('#week-total'), /Week: 15h 30m, of which 8h at night/); await namedControls('a week of shifts'); await shot('22-week'); await win.click('#form-save'); await gone();
+    await win.waitForFunction((n) => document.querySelectorAll('tr[data-id]').length === n, before + 2);
+    await win.click('#view-calendar'); await win.waitForSelector('#calendar'); await win.locator('.day-num').nth(10).click(); await shot('23-calendar-day');
+    await win.click('#day-tx'); await dlg().getByLabel('Date').waitFor(); assert.equal(await dlg().getByLabel('Date').inputValue(), await win.locator('#calendar td').nth(10).getAttribute('data-day'), 'the day pressed is filled in'); await win.keyboard.press('Escape'); await gone();
+    await win.locator('.day-num').nth(10).click(); await win.click('#day-close'); await gone(); await win.click('#view-tx'); await win.waitForSelector('#tx-table');
+  });
+  await step('accounts and categories can be changed; the Theme button, text size and full-window Preferences', async () => {
+    const gone = () => win.waitForSelector('dialog[open]', { state: 'detached' });
+    await addAccount('Sprae', 'Cash', '9.00'); await win.click('.acct >> text=Sprae'); await win.click('#edit-account'); await dlg().getByLabel('Account name').fill('Spare'); await dlg().getByLabel(/Balance when opened/).fill('12.00'); await namedControls('edit account'); await win.click('#form-save'); await gone();
+    assert.ok((await side()).some((s) => /Spare.*\$12\.00/.test(s)), 'renamed, and the starting balance corrected'); await win.click('#edit-account'); await shot('24-edit-account'); await win.click('#account-delete'); await dlg().getByRole('button', { name: 'Delete', exact: true }).click(); await gone();
+    assert.ok(!(await side()).some((s) => /Spare/.test(s))); await win.click('.acct >> text=Checking'); await win.click('#edit-account'); assert.equal(await win.locator('#account-delete').count(), 0, 'an account in use is not offered for deletion'); await win.keyboard.press('Escape'); await gone(); await win.click('#acct-all');
+    await win.click('#open-categories'); await dlg().getByRole('button', { name: 'Rename or move Food' }).click(); await dlg().last().getByLabel('Name', { exact: true }).fill('Food and drink'); await dlg().last().locator('#form-save').click(); await win.waitForFunction(() => /Food and drink/.test(document.querySelector('.cat-list').textContent)); await shot('25-categories'); await win.keyboard.press('Escape'); await gone();
+    const barRows = () => win.evaluate(() => new Set([...document.querySelector('.toolbar').children].filter((e) => e.offsetWidth > 2).map((e) => Math.round((e.getBoundingClientRect().top + e.getBoundingClientRect().height / 2) / 12))).size);
+    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(1180, 780)); await win.waitForTimeout(200); assert.equal(await barRows(), 1, 'the bar is one row at the usual window size'); await shot('12c-bar');
+    const size = () => win.evaluate(() => getComputedStyle(document.body).fontSize);
+    const normal = await size(); await win.click('#open-theme'); await dlg().getByRole('radio', { name: /Paper/ }).waitFor(); await namedControls('theme'); await dlg().getByLabel('Text size').selectOption('large'); assert.notEqual(await size(), normal, 'large text changes the text'); await shot('26-theme-large'); await dlg().getByLabel('Text size').selectOption('normal'); await win.click('#theme-done'); await gone();
+    await win.click('#open-settings'); await dlg().getByRole('heading', { name: 'Updates' }).waitFor(); const box = await dlg().boundingBox(), view = await win.evaluate(() => ({ w: innerWidth, h: innerHeight })); assert.ok(box.width > view.w * 0.9 && box.height > view.h * 0.85, 'Preferences use the window'); await shot('27-preferences'); await win.click('#settings-done'); await gone();
+    assert.equal(await app.evaluate(({ Menu }) => Menu.getApplicationMenu().items.some((m) => m.submenu?.items.some((i) => i.accelerator === 'CmdOrCtrl+='))), true, 'Ctrl+= zooms too');
+  });
   await step('every change ends up saved, and the footer says so', async () => { await win.waitForFunction(() => document.getElementById('status-save').textContent === 'All changes saved'); });
   await step('settings: the look changes at once and is remembered; the quiet time; the notice', async () => {
     await win.click('#open-settings'); await namedControls('settings'); const radios = dlg().getByRole('radio'); await radios.first().waitFor(); const count = await radios.count(); assert.ok(count > 25, `the picker lists the colours, looks and typefaces (${count})`);
@@ -168,7 +195,7 @@ async function namedControls(where) {
     assert.equal(await card.isVisible(), false); await win.click('#add-tx'); await win.waitForSelector('dialog[open]'); await win.keyboard.press('Escape');
     await emit({ state: 'downloading', version: '0.2.1' }); assert.equal(await card.isVisible(), false, 'no card while it downloads');
     await emit({ state: 'ready', version: '0.2.1' }); await card.waitFor(); assert.match(await card.textContent(), /Version 0\.2\.1 is ready to install\./); assert.match(await card.textContent(), /Restart to update/); await shot('09f-update-ready');
-    await card.getByRole('button', { name: 'Later' }).click(); assert.equal(await card.isVisible(), false); assert.equal(await win.locator('#open-settings[data-update-dot]').count(), 1, 'a dot stays on the Settings button');
+    await card.getByRole('button', { name: 'Later' }).click(); assert.equal(await card.isVisible(), false); assert.equal(await win.locator('#open-settings[data-update-dot]').count(), 1, 'a dot stays on the Preferences button');
     await emit({ state: 'available', version: '0.2.2', url: 'https://github.com/neogentrics/rt-abacus/releases/tag/v0.2.2' }); await card.waitFor(); assert.match(await card.textContent(), /Version 0\.2\.2 is available\./);
     await card.getByRole('button', { name: 'Open the download page' }).click(); await win.waitForTimeout(200); assert.equal(await app.evaluate(() => globalThis.__rt.opened), 'https://github.com/neogentrics/rt-abacus/releases/tag/v0.2.2', 'the page the updater found, and only that');
     await card.getByRole('button', { name: 'Later' }).click();
@@ -188,6 +215,9 @@ async function namedControls(where) {
   await step('after a restart: the recent list, the passphrase, and the same books (everything was saved)', async () => {
     await app.close(); await launch(); assert.equal(await win.locator('.recent-item').count(), 1); await shot('11-welcome-recent');
     await win.click('.recent-item'); await win.waitForSelector('#unlock-go'); await win.getByLabel('Passphrase').fill(PASS); await win.click('#unlock-go'); await win.waitForSelector('#add-tx');
+    await win.waitForSelector('#tx-table'); assert.ok((await rows()).length >= 5, 'All accounts lists its transactions as soon as the books open');
+    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.send('rt:menu', 'close-books')); await win.waitForSelector('#new-books'); assert.equal(await win.locator('#unlock-go').count(), 0); assert.ok(!(await win.content()).includes('Grocer'), 'Close books goes back to the start screen'); assert.equal(await win.locator('.recent-item').count(), 1);
+    await win.click('.recent-item'); await win.waitForSelector('#unlock-go'); await win.getByLabel('Passphrase').fill(PASS); await win.click('#unlock-go'); await win.waitForSelector('#tx-table');
     const s = await side(); assert.match(s.join('|'), /Checking.*\$/); assert.match(s.join('|'), /UK bank.*£129\.00/); await shot('12-workspace');
     await app.close(); await launch(); await win.click('#open-books'); /* the dialog is stubbed: nothing chosen */ await next(books); await win.click('#open-books'); await win.waitForSelector('#unlock-go');
     await win.click('#use-key'); await win.getByLabel('Recovery key').fill(recoveryKey.toLowerCase().replace(/-/g, ' ')); await win.click('#unlock-go'); await win.waitForSelector('#add-tx'); assert.ok((await side()).length >= 5, 'the recovery key opens the same books');

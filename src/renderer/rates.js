@@ -54,7 +54,7 @@ export function totalsDialog(ledgerId, onChange) {
       host.append(h('div', { class: 'table-wrap' }, h('table', { class: 'tx', id: 'totals-table' }, h('caption', { class: 'sr-only', text: `Accounts in ${t.currency}` }),
         h('thead', {}, h('tr', {}, ...['Account', 'Its own amount', 'Rate', 'Rate date', 'Source', `In ${t.currency}`].map((x, i) => h('th', { scope: 'col', class: i === 1 || i === 5 ? 'num' : '', text: x })))), h('tbody', {}, ...rows))),
         h('p', { class: 'total-line', id: 'total-line' }, h('strong', { text: `Total: ${money(t.total, t.currency, t.digits, state.locale)}` })));
-      if (t.missing.length) host.append(h('p', { class: 'field-error', text: `Not in the total, with no saved rate: ${t.missing.join(', ')}. Get rates in Settings.` }));
+      if (t.missing.length) host.append(h('p', { class: 'field-error', text: `Not in the total, with no saved rate: ${t.missing.join(', ')}. Get rates in Preferences.` }));
       if (t.mixed) host.append(h('p', { class: 'fine', text: 'Converted at the saved rates for information only. No bank or shop will give you exactly these.' }));
       const c = credits(t.credits); if (c) host.append(c);
     };

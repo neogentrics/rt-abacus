@@ -60,9 +60,9 @@ const throwAway = () => modal('Throw away what you typed?', (dlg, close) => dlg.
 const DISMISS = ['Cancel', 'Close', 'Done'];
 
 /** A modal dialog. build(dialog, close) fills it; resolves with whatever close(value) is given (undefined if dismissed). */
-export function modal(title, build, { wide = false, id, guard: guarded = true } = {}) {
+export function modal(title, build, { wide = false, full = false, id, guard: guarded = true } = {}) {
   return new Promise((resolve) => {
-    const dlg = h('dialog', { class: `shortcuts modal${wide ? ' wide' : ''}`, 'aria-labelledby': 'modal-title', id });
+    const dlg = h('dialog', { class: `shortcuts modal${wide ? ' wide' : ''}${full ? ' full' : ''}`, 'aria-labelledby': 'modal-title', id });
     const close = (value) => { dlg.close(); dlg.remove(); resolve(value); };
     dlg.append(h('h2', { id: 'modal-title', text: title }));
     build(dlg, close);

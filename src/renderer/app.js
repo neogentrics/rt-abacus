@@ -3,7 +3,7 @@ import { h, clear, call, $, announce, modal, notify, forms, formHooks } from './
 import { state, hooks } from './state.js';
 import { welcomeScreen, createScreen, unlockScreen, recoveryScreen } from './welcome.js';
 import { workspaceScreen } from './workspace.js';
-import { noticeDialog, settingsDialog, checkForUpdates } from './settings.js';
+import { noticeDialog, settingsDialog, checkForUpdates, applyTextSize } from './settings.js';
 import { helpDialog } from './help.js';
 import { ratesChanged } from './rates.js';
 
@@ -21,8 +21,10 @@ function render() {
 }
 async function refreshBooks() {
   if (state.info?.state !== 'unlocked') { state.books = null; return; }
+  const first = !state.books; // just unlocked: the list must be loaded too, or it looks as if the books are empty
   state.books = await call('books.get'); if (!state.books.ledgers.some((l) => l.id === state.ui.ledgerId)) { state.ui.ledgerId = state.books.ledgers[0]?.id || null; state.ui.accountId = null; }
   if (state.ui.accountId && !state.books.accounts.some((a) => a.id === state.ui.accountId)) state.ui.accountId = null;
+  if (first) await refreshRows();
 }
 async function refreshRows() {
   if (!state.books) return;
@@ -51,6 +53,7 @@ function onEvent({ name, info, status }) {
     state.books = null; state.rows = { rows: [], total: 0 }; state.recoveryKey = null; state.ui.screen = 'unlock'; state.ui.accountId = null; state.ui.text = ''; state.ui.view = 'tx'; state.ui.month = null;
     state.ui.message = name === 'idle-locked' ? `Locked after ${was?.idleMinutes ?? info.idleMinutes} minutes without use.${lost ? ' What was typed in an open form was not kept.' : ''}` : '';
     // The lock forgot the file's path on the screen's side; ask the app for the last file again, so the unlock screen knows it and whether a key is remembered.
+    if (state.ui.closing) { state.ui.closing = false; state.ui.ledgerId = null; state.chosen = null; state.ui.screen = 'welcome'; state.ui.message = ''; loadRecent().then(render); return; } // Close books: back to the start screen
     loadRecent().then(() => call('file.choose', { recent: 0 })).then((c) => { state.chosen = c; render(); }).catch(() => { state.ui.screen = 'welcome'; render(); });
     return;
   }
@@ -82,6 +85,7 @@ function touch() { const t = Date.now(); if (t - lastTouch < 5000 || state.info?
 
 async function boot() {
   const s = await call('state.get'); state.info = s; state.locale = s.locale; state.settings = s.settings; state.version = s.version;
+  applyTextSize(state.settings.textSize);
   const [currencies, lists] = await Promise.all([call('currencies.list'), call('theme.lists')]); state.currencies = currencies; state.lists = lists; await loadRecent();
   if (lists) { const picker = await import('./shared/theme/picker.js'); picker.applyChoice(document.documentElement, state.settings.choice, lists); }
   window.abacus.onEvent(onEvent); window.abacus.onMenu(onMenu); window.abacus.onCloseRequest(beforeClose);

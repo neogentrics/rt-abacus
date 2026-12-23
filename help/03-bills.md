@@ -17,3 +17,8 @@ For weekends and holidays you can keep the date, pay the working day before, or 
 ## Calendar
 
 **Calendar** shows pay and bills by day.
+
+## Holidays and the calendar
+
+- **Holidays** lists the days banks are closed. **Add the usual bank holidays** fills in the United States, England and Wales, or euro payment days, by the currency of your books. One-off holidays are not in it.
+- On the **Calendar**, press a bill to mark it paid, change or skip that one; press a day to add a bill or a transaction on it.

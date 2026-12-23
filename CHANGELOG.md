@@ -13,6 +13,18 @@ Nothing released yet. The roadmap lists what is planned.
 - A total of all accounts in a currency you pick, with each account's own amount, the rate, its date and its source.
 - Exchange rates from the European Central Bank and Rates By Exchange Rate API (fawazahmed0 exchange-api when those cannot answer). Off until you turn them on; "Refresh now" asks once. Saved rates are used offline.
 - A rate you type, or the sum your bank really took, is kept instead of the public rate.
+- Everything in 0.4.0-alpha.3 below.
+
+### 0.4.0-alpha.3
+From the first full test (issues 3 to 10):
+- The list of transactions is loaded as soon as the books open. It could look empty after unlocking.
+- Accounts can be renamed, corrected, closed, reopened and deleted; categories renamed, moved and deleted. New personal books can start with a plain set of categories.
+- The usual bank holidays (United States, England and Wales, euro payment days) can be added when the books are made or later.
+- Preferences and Help use the window. Text size, a Theme button, Preferences under Edit, and File, Close books.
+- Ctrl+= zooms in as well as Ctrl++.
+- A week of shifts can be entered at once, with night hours worked out from the job's night times.
+- On the calendar a day offers to add a bill or a transaction; paid and skipped bills say so.
+- New books are not offered a cloud-synced Documents folder; the chosen folder is shown; the window comes back where it was; All accounts shows the total when there is one currency; moves between your own accounts are not shown as spending; "Check now" no longer says "up to date" when there is nothing to compare with.
 
 ### 0.4.0-alpha.2
 - Closing and locking can no longer lose changes. If a save fails, the app says why and stays open, and offers to save a copy somewhere else. "Quit and lose the latest changes" and "Lock and lose them" are gone.

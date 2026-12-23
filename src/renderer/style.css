@@ -162,3 +162,4 @@ dialog.wn .wn-foot-links button { font: inherit; background: transparent; color:
 .whatif-bill { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; } .whatif-actions { display: flex; gap: 8px; margin-top: 10px; }
 .list-head .field { margin: 0; }
 table.tx tbody th { position: static; font-weight: 400; color: inherit; background: transparent; border-bottom: 1px solid var(--rule); }
+#export-excel { margin-left: auto; align-self: center; } /* export sits at the far right */

@@ -281,6 +281,10 @@ async function namedControls(where) {
     for (const kind of ['month', 'account', 'job']) { await win.selectOption('#graph-kind', kind); await win.waitForFunction((k) => document.getElementById('graph-kind')?.value === k && document.querySelector('#chart svg, main .hint'), kind); }
     await menu('money'); await win.waitForSelector('#list-title');
   });
+  await step('a workbook is exported from the File menu, with the warning that it is not locked', async () => {
+    const out = path.join(path.dirname(books), 'out.xlsx'); await next(out); await menu('export'); await win.waitForSelector('#export-warning'); await shot('34-export'); await win.selectOption('#export-workbook', 'bills'); await win.click('#export-save'); await win.waitForSelector('dialog[open]', { state: 'detached' });
+    assert.equal(fs.readFileSync(out).subarray(0, 2).toString(), 'PK');
+  });
   await step('Help, What’s new shows this version in plain points', async () => {
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.send('rt:menu', 'whats-new')); await win.waitForSelector('dialog.wn[open]'); assert.match(await win.textContent('dialog.wn'), /What’s new in RT Abacus 0\.\d+\.\d+[\s\S]*Version 0\.\d+\.\d+/); await shot('28-whats-new'); await win.keyboard.press('Escape'); await win.waitForSelector('dialog.wn[open]', { state: 'detached' }).catch(() => win.waitForFunction(() => !document.querySelector('dialog.wn[open]')));
   });

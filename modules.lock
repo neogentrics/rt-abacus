@@ -54,7 +54,16 @@
         "charts.js": "0e5e2753f5fd386464d319f7344c86aeedfdabf4f0d6566d93d6e2e09b7b82c1",
         "project.js": "f6ada642a2817ba6aadd8da778c54d040684277be4fd45247f8f04a642ca3d8b"
       }
+    },
+    "recon-sheets": {
+      "tag": "v0.2.0",
+      "commit": "cb3c4ab6e8c1625403c462c85b87850df024a77e",
+      "files": {
+        "presets.js": "2190ac58a8abded923543caec3cc463d9480cd2a090071846ee8a9093c2aeccb",
+        "xlsx.js": "bbebbe28b498fcae2aa0bd7c9c848a82d20a351220bef4b27fe19f0cc71f1ee2",
+        "zip.js": "35f9a7264c82923b60bf84c1a6f405a3f350ddf8591f72136e737e01e514e448"
+      }
     }
   },
-  "hash": "b37217fbb3a238fb640c496f05f09dd21c6214cb483741fb8f757ad71b8f41a1"
+  "hash": "cd6f93456fec0b5ec34b053850556964b8e33efef10e03d81f305b5ecbcf79dd"
 }

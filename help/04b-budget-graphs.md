@@ -20,3 +20,9 @@ Pay ahead counts salaries and the shifts you have already entered. It is what yo
 ## What if
 
 Under **Balance ahead**, open **What if**. Try a new rate for a job, leave a job out, or add a bill, and a second line shows the difference. It is tried on a copy: nothing in your books changes.
+
+## Excel
+
+Press **Export to Excel** (File menu, or Ctrl+E) and choose a workbook: monthly summary, transactions, bills and subscriptions, pay by job, or net worth. Totals are live formulas, so they follow any change you make in the spreadsheet.
+
+The workbook is not locked: anyone who has the file can read it. Changing it does not change your books.

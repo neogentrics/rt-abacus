@@ -114,14 +114,15 @@ Goal: Run a business next to your personal money, and see both.
 - [ ] Not financial advice notice repeated on business reports
 
 ## v0.9 | Beta: Excel
-Status: planned
+Status: in progress (preset workbooks built and tested; templates not built)
 Goal: Get the numbers out into a spreadsheet.
 
-- [ ] Preset workbooks: monthly summary, bills, pay by job, net worth; business profit and loss (waits for business mode)
-- [ ] Formulas stay live in the workbook, not pasted numbers, with money rounded to the currency's digits and columns wide enough to read
+- [x] Preset workbooks: monthly summary, transactions, bills, pay by job, net worth
+- [ ] Business profit and loss workbook (waits for business mode)
+- [x] Formulas stay live in the workbook, not pasted numbers, with money rounded to the currency's digits and columns wide enough to read
 - [ ] Custom templates you can import, filled from named tables
 - [ ] Business workbook with one sheet per account and a summary sheet (waits for business mode)
-- [ ] A clear warning that an exported file is not locked
+- [x] A clear warning that an exported file is not locked
 
 ## v1.0 | Release
 Status: planned

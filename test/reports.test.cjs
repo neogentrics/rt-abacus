@@ -10,8 +10,8 @@ const { AppError } = require('../src/main/session.js');
 
 const code = async (p) => { try { await p; return null; } catch (e) { assert.ok(e instanceof AppError, `unexpected ${e && e.stack}`); return e.code; } };
 async function rig() {
-  const dir = tmp(), ctx = makeSession(), box = { picture: null };
-  const api = createApi({ session: ctx.session, settings: makeSettings({ dir }), dialogs: { saveNew: async () => path.join(dir, 'r.rtlg'), savePicture: async () => box.picture }, money, L, vault, locale: 'en-US', now: () => new Date(2026, 11, 15, 12) });
+  const dir = tmp(), ctx = makeSession(), box = { picture: null, book: null };
+  const api = createApi({ session: ctx.session, settings: makeSettings({ dir }), dialogs: { saveNew: async () => path.join(dir, 'r.rtlg'), savePicture: async () => box.picture, saveWorkbook: async () => box.book }, money, L, vault, locale: 'en-US', now: () => new Date(2026, 11, 15, 12) });
   const call = (n, a) => api.call(n, a);
   const { token } = await call('dialog.saveNew'); const made = await call('file.create', { token, passphrase: PASS }); await call('recovery.confirm', { tail: made.recoveryKey.slice(-4) });
   const lg = (await call('books.get')).ledgers[0].id;
@@ -62,4 +62,16 @@ test('charts are drawn from the books, and the balance is carried forward with a
   r.box.picture = path.join(r.dir, 'c.png');
   assert.deepEqual(await r.call('graphs.savePicture', { name: 'Spending', data: png.toString('base64') }), { saved: true }); assert.ok(fs.readFileSync(r.box.picture).equals(png));
   assert.equal(await code(r.call('graphs.savePicture', { name: 'x', data: Buffer.alloc(300).toString('base64') })), 'bad_request');
+});
+
+test('each workbook is written where chosen, as a spreadsheet file, and nothing is written when cancelled', async () => {
+  const r = await rig(), food = await r.category('Food'); await r.spend('2026-12-02', '60.00', food);
+  await r.call('bill.add', { ledgerId: r.lg, name: 'Rent', kind: 'bill', accountId: r.chk, amountText: '400.00', weekend: 'none', daysBefore: 0, repeat: 'monthly', firstDate: '2026-12-20' });
+  const { readXlsx } = require('../src/main/modules/recon-sheets/xlsx.js');
+  for (const workbook of ['monthly', 'transactions', 'bills', 'pay', 'networth']) {
+    r.box.book = path.join(r.dir, `${workbook}.xlsx`); assert.deepEqual(await r.call('excel.export', { ledgerId: r.lg, workbook, year: 2026 }), { saved: true }, workbook);
+    assert.ok(readXlsx(fs.readFileSync(r.box.book)), workbook);
+  }
+  r.box.book = null; assert.deepEqual(await r.call('excel.export', { ledgerId: r.lg, workbook: 'bills' }), { saved: false });
+  assert.equal(await code(r.call('excel.export', { ledgerId: r.lg, workbook: 'business' })), 'bad_request');
 });

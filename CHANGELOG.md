@@ -7,6 +7,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 Nothing released yet. These are test builds. The roadmap lists what is planned.
 
+## [0.9.0-alpha.1] - 2026-12-23
+
+### In short
+- **Excel.** Export your summary, transactions, bills, pay or net worth as a workbook with live totals.
+
+### Changes
+- Export to Excel (File menu, Ctrl+E, or the button beside the list): five workbooks. The pop-up says the file is not locked before writing it.
+- Your own templates and the business workbook are not built yet.
+
 ## [0.7.0-alpha.1] - 2026-12-23
 
 ### In short

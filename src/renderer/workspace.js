@@ -10,6 +10,7 @@ import { jobsView } from './jobs.js';
 import { budgetView } from './budget.js';
 import { graphsView } from './graphs.js';
 import { importDialog } from './import.js';
+import { exportDialog } from './export.js';
 
 // what each command that can be undone is called in words
 const UNDONE = {
@@ -104,11 +105,11 @@ export function workspaceScreen() {
   const editBtn = h('button', { type: 'button', class: 'tb-btn small', id: 'edit-account', hidden: true, on: { click: () => editAccountForm(state.ui.accountId) }, text: 'Edit account' });
   const sideTitle = h('h2', { class: 'side-h', id: 'side-title' }), side = h('nav', { class: 'sidebar', 'aria-label': 'Accounts' }, sideTitle, sideList,
     h('div', { class: 'side-foot' }, btn('Add account', 'add-account', () => accountForm()), btn('Categories', 'open-categories', () => categoriesDialog())));
-  const main = h('main', { class: 'page ledger-main', 'aria-label': 'Books' }, view() === 'tx' ? h('div', { class: 'list-head' }, title, editBtn, search, btn('Import a statement', 'import-statement', () => importDialog(), 'tb-btn small'), totalBtn, h('label', { class: 'check' }, h('input', { type: 'checkbox', id: 'show-void', checked: state.ui.showVoid, on: { change: async (e) => { state.ui.showVoid = e.target.checked; state.ui.limit = 200; await hooks.refreshRows(); fillList(); } } }), ' Show voided')) : null, listHost);
+  const main = h('main', { class: 'page ledger-main', 'aria-label': 'Books' }, view() === 'tx' ? h('div', { class: 'list-head' }, title, editBtn, search, btn('Import a statement', 'import-statement', () => importDialog(), 'tb-btn small'), totalBtn, h('label', { class: 'check' }, h('input', { type: 'checkbox', id: 'show-void', checked: state.ui.showVoid, on: { change: async (e) => { state.ui.showVoid = e.target.checked; state.ui.limit = 200; await hooks.refreshRows(); fillList(); } } }), ' Show voided'), btn('Export to Excel', 'export-excel', () => exportDialog(), 'tb-btn small')) : null, listHost);
   const saveCopy = h('button', { type: 'button', class: 'tb-btn small', id: 'save-copy', hidden: true, on: { click: copyElsewhere }, text: 'Save a copy somewhere else\u2026' });
   const foot = h('footer', { class: 'statusbar' }, status, saveCopy, h('span', { id: 'flash', class: 'flash', role: 'status' }), h('span', { class: 'spacer' }), h('span', { class: 'fine', text: 'Records only: not financial advice.' }));
   const node = h('div', { class: 'app' }, bar, h('div', { class: 'body' }, side, main), foot);
   node.refresh = () => { fill(); }; node.status = () => { const i = state.info; status.textContent = !i ? '' : i.saveError ? `Not saved: ${i.saveError}` : i.dirty ? 'Saving\u2026' : 'All changes saved'; status.classList.toggle('bad', Boolean(i?.saveError)); saveCopy.hidden = !i?.saveError; };
-  node.menu = (cmd) => ({ import: () => { show('tx'); importDialog(); }, add: () => transactionForm({}), transfer: () => transferForm({}), bill: () => billForm(), bills: () => show('bills'), calendar: () => show('calendar'), money: () => show('tx'), budget: () => show('budget'), graphs: () => show('graphs'), pay: () => show('jobs'), undo, lock: lockNow, 'close-books': async () => { state.ui.closing = true; await lockNow(); if (state.info?.state === 'unlocked') state.ui.closing = false; }, find: () => { show('tx'); document.getElementById('search')?.focus(); }, settings: () => settingsDialog() }[cmd] || (() => {}))();
+  node.menu = (cmd) => ({ import: () => { show('tx'); importDialog(); }, add: () => transactionForm({}), transfer: () => transferForm({}), bill: () => billForm(), bills: () => show('bills'), calendar: () => show('calendar'), money: () => show('tx'), export: () => exportDialog(), budget: () => show('budget'), graphs: () => show('graphs'), pay: () => show('jobs'), undo, lock: lockNow, 'close-books': async () => { state.ui.closing = true; await lockNow(); if (state.info?.state === 'unlocked') state.ui.closing = false; }, find: () => { show('tx'); document.getElementById('search')?.focus(); }, settings: () => settingsDialog() }[cmd] || (() => {}))();
   fill(); node.status(); return node;
 }

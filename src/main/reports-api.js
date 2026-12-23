@@ -5,6 +5,16 @@
 
 const charts = require('./modules/recon-charts/charts.js');
 const { projectBalance, compare } = require('./modules/recon-charts/project.js');
+const presets = require('./modules/recon-sheets/presets.js');
+
+// The workbooks offered for a personal set of books. Each is written by recon-sheets; `year` asks for a year, `asOf` for a day.
+const WORKBOOKS = Object.freeze({
+  monthly: { title: 'Monthly summary', make: presets.workbookMonthly, year: true },
+  transactions: { title: 'Transactions', make: presets.workbookTransactions },
+  bills: { title: 'Bills and subscriptions', make: presets.workbookBills },
+  pay: { title: 'Pay by job', make: presets.workbookPay, year: true },
+  networth: { title: 'Net worth', make: presets.workbookBalances },
+});
 
 const MONEY_TYPES = Object.freeze(['checking', 'savings', 'cash']);
 const REPEATS = Object.freeze(['once', 'weekly', 'fortnightly', 'monthly', 'quarterly', 'yearly']);
@@ -164,6 +174,16 @@ function reportCommands({ Args, LIMIT, AppError, ledgerOf, wrapLedger, commit, p
   }
 
   return {
+    'excel.export': async (a) => {
+      const A = new Args(a, 'excel.export'), book = booksOf(A), which = A.oneOf('workbook', Object.keys(WORKBOOKS)), year = A.int('year', { min: 1970, max: 2999, optional: true }) ?? +today().slice(0, 4); A.done();
+      const w = WORKBOOKS[which], now = today();
+      // made first, so a workbook that cannot be made never asks where to put it
+      const bytes = wrapLedger(() => w.make(ledgerOf(), { money, ledgerId: book.id, year, today: now, asOf: now, created: `${now}T00:00:00Z` }));
+      const file = await dialogs.saveWorkbook(`${book.name} - ${w.title}${w.year ? ` ${year}` : ` ${now}`}`.replace(/[^\p{L}\p{N} -]+/gu, ' ').replace(/\s+/g, ' ').trim() + '.xlsx');
+      if (!file) return { saved: false };
+      try { fsApi.writeFileSync(file, bytes); } catch { throw new AppError('save_failed', 'The workbook could not be saved there. Is it open in another program?'); }
+      return { saved: true };
+    },
     'budgets.view': (a) => { const A = new Args(a, 'budgets.view'), book = booksOf(A), month = monthArg(A); A.done(); return wrapLedger(() => budgets(book, month)); },
     'budget.set': (a) => {
       const A = new Args(a, 'budget.set'), book = booksOf(A), id = A.id('categoryId'), text = A.str('amountText', { max: 40, empty: true }); A.done();

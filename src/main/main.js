@@ -43,6 +43,11 @@ const themeLists = () => { try { return { themes: readJson('themes.json'), looks
 
 const booksFolder = () => defaultFolder({ documents: app.getPath('documents'), home: app.getPath('home') });
 const dialogs = {
+  async saveWorkbook(name) {
+    if (TEST) return globalThis.__rt.next ?? null;
+    const r = await dialog.showSaveDialog(win, { title: 'Export to Excel', defaultPath: path.join(app.getPath('documents'), name), filters: [{ name: 'Excel workbook', extensions: ['xlsx'] }] });
+    return r.canceled ? null : r.filePath;
+  },
   async savePicture(name) {
     if (TEST) return globalThis.__rt.next ?? null;
     const r = await dialog.showSaveDialog(win, { title: 'Save the chart as a picture', defaultPath: path.join(app.getPath('pictures'), name), filters: [{ name: 'Picture', extensions: ['png'] }] });

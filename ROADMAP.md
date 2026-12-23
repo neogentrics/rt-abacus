@@ -81,15 +81,16 @@ Goal: Money in any currency, shown as it was earned.
 - [x] Totals in a currency you pick, with the original amounts one click away
 
 ## v0.6 | Beta: statement import
-Status: planned
+Status: in progress (built and tested; not released, and not yet tried on a real bank file)
 Goal: Bring in what the bank already knows. No bank linking.
 
-- [ ] Import CSV with a column mapping that is saved per bank
-- [ ] Import OFX and QFX
-- [ ] Skip what is already there, and show the near matches for you to decide
-- [ ] Rules that put a payee into a category
-- [ ] Match the two halves of a transfer between your own accounts
-- [ ] Preview before anything is saved; one step to undo the whole import
+- [x] Import CSV with a column mapping that is saved per bank
+- [x] Import OFX and QFX
+- [x] Skip what is already there, and show the near matches for you to decide
+- [x] A payee gets the category you gave it last time
+- [ ] Rules you write yourself that put a payee into a category
+- [x] Match the two halves of a transfer between your own accounts
+- [x] Preview before anything is saved; one step to undo the whole import
 
 ## v0.7 | Beta: graphs, budgets and projection
 Status: planned

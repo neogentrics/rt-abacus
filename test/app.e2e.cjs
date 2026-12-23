@@ -169,6 +169,16 @@ async function namedControls(where) {
     await win.click('#day-tx'); await dlg().getByLabel('Date').waitFor(); assert.equal(await dlg().getByLabel('Date').inputValue(), await win.locator('#calendar td').nth(10).getAttribute('data-day'), 'the day pressed is filled in'); await win.keyboard.press('Escape'); await gone();
     await win.locator('.day-num').nth(10).click(); await win.click('#day-close'); await gone(); await win.click('#view-tx'); await win.waitForSelector('#tx-table');
   });
+  await step('a bank statement is chosen, looked at, added, and taken back with one Undo', async () => {
+    const statement = path.join(os.tmpdir(), `rtabacus-statement-${process.pid}.csv`), today = new Date(), us = (n) => { const d = new Date(today); d.setDate(d.getDate() - n); return `${d.getMonth() + 1}/${d.getDate()}/${d.getFullYear()}`; };
+    fs.writeFileSync(statement, `Date,Description,Amount\n${us(0)},Made-up Grocer,-21.40\n${us(0)},Made-up Refund,5.00\n`);
+    await win.click('#view-tx'); await win.waitForSelector('#tx-table'); const before = await win.locator('#tx-table tbody tr').count();
+    await next(statement); await win.click('#import-statement'); await win.waitForSelector('#import-table'); assert.match(await win.textContent('#import-summary'), /^2 new\./); await namedControls('the statement preview'); await shot('27-import');
+    await dlg().getByRole('button', { name: 'Add 2 transactions' }).click(); await dlg().getByRole('button', { name: 'OK' }).click(); await win.waitForFunction((n) => document.querySelectorAll('#tx-table tbody tr').length === n, before + 2);
+    await win.click('#undo'); await win.waitForFunction((n) => document.querySelectorAll('#tx-table tbody tr').length === n, before); assert.match(await win.textContent('#flash'), /Undone: an imported statement\./);
+    fs.rmSync(statement);
+  });
+
   await step('accounts and categories can be changed; the Theme button, text size and full-window Preferences', async () => {
     const gone = () => win.waitForSelector('dialog[open]', { state: 'detached' });
     await addAccount('Sprae', 'Cash', '9.00'); await win.click('.acct >> text=Sprae'); await win.click('#edit-account'); await dlg().getByLabel('Account name').fill('Spare'); await dlg().getByLabel(/Balance when opened/).fill('12.00'); await namedControls('edit account'); await win.click('#form-save'); await gone();

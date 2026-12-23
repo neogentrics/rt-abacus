@@ -7,6 +7,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 Nothing released yet. The roadmap lists what is planned.
 
+### 0.6.0-alpha.1
+- Import a bank statement (CSV, OFX, QFX): see every row first, skip what is already there, keep the category a payee had last time, join the two halves of a transfer, and take it all back with one Undo.
+
 ### 0.5.0-alpha.1
 - Other currencies: a transaction can keep what was paid or earned in another currency, with the rate of that day and where it came from.
 - Transfers between currencies can take the arriving amount from the day's rate.

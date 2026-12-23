@@ -143,3 +143,7 @@ button.day-num { font: inherit; font-size: .85em; background: transparent; borde
 button.day-num:hover { text-decoration: underline; }
 table.calendar td { cursor: pointer; }
 .week-grid th[scope=row] { text-align: left; } .week-grid input[type=number] { width: 7em; }
+.import-top, .import-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 0 14px; }
+.import-cols { border: 1px solid var(--rule); border-radius: 10px; padding: 8px 12px; margin: 8px 0; } .import-cols summary { cursor: pointer; }
+#import-preview select { max-width: 200px; } .import-note { font-size: .9em; } .import-note .check { display: block; }
+dialog.modal.full form .dialog-actions:last-child { position: sticky; bottom: -22px; background: var(--page); padding: 10px 0; }

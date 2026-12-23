@@ -3,9 +3,10 @@
 // locking, whether the not-financial-advice notice has been read, and whether the person said yes to update checks (off until they do). Every value is checked when read and when set; an unreadable or
 // odd file falls back to the defaults and is never trusted.
 const path = require('node:path');
+const { validateProfile } = require('./modules/recon-import/import.js');
 
 const MAX_RECENT = 8, FILE = 'settings.json';
-const DEFAULTS = Object.freeze({ recent: [], idleMinutes: 10, noticeAccepted: false, updateChecks: false, textSize: 'normal', rateUpdates: false, totalCurrency: '', choice: { theme: 'dark', look: 'solid', crystal: false, font: 'theme' }, autoTheme: true });
+const DEFAULTS = Object.freeze({ recent: [], idleMinutes: 10, noticeAccepted: false, updateChecks: false, textSize: 'normal', rateUpdates: false, totalCurrency: '', importMappings: {}, choice: { theme: 'dark', look: 'solid', crystal: false, font: 'theme' }, autoTheme: true });
 const THEME_ID = /^[a-z0-9][a-z0-9-]{0,40}$/, FONT_ID = /^(theme|sans|serif|mono|[a-z0-9][a-z0-9-]{0,40}|user:[^\u0000-\u001f/\\]{1,80})$/;
 
 function clean(raw) {
@@ -18,6 +19,8 @@ function clean(raw) {
   if (typeof raw.totalCurrency === 'string' && /^([A-Z]{3})?$/.test(raw.totalCurrency)) out.totalCurrency = raw.totalCurrency;
   if (typeof raw.autoTheme === 'boolean') out.autoTheme = raw.autoTheme;
   if (['normal', 'large', 'larger'].includes(raw.textSize)) out.textSize = raw.textSize;
+  // which column is which, for each kind of statement file: keyed by a mark of its headings, at most 20, the newest kept
+  if (raw.importMappings && typeof raw.importMappings === 'object') for (const [k, v] of Object.entries(raw.importMappings).slice(-20)) if (/^[0-9a-f]{24}$/.test(k)) { try { out.importMappings[k] = validateProfile(v); } catch { /* left out */ } }
   const c = raw.choice; if (c && typeof c === 'object') { if (typeof c.theme === 'string' && THEME_ID.test(c.theme)) out.choice.theme = c.theme; if (typeof c.look === 'string' && THEME_ID.test(c.look)) out.choice.look = c.look; if (typeof c.crystal === 'boolean') out.choice.crystal = c.crystal; if (typeof c.font === 'string' && FONT_ID.test(c.font)) out.choice.font = c.font; }
   return out;
 }
@@ -35,6 +38,8 @@ function makeSettings({ dir, fsApi = require('node:fs') }) {
       if (patch.choice && typeof patch.choice === 'object') for (const k of ['theme', 'look', 'crystal', 'font']) if (k in patch.choice && clean({ choice: { [k]: patch.choice[k] } }).choice[k] === patch.choice[k]) next.choice[k] = patch.choice[k];
       value = clean(next); save(); return JSON.parse(JSON.stringify(value));
     },
+    mapping: (key) => (value.importMappings[key] ? JSON.parse(JSON.stringify(value.importMappings[key])) : null),
+    saveMapping(key, profile) { const rest = { ...value.importMappings }; delete rest[key]; value = clean({ ...value, importMappings: { ...rest, [key]: profile } }); save(); },
     addRecent(p) { value = clean({ ...value, recent: [p, ...value.recent.filter((x) => x !== p)] }); save(); },
     removeRecent(p) { value = clean({ ...value, recent: value.recent.filter((x) => x !== p) }); save(); },
   };

@@ -7,6 +7,7 @@ import { transactionForm, transferForm, accountForm, editAccountForm, categories
 import { settingsDialog, themeDialog } from './settings.js';
 import { billsView, calendarView, billForm } from './bills.js';
 import { jobsView } from './jobs.js';
+import { importDialog } from './import.js';
 
 // what each command that can be undone is called in words
 const UNDONE = {
@@ -16,7 +17,7 @@ const UNDONE = {
   'bill.add': 'a new bill', 'bill.edit': 'a change to a bill', 'bill.end': 'stopping or restarting a bill', 'bill.remove': 'deleting a bill', 'due.pay': 'marking a bill paid', 'due.unpay': 'undoing a bill payment', 'due.change': 'a change to one bill date',
   'holiday.add': 'a new holiday', 'holiday.remove': 'removing a holiday', 'holiday.addUsual': 'the usual bank holidays',
   'job.add': 'a new job', 'job.edit': 'a change to a job', 'job.end': 'ending or restarting a job', 'job.remove': 'deleting a job', 'shift.add': 'a new shift', 'shift.addMany': 'a week of shifts', 'shift.edit': 'a change to a shift', 'shift.remove': 'deleting a shift',
-  'pay.received': 'saying the pay arrived', 'pay.undo': 'taking back that the pay arrived',
+  'import.apply': 'an imported statement', 'pay.received': 'saying the pay arrived', 'pay.undo': 'taking back that the pay arrived',
 };
 
 const typeLabel = { checking: 'Checking', savings: 'Savings', cash: 'Cash', credit: 'Credit card', loan: 'Loan', other: 'Other' };
@@ -101,12 +102,12 @@ export function workspaceScreen() {
   const editBtn = h('button', { type: 'button', class: 'tb-btn small', id: 'edit-account', hidden: true, on: { click: () => editAccountForm(state.ui.accountId) }, text: 'Edit account' });
   const sideTitle = h('h2', { class: 'side-h', id: 'side-title' }), side = h('nav', { class: 'sidebar', 'aria-label': 'Accounts' }, sideTitle, sideList,
     h('div', { class: 'side-foot' }, btn('Add account', 'add-account', () => accountForm()), btn('Categories', 'open-categories', () => categoriesDialog())));
-  const main = h('main', { class: 'page ledger-main', 'aria-label': 'Books' }, view() === 'tx' ? h('div', { class: 'list-head' }, title, editBtn, totalBtn, h('label', { class: 'check' }, h('input', { type: 'checkbox', id: 'show-void', checked: state.ui.showVoid, on: { change: async (e) => { state.ui.showVoid = e.target.checked; state.ui.limit = 200; await hooks.refreshRows(); fillList(); } } }), ' Show voided')) : null, listHost);
+  const main = h('main', { class: 'page ledger-main', 'aria-label': 'Books' }, view() === 'tx' ? h('div', { class: 'list-head' }, title, editBtn, btn('Import a statement', 'import-statement', () => importDialog(), 'tb-btn small'), totalBtn, h('label', { class: 'check' }, h('input', { type: 'checkbox', id: 'show-void', checked: state.ui.showVoid, on: { change: async (e) => { state.ui.showVoid = e.target.checked; state.ui.limit = 200; await hooks.refreshRows(); fillList(); } } }), ' Show voided')) : null, listHost);
   const saveCopy = h('button', { type: 'button', class: 'tb-btn small', id: 'save-copy', hidden: true, on: { click: copyElsewhere }, text: 'Save a copy somewhere else\u2026' });
   const foot = h('footer', { class: 'statusbar' }, status, saveCopy, h('span', { id: 'flash', class: 'flash', role: 'status' }), h('span', { class: 'spacer' }), h('span', { class: 'fine', text: 'Records only: not financial advice.' }));
   if (view() !== 'tx') search.hidden = true;
   const node = h('div', { class: 'app' }, bar, h('div', { class: 'body' }, side, main), foot);
   node.refresh = () => { fill(); }; node.status = () => { const i = state.info; status.textContent = !i ? '' : i.saveError ? `Not saved: ${i.saveError}` : i.dirty ? 'Saving\u2026' : 'All changes saved'; status.classList.toggle('bad', Boolean(i?.saveError)); saveCopy.hidden = !i?.saveError; };
-  node.menu = (cmd) => ({ add: () => transactionForm({}), transfer: () => transferForm({}), bill: () => billForm(), bills: () => show('bills'), calendar: () => show('calendar'), money: () => show('tx'), pay: () => show('jobs'), undo, lock: lockNow, 'close-books': async () => { state.ui.closing = true; await lockNow(); if (state.info?.state === 'unlocked') state.ui.closing = false; }, find: () => { show('tx'); document.getElementById('search')?.focus(); }, settings: () => settingsDialog() }[cmd] || (() => {}))();
+  node.menu = (cmd) => ({ import: () => { show('tx'); importDialog(); }, add: () => transactionForm({}), transfer: () => transferForm({}), bill: () => billForm(), bills: () => show('bills'), calendar: () => show('calendar'), money: () => show('tx'), pay: () => show('jobs'), undo, lock: lockNow, 'close-books': async () => { state.ui.closing = true; await lockNow(); if (state.info?.state === 'unlocked') state.ui.closing = false; }, find: () => { show('tx'); document.getElementById('search')?.focus(); }, settings: () => settingsDialog() }[cmd] || (() => {}))();
   fill(); node.status(); return node;
 }

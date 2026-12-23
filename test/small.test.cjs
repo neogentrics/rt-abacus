@@ -56,7 +56,7 @@ test('the shared modules in this app are exactly the pinned tags (offline check 
   fs.appendFileSync(path.join(copy, 'src/main/modules/recon-vault/vault.js'), '\n// changed here'); assert.ok(verify(copy).some((p) => /was changed here/.test(p)), 'an edited copy is caught');
   fs.writeFileSync(path.join(copy, 'src/main/modules/recon-vault/extra.js'), 'x'); assert.ok(verify(copy).some((p) => /isn’t in modules.lock/.test(p)), 'an added file is caught'); fs.rmSync(path.join(copy, 'src/main/modules/recon-vault/extra.js'));
   fs.rmSync(path.join(copy, 'src/main/modules/recon-money/money.js')); assert.ok(verify(copy).some((p) => /is missing/.test(p)), 'a removed file is caught'); assert.ok(verify(tmp()).length > 0, 'no lock at all is a problem');
-  assert.deepEqual(Object.keys(MODULES), ['recon-money', 'recon-vault', 'recon-ledger', 'recon-schedule', 'recon-rates']); assert.ok(Object.values(MODULES).every((m) => /^v\d+\.\d+\.\d+$/.test(m.tag)));
+  assert.deepEqual(Object.keys(MODULES), ['recon-money', 'recon-vault', 'recon-ledger', 'recon-schedule', 'recon-rates', 'recon-import']); assert.ok(Object.values(MODULES).every((m) => /^v\d+\.\d+\.\d+$/.test(m.tag)));
 });
 test('the shared theme is exactly the pinned tag (offline)', async () => {
   const { verify } = await import('../scripts/theme-sync.mjs'); assert.deepEqual(verify(path.join(__dirname, '..')), []);

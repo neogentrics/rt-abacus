@@ -39,7 +39,14 @@
       "files": {
         "rates.js": "e919014c4ea9ff011f5a84ca88181d333df0e3a273cb169daea83a0a40b0009a"
       }
+    },
+    "recon-import": {
+      "tag": "v0.1.0",
+      "commit": "fb3232d8d1bc7c4a08905c568aac7d0ca7e1cbba",
+      "files": {
+        "import.js": "23c110052ea30387e954b1287c48d52a23c647657be2e3fa4f7a3281b93fe742"
+      }
     }
   },
-  "hash": "4edee748e0e4f702cc96ece8ffa64e33f43f63382c3e088f9590787a38792fcf"
+  "hash": "18306875e8f8b273aa806f6b33a321067674104a621dc3b9682871c6f972ba74"
 }

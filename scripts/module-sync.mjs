@@ -28,6 +28,7 @@ export const MODULES = {
   'recon-ledger': { tag: 'v0.5.0', files: ['ledger.js', 'plans.js', 'pay.js'] },
   'recon-schedule': { tag: 'v0.1.0', files: ['schedule.js'] },
   'recon-rates': { tag: 'v0.1.0', files: ['rates.js'] },
+  'recon-import': { tag: 'v0.1.0', files: ['import.js'] },
 };
 
 const sha256 = (bytes) => crypto.createHash('sha256').update(bytes).digest('hex');

@@ -2,7 +2,7 @@
 
 ## Does it go online?
 
-Only if you turn on update checks in **Settings**, and then only to look for a new version on GitHub. Your books are never sent anywhere.
+Only if you say so. Update checks look for a new version on GitHub. Exchange rates are downloaded from three public sources; asking for an old day tells them that day. Both are off until you turn them on, and your books are never sent anywhere.
 
 ## Does it connect to my bank?
 

@@ -5,6 +5,7 @@ import { welcomeScreen, createScreen, unlockScreen, recoveryScreen } from './wel
 import { workspaceScreen } from './workspace.js';
 import { noticeDialog, settingsDialog, checkForUpdates } from './settings.js';
 import { helpDialog } from './help.js';
+import { ratesChanged } from './rates.js';
 
 let current = null; // the open screen's node, when it can refresh itself
 
@@ -56,6 +57,7 @@ function onEvent({ name, info, status }) {
   if (name === 'remember-failed') notify('The key was not remembered: the keyring did not open. Your books are fine; you will be asked for your passphrase.');
   if (name === 'idle-lock-blocked') { announce('The books could not lock yet: finish the recovery key or fix the save problem first.'); }
   if (['saved', 'changed', 'save-error'].includes(name)) current?.status?.();
+  if (name === 'rates') { current?.refresh?.(); ratesChanged(); } // new rates: the total beside "All accounts" and Settings follow
 }
 function onUpdate(status) { notice.update(status); notice.refresh?.(); }
 // The card for a new version (recon-core's update notice). Nothing here asks the network: the app's main process tells it what the updater found.

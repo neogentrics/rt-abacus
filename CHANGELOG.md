@@ -7,6 +7,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 Nothing released yet. The roadmap lists what is planned.
 
+### 0.5.0-alpha.1
+- Other currencies: a transaction can keep what was paid or earned in another currency, with the rate of that day and where it came from.
+- Transfers between currencies can take the arriving amount from the day's rate.
+- A total of all accounts in a currency you pick, with each account's own amount, the rate, its date and its source.
+- Exchange rates from the European Central Bank and Rates By Exchange Rate API (fawazahmed0 exchange-api when those cannot answer). Off until you turn them on; "Refresh now" asks once. Saved rates are used offline.
+- A rate you type, or the sum your bank really took, is kept instead of the public rate.
+
 ### 0.4.0-alpha.2
 - Closing and locking can no longer lose changes. If a save fails, the app says why and stays open, and offers to save a copy somewhere else. "Quit and lose the latest changes" and "Lock and lose them" are gone.
 - A file that another program or computer has changed is no longer written over.

@@ -25,6 +25,7 @@ const { Updater } = require('./core/updater/updater');
 const { refusePortable } = require('./core/system-check/system-check');
 const { createCloseGuard } = require('./core/close-guard/close-guard');
 const { helpPages } = require('./help');
+const { makeRates } = require('./rates');
 
 const RENDERER = path.join(__dirname, '..', 'renderer'), SHARED = path.join(RENDERER, 'shared', 'theme');
 const TEST = !app.isPackaged && process.env.RTABACUS_TEST === '1';          // test hooks exist only in an unpackaged copy
@@ -33,7 +34,7 @@ if (TEST && process.env.RTABACUS_USERDATA) app.setPath('userData', process.env.R
 app.commandLine.appendSwitch('host-resolver-rules', HOST_RULES);            // a second lock under the refusal below: no name resolves except GitHub's, which updates.js allows only after a yes
 if (TEST) globalThis.__rt = { next: null, texts: [], choices: [], asked: [] }; // the tests say which path a dialog "chooses" and which button
 
-let win = null, session = null, api = null, settings = null, updates = null;
+let win = null, session = null, api = null, settings = null, updates = null, rates = null;
 
 const readJson = (f) => JSON.parse(fs.readFileSync(path.join(SHARED, f), 'utf8'));
 const themeLists = () => { try { return { themes: readJson('themes.json'), looks: readJson('looks.json'), fonts: readJson('fonts.json') }; } catch { return null; } };
@@ -75,9 +76,11 @@ function setup() {
   const keychain = makeKeychain({ safeStorage: require('electron').safeStorage, dir });
   session = new Session({ vault, L, money, schedule, keychain, params: TEST && process.env.RTABACUS_FAST === '1' ? { logN: 14, r: 8, p: 1 } : undefined, idleMs: settings.get().idleMinutes * 60000,
     wait: TEST && process.env.RTABACUS_FAST === '1' ? async () => {} : undefined, onEvent: (name) => send('rt:event', { name, info: session.info() }) });
+  const get = TEST ? (url, o) => { if (!globalThis.__rt.fetch) return Promise.reject(new Error('no network in tests')); return globalThis.__rt.fetch(url, o); } : (url, o) => require('electron').net.fetch(url, o);
+  rates = makeRates({ dir, settings, fetch: get, codes: Object.keys(MINOR_DIGITS), onChange: () => send('rt:event', { name: 'rates' }) });
   updates = makeUpdates({ settings, Updater, send: (s) => { send('rt:event', { name: 'update', status: { state: s.state, version: s.version } }); menu(); } });
   if (TEST) { globalThis.__rt.updates = updates; globalThis.__rt.session = session; }
-  api = createApi({ session, settings, dialogs, money, L, vault, currencies: Object.keys(MINOR_DIGITS).sort(), themeLists, helpPages, locale: app.getLocale() || 'en-US', version: app.getVersion(), updates, openPage: (url) => TEST ? (globalThis.__rt.opened = url, Promise.resolve()) : shell.openExternal(url) });
+  api = createApi({ rates, session, settings, dialogs, money, L, vault, currencies: Object.keys(MINOR_DIGITS).sort(), themeLists, helpPages, locale: app.getLocale() || 'en-US', version: app.getVersion(), updates, openPage: (url) => TEST ? (globalThis.__rt.opened = url, Promise.resolve()) : shell.openExternal(url) });
 
   ipcMain.handle('rt:call', async (event, name, args) => {
     if (!trusted(event)) return { ok: false, code: 'untrusted', message: 'That request did not come from the app.' };
@@ -102,8 +105,10 @@ function menu() {
 
 function open() {
   setup(); menu(); updates.start();
+  const daily = () => rates.refresh().catch(() => {}); // does nothing unless the person said yes, and asks each source once a day
+  setTimeout(daily, 3000); setInterval(daily, 6 * 3600e3).unref?.();
   const ses = electronSession.defaultSession;
-  ses.webRequest.onBeforeRequest((details, done) => done({ cancel: !(/^(file|devtools|chrome-extension):/i.test(details.url) || (details.webContentsId == null && updates.allows(details.url))) })); // only the app's own files load; GitHub only for the updater, after a yes, never for the page
+  ses.webRequest.onBeforeRequest((details, done) => done({ cancel: !(/^(file|devtools|chrome-extension):/i.test(details.url) || (details.webContentsId == null && (updates.allows(details.url) || rates.allows(details.url)))) })); // only the app's own files load; GitHub only for the updater, after a yes, never for the page
   ses.setSpellCheckerEnabled(false); ses.setPermissionRequestHandler((contents, permission, done) => done(false));
   win = new BrowserWindow({ width: 1180, height: 780, minWidth: 900, minHeight: 600, title: 'RT Abacus', show: !SMOKE, backgroundColor: '#14112b',
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false, webSecurity: true } });

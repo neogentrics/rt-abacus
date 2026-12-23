@@ -121,3 +121,8 @@ table.calendar .n { display: block; font-size: .85em; color: var(--text-soft); }
 .help-page h3 { margin-top: 0; }
 .help-nav button.tb-btn.active { background: var(--accent-fill, var(--accent)); color: var(--on-fill, var(--on-accent)); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
 #save-copy { flex: none; white-space: nowrap; }
+
+/* other currencies */
+.foreign { border-left: 3px solid var(--rule-strong); padding-left: 12px; }
+.linkish { font: inherit; background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; cursor: pointer; }
+.total-line { text-align: right; font-size: 1.1em; }

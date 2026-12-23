@@ -9,7 +9,7 @@
 // What the updater does and does not do is in recon-core's docs/updater.md.
 const OWNER = 'neogentrics', REPO = 'rt-abacus';
 const HOSTS = /^https:\/\/(api\.github\.com|github\.com|[a-z0-9-]+\.githubusercontent\.com)\//i;
-const HOST_RULES = 'MAP * ~NOTFOUND, EXCLUDE api.github.com, EXCLUDE github.com, EXCLUDE *.githubusercontent.com';
+const HOST_RULES = 'MAP * ~NOTFOUND, EXCLUDE api.github.com, EXCLUDE github.com, EXCLUDE *.githubusercontent.com, EXCLUDE www.ecb.europa.eu, EXCLUDE open.er-api.com, EXCLUDE cdn.jsdelivr.net'; // the last three: exchange rates (rates.js decides when)
 
 function makeUpdates({ settings, Updater, send, env = process.env, manualMs = 90000, now = Date.now }) {
   let updater = null, started = false, manualUntil = 0, status = { state: 'idle' };

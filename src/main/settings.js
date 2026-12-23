@@ -5,7 +5,7 @@
 const path = require('node:path');
 
 const MAX_RECENT = 8, FILE = 'settings.json';
-const DEFAULTS = Object.freeze({ recent: [], idleMinutes: 10, noticeAccepted: false, updateChecks: false, choice: { theme: 'dark', look: 'solid', crystal: false, font: 'theme' }, autoTheme: true });
+const DEFAULTS = Object.freeze({ recent: [], idleMinutes: 10, noticeAccepted: false, updateChecks: false, rateUpdates: false, totalCurrency: '', choice: { theme: 'dark', look: 'solid', crystal: false, font: 'theme' }, autoTheme: true });
 const THEME_ID = /^[a-z0-9][a-z0-9-]{0,40}$/, FONT_ID = /^(theme|sans|serif|mono|[a-z0-9][a-z0-9-]{0,40}|user:[^\u0000-\u001f/\\]{1,80})$/;
 
 function clean(raw) {
@@ -14,6 +14,8 @@ function clean(raw) {
   if (Number.isInteger(raw.idleMinutes) && raw.idleMinutes >= 0 && raw.idleMinutes <= 240) out.idleMinutes = raw.idleMinutes;
   if (typeof raw.noticeAccepted === 'boolean') out.noticeAccepted = raw.noticeAccepted;
   if (typeof raw.updateChecks === 'boolean') out.updateChecks = raw.updateChecks;
+  if (typeof raw.rateUpdates === 'boolean') out.rateUpdates = raw.rateUpdates;
+  if (typeof raw.totalCurrency === 'string' && /^([A-Z]{3})?$/.test(raw.totalCurrency)) out.totalCurrency = raw.totalCurrency;
   if (typeof raw.autoTheme === 'boolean') out.autoTheme = raw.autoTheme;
   const c = raw.choice; if (c && typeof c === 'object') { if (typeof c.theme === 'string' && THEME_ID.test(c.theme)) out.choice.theme = c.theme; if (typeof c.look === 'string' && THEME_ID.test(c.look)) out.choice.look = c.look; if (typeof c.crystal === 'boolean') out.choice.crystal = c.crystal; if (typeof c.font === 'string' && FONT_ID.test(c.font)) out.choice.font = c.font; }
   return out;
@@ -28,7 +30,7 @@ function makeSettings({ dir, fsApi = require('node:fs') }) {
     get: () => JSON.parse(JSON.stringify(value)),
     set(patch) { // only these can be set from outside; a bad value is ignored and the old one stays
       const next = { ...value, choice: { ...value.choice } }; patch = patch && typeof patch === 'object' ? patch : {};
-      for (const k of ['idleMinutes', 'noticeAccepted', 'autoTheme', 'updateChecks']) if (k in patch && clean({ [k]: patch[k] })[k] === patch[k]) next[k] = patch[k];
+      for (const k of ['idleMinutes', 'noticeAccepted', 'autoTheme', 'updateChecks', 'rateUpdates', 'totalCurrency']) if (k in patch && clean({ [k]: patch[k] })[k] === patch[k]) next[k] = patch[k];
       if (patch.choice && typeof patch.choice === 'object') for (const k of ['theme', 'look', 'crystal', 'font']) if (k in patch.choice && clean({ choice: { [k]: patch.choice[k] } }).choice[k] === patch.choice[k]) next.choice[k] = patch.choice[k];
       value = clean(next); save(); return JSON.parse(JSON.stringify(value));
     },

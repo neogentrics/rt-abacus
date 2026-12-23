@@ -58,15 +58,15 @@ Goal: Type in a week's shifts and see what the pay will be and the day it lands.
 - [x] Pay is gross; take-home is the amount you enter or a percent you set. No tax is worked out here
 
 ## v0.5 | Alpha: other currencies
-Status: planned
+Status: in progress (built and tested; not released)
 Goal: Money in any currency, shown as it was earned.
 
-- [ ] Every amount keeps its own currency and the rate of that day
-- [ ] Daily refresh from the ECB (its 90-day file), a second source for the rest, at most once a day, plus a Refresh button
-- [ ] Every stored rate says which source and which date it came from; the second source's attribution is shown
-- [ ] Works offline from the saved rates; the screen says how old they are
-- [ ] Type a rate by hand when the real one differed
-- [ ] Totals in a currency you pick, with the original amounts one click away
+- [x] Every amount keeps its own currency and the rate of that day
+- [x] Daily refresh from the ECB (its 90-day file for the first run), a second source for the rest, at most once a day, plus a Refresh button
+- [x] Every stored rate says which source and which date it came from; the second source's attribution is shown
+- [x] Works offline from the saved rates; the screen says how old they are
+- [x] Type a rate by hand when the real one differed
+- [x] Totals in a currency you pick, with the original amounts one click away
 
 ## v0.6 | Beta: statement import
 Status: planned

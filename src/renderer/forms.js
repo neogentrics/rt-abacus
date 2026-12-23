@@ -1,6 +1,7 @@
 // The forms: a transaction (with parts), a transfer, an account, the categories, a void, and another set of books.
 import { h, clear, call, field, modal, announce } from './dom.js';
 import { money, currencyName, monthName } from './format.js';
+import { shortRate, rateFrom, rateLine, currencyOptions, credits } from './rates.js';
 import { state, hooks } from './state.js';
 
 const books = () => state.books;
@@ -45,13 +46,37 @@ export async function transactionForm({ id } = {}) {
   const addBtn = h('button', { type: 'button', class: 'tb-btn small', id: 'add-part', on: { click: () => addPart() }, text: 'Add another part' }); partsHost.append(addBtn);
   const splitBox = h('label', { class: 'check' }, h('input', { type: 'checkbox', id: 'split-toggle', checked: split, on: { change: (e) => { split = e.target.checked; partsHost.hidden = !split; amount.hidden = split; cat.hidden = split; if (split && !parts.length) { addPart({ categoryId: cat.control.value, amountText: amount.control.value }); addPart(); } } } }), ' Split between categories');
   if (split) ex.splits.forEach((s) => addPart(s)); amount.hidden = split; cat.hidden = split;
+  // another currency than the account's: its amount, and the rate of that day
+  let foreign = Boolean(ex?.original), typed = false, keep = ex?.original?.rateText || '', asking = 0;
+  const accountCcy = () => books().accounts.find((a) => a.id === acct.control.value)?.currency;
+  const oc = field('Its currency', h('select', {}, ...currencyOptions(ex?.original?.currency || (accts.find((a) => a.id === acct.control.value)?.currency === 'USD' ? 'EUR' : 'USD'))));
+  const oAmount = field('Amount in that currency', h('input', { type: 'text', inputmode: 'decimal', autocomplete: 'off', value: ex?.original?.amountText || '' }), { hint: 'Without a sign.' });
+  const rate = field('Rate', h('input', { type: 'text', inputmode: 'decimal', autocomplete: 'off', value: keep ? shortRate(keep.replace(',', '.')) : '' }));
+  const rateNote = h('p', { class: 'hint', id: 'rate-note', role: 'status' }), rateCredit = h('div', {}); rate.append(rateNote, rateCredit);
+  const foreignHost = h('div', { class: 'foreign', hidden: !foreign }, oc, oAmount, rate);
+  const amountLabel = () => { amount.querySelector('label').textContent = foreign ? `What the account took (${accountCcy()})` : 'Amount'; amount.querySelector('.hint').textContent = foreign ? 'Leave empty to work it out from the rate.' : 'Type it without a sign: choose Money out or Money in above.'; };
+  async function lookUp({ fill }) {
+    if (!foreign) return; const from = oc.control.value, to = accountCcy(), n = ++asking;
+    rate.querySelector('label').textContent = `Rate (1 ${from} in ${to})`; clear(rateCredit);
+    if (from === to) { rateNote.textContent = 'That is the account\u2019s own currency: no rate is needed.'; return; }
+    let q = null; try { q = await call('rates.quote', { from, to, date: when.control.value }); } catch { /* no day chosen yet */ }
+    if (n !== asking) return;
+    if (fill) { rate.control.value = q ? shortRate(q.rate) : ''; typed = false; keep = ''; }
+    rateNote.textContent = q ? `${rateFrom({ source: q.source, rateDate: q.rateDate })}${q.stale ? ' (more than a week old)' : ''}: ${rateLine(from, to, q.rate)}. Type another if yours differed.` : 'No saved rate for that day. Type one, or what the account took, or turn on exchange rates in Settings.';
+    const c = q?.attribution ? credits([{ id: q.source, text: q.attribution }]) : null; if (c && q.source !== 'manual') rateCredit.append(c);
+  }
+  rate.control.addEventListener('input', () => { typed = true; });
+  oc.control.addEventListener('change', () => lookUp({ fill: true })); when.control.addEventListener('change', () => lookUp({ fill: true })); acct.control.addEventListener('change', () => { amountLabel(); lookUp({ fill: true }); });
+  const foreignBox = h('label', { class: 'check' }, h('input', { type: 'checkbox', id: 'foreign-toggle', checked: foreign, on: { change: (e) => { foreign = e.target.checked; foreignHost.hidden = !foreign; amountLabel(); lookUp({ fill: true }); } } }), ' Paid or earned in another currency');
+  amountLabel(); lookUp({ fill: false });
   const form = h('form', { novalidate: true, class: 'tx-form', on: { submit: async (e) => {
     e.preventDefault(); err.textContent = ''; amount.setError('');
     const args = { date: when.control.value, payee: payee.control.value.trim(), memo: memo.control.value.trim(), cleared: cleared.querySelector('input').checked, accountId: acct.control.value, direction };
     if (split) args.splits = parts.map((p) => ({ categoryId: p.cat.value || null, amountText: p.amt.value })); else { args.amountText = amount.control.value; args.categoryId = cat.control.value || null; }
+    if (foreign) { args.originalCurrency = oc.control.value; args.originalText = oAmount.control.value; const r = typed ? rate.control.value.trim() : keep; if (r) args.rateText = r; } else if (ex?.original) args.originalCurrency = '';
     try { if (ex) await call('tx.edit', { id: ex.id, ...args }); else await call('tx.add', { type: 'entry', ...args }); dlg.close(); dlg.remove(); await refresh(ex ? 'Saved.' : 'Added.'); } catch (ex2) { if (ex2.code === 'bad_amount') { amount.setError(ex2.message); (split ? parts[0]?.amt : amount.control).focus(); } err.textContent = ex2.message; }
   } } });
-  const dlg = await new Promise((resolve) => { modal(ex ? 'Edit transaction' : 'Add transaction', (d, close) => { form.append(acct, when, h('div', { class: 'field' }, h('span', { class: 'label', text: 'Direction' }), dir), amount, cat, splitBox, partsHost, payee, memo, cleared, err, actions(close)); d.append(form); resolve(d); }, { wide: true }); });
+  const dlg = await new Promise((resolve) => { modal(ex ? 'Edit transaction' : 'Add transaction', (d, close) => { form.append(acct, when, h('div', { class: 'field' }, h('span', { class: 'label', text: 'Direction' }), dir), foreignBox, foreignHost, amount, cat, splitBox, partsHost, payee, memo, cleared, err, actions(close)); d.append(form); resolve(d); }, { wide: true }); });
 }
 
 // ---------- a transfer ----------
@@ -64,10 +89,17 @@ export async function transferForm({ id } = {}) {
   from.control.value = ex?.fromAccountId || state.ui.accountId || accts[0].id; to.control.value = ex?.toAccountId || accts.find((a) => a.id !== from.control.value).id;
   const when = field('Date', h('input', { type: 'date', value: ex?.date || today() }));
   const out = field('Amount taken out', h('input', { type: 'text', inputmode: 'decimal', autocomplete: 'off', value: ex?.outText || '' }), { hint: 'Without a sign.' });
-  const inn = field('Amount that arrived', h('input', { type: 'text', inputmode: 'decimal', autocomplete: 'off', value: ex?.inText || '' }), { hint: 'When the two accounts use different currencies, type what actually arrived.' });
+  const inn = field('Amount that arrived', h('input', { type: 'text', inputmode: 'decimal', autocomplete: 'off', value: ex?.inText || '' }), { hint: 'Type what actually arrived, or leave it empty to use that day\u2019s rate.' });
+  const inNote = h('p', { class: 'hint', id: 'transfer-rate', role: 'status' }); inn.append(inNote); let looking = 0;
   const payee = field('Description', h('input', { type: 'text', maxlength: '200', value: ex?.payee || '' })), memo = field('Memo', h('textarea', { rows: '2', maxlength: '2000', value: ex?.memo || '' }));
   const ccy = (sel) => books().accounts.find((a) => a.id === sel.control.value)?.currency;
-  const sync = () => { const cross = ccy(from) !== ccy(to); inn.hidden = !cross; out.querySelector('label').textContent = cross ? `Amount taken out (${ccy(from)})` : 'Amount'; if (cross) inn.querySelector('label').textContent = `Amount that arrived (${ccy(to)})`; };
+  const sync = () => { const cross = ccy(from) !== ccy(to); inn.hidden = !cross; out.querySelector('label').textContent = cross ? `Amount taken out (${ccy(from)})` : 'Amount'; if (cross) inn.querySelector('label').textContent = `Amount that arrived (${ccy(to)})`; lookUpRate(); };
+  async function lookUpRate() {
+    const a = ccy(from), b = ccy(to), n = ++looking; inNote.textContent = ''; if (a === b) return;
+    let q = null; try { q = await call('rates.quote', { from: a, to: b, date: when.control.value }); } catch { /* no day chosen yet */ }
+    if (n === looking) inNote.textContent = q ? `${rateLine(a, b, q.rate)} (${rateFrom({ source: q.source, rateDate: q.rateDate })}).` : 'No saved rate for that day.';
+  }
+  when.control.addEventListener('change', lookUpRate);
   from.control.addEventListener('change', sync); to.control.addEventListener('change', sync); sync();
   const err = h('p', { class: 'field-error form-error', role: 'alert', id: 'form-error' });
   const form = h('form', { novalidate: true, class: 'tx-form', on: { submit: async (e) => { e.preventDefault(); err.textContent = '';

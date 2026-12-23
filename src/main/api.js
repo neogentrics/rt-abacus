@@ -8,6 +8,7 @@
 const crypto = require('node:crypto');
 const path = require('node:path');
 const { AppError } = require('./session');
+const { currencyCommands } = require('./currency-api');
 const { billCommands } = require('./bills-api');
 const { jobCommands } = require('./jobs-api');
 
@@ -30,7 +31,7 @@ class Args {
   done() { for (const k of Object.keys(this.a)) if (!this.used.has(k)) throw new AppError('bad_request', `${this.c}: unknown argument ${k.slice(0, 30)}.`); }
 }
 
-function createApi({ session, settings, dialogs, money, L, vault, currencies = [], themeLists = () => null, locale = 'en-US', now = () => new Date(), fsApi = require('node:fs'), version = '0.0.0', updates = null, openPage = async () => {}, helpPages = () => [] }) {
+function createApi({ session, settings, dialogs, money, L, vault, currencies = [], themeLists = () => null, locale = 'en-US', now = () => new Date(), fsApi = require('node:fs'), version = '0.0.0', updates = null, openPage = async () => {}, helpPages = () => [], rates = null }) {
   const grants = new Map(), GRANT_MS = 5 * 60 * 1000; let chosen = null; // the one file the person has chosen to open (a path the screen never sees)
   const grant = (p) => { const token = crypto.randomBytes(16).toString('hex'); grants.set(token, { path: p, until: now().getTime() + GRANT_MS }); for (const [t, g] of grants) if (g.until < now().getTime()) grants.delete(t); return token; };
   const peek = (token) => { const g = grants.get(token); if (!g || g.until < now().getTime()) throw new AppError('bad_request', 'That file choice has expired. Choose it again.'); return g.path; };
@@ -69,9 +70,9 @@ function createApi({ session, settings, dialogs, money, L, vault, currencies = [
   }
   function rowOf(t, accts, cats, accountId, extra = {}) {
     const base = { id: t.id, type: t.type, date: t.date, payee: t.payee, memo: t.memo, status: t.status, cleared: t.cleared, voidReason: t.voidReason, ...extra };
-    if (t.type === 'entry') { const a = accts.get(t.accountId); return { ...base, accountId: t.accountId, accountName: a.name, currency: a.currency, digits: money.digits(a.currency), amount: t.amount, category: t.kind === 'opening' ? 'Opening balance' : t.splits.length > 1 ? 'Split' : catPath(cats, t.splits[0].categoryId) || 'Uncategorized', splits: t.splits.length, original: t.original ? { currency: t.original.currency, amount: t.original.amount } : undefined }; }
+    if (t.type === 'entry') { const a = accts.get(t.accountId); return { ...base, accountId: t.accountId, accountName: a.name, currency: a.currency, digits: money.digits(a.currency), amount: t.amount, category: t.kind === 'opening' ? 'Opening balance' : t.splits.length > 1 ? 'Split' : catPath(cats, t.splits[0].categoryId) || 'Uncategorized', splits: t.splits.length, original: t.original ? { currency: t.original.currency, amount: t.original.amount, digits: money.digits(t.original.currency), rate: t.original.rate } : undefined }; }
     const [o, i] = t.legs.map((l) => ({ ...l, a: accts.get(l.accountId) })), mine = accountId ? t.legs.find((l) => l.accountId === accountId) : null;
-    return { ...base, accountId: accountId || o.accountId, accountName: accountId ? accts.get(accountId).name : `${o.a.name} \u2192 ${i.a.name}`, currency: (mine ? accts.get(mine.accountId) : o.a).currency, digits: money.digits((mine ? accts.get(mine.accountId) : o.a).currency), amount: mine ? mine.amount : o.amount, category: 'Transfer', fromName: o.a.name, toName: i.a.name, toAmount: i.amount, toCurrency: i.a.currency, toDigits: money.digits(i.a.currency) };
+    return { ...base, accountId: accountId || o.accountId, accountName: accountId ? accts.get(accountId).name : `${o.a.name} \u2192 ${i.a.name}`, currency: (mine ? accts.get(mine.accountId) : o.a).currency, digits: money.digits((mine ? accts.get(mine.accountId) : o.a).currency), amount: mine ? mine.amount : o.amount, category: 'Transfer', fromName: o.a.name, toName: i.a.name, toAmount: i.amount, toCurrency: i.a.currency, toDigits: money.digits(i.a.currency), fromCurrency: o.a.currency, rate: t.rate };
   }
   function listTx(A) {
     const ledger = ledgerOf(), accountId = A.id('accountId', { optional: true }), ledgerId = A.id('ledgerId', { optional: true }), from = A.day('from', { optional: true }), to = A.day('to', { optional: true }), text = A.str('text', { max: 100, optional: true }),
@@ -86,7 +87,8 @@ function createApi({ session, settings, dialogs, money, L, vault, currencies = [
   function detail(id) {
     const ledger = ledgerOf(), t = wrapLedger(() => ledger.getTransaction(id)), accts = accountsMap();
     const base = { id: t.id, type: t.type, date: t.date, payee: t.payee, memo: t.memo, cleared: t.cleared, status: t.status, voidReason: t.voidReason };
-    if (t.type === 'entry') { const a = accts.get(t.accountId), amt = BigInt(t.amount); return { ...base, accountId: t.accountId, currency: a.currency, opening: t.kind === 'opening', direction: amt < 0n ? 'out' : 'in', amountText: plainText(amt, a.currency), splits: t.splits.map((s) => ({ categoryId: s.categoryId, amountText: plainText(BigInt(s.amount), a.currency) })) }; }
+    if (t.type === 'entry') { const a = accts.get(t.accountId), amt = BigInt(t.amount); return { ...base, accountId: t.accountId, currency: a.currency, opening: t.kind === 'opening', direction: amt < 0n ? 'out' : 'in', amountText: plainText(amt, a.currency), splits: t.splits.map((s) => ({ categoryId: s.categoryId, amountText: plainText(BigInt(s.amount), a.currency) })),
+      original: t.original ? { currency: t.original.currency, amountText: plainText(BigInt(t.original.amount), t.original.currency), rateText: t.original.rate ? t.original.rate.rate.replace('.', dec) : '' } : undefined }; }
     const [o, i] = t.legs, ao = accts.get(o.accountId), ai = accts.get(i.accountId);
     return { ...base, fromAccountId: o.accountId, toAccountId: i.accountId, outText: plainText(BigInt(o.amount), ao.currency), inText: plainText(BigInt(i.amount), ai.currency), fromCurrency: ao.currency, toCurrency: ai.currency };
   }
@@ -98,7 +100,7 @@ function createApi({ session, settings, dialogs, money, L, vault, currencies = [
       const splits = splitsIn.map((s, i) => { if (!s || typeof s !== 'object' || Array.isArray(s)) throw new AppError('bad_request', `split ${i + 1} is not valid.`); const cid = s.categoryId ?? null; if (cid !== null && (typeof cid !== 'string' || cid.length > LIMIT.ids)) throw new AppError('bad_request', 'A split has a bad category.'); for (const k of Object.keys(s)) if (!['categoryId', 'amountText'].includes(k)) throw new AppError('bad_request', 'A split has an unknown field.'); return { categoryId: cid, amount: positive(s.amountText, currency) * sign }; });
       return { amount: splits.reduce((n, s) => n + s.amount, 0n), splits, dir };
     }
-    if (amountText === undefined) { if (required) throw new AppError('bad_amount', 'Type an amount.'); return { dir }; }
+    if (amountText === undefined || (!required && amountText === '')) { if (required) throw new AppError('bad_amount', 'Type an amount.'); return { dir }; }
     return { amount: positive(amountText, currency) * sign, dir };
   }
 
@@ -173,32 +175,49 @@ function createApi({ session, settings, dialogs, money, L, vault, currencies = [
     'books.get': (a) => { new Args(a, 'books.get').done(); return booksView(); },
     'tx.list': (a) => listTx(new Args(a, 'tx.list')),
     'tx.get': (a) => { const A = new Args(a, 'tx.get'), id = A.id('id'); A.done(); return detail(id); },
-    'tx.add': (a) => {
+    'tx.add': async (a) => {
       const A = new Args(a, 'tx.add'), type = A.oneOf('type', ['entry', 'transfer']), date = A.day('date'), payee = A.str('payee', { max: LIMIT.payee, optional: true, empty: true }) || '', memo = A.str('memo', { max: LIMIT.memo, optional: true, empty: true }) || '', cleared = A.bool('cleared');
       const ledger = ledgerOf(), accts = accountsMap();
       if (type === 'entry') {
         const accountId = A.id('accountId'), acct = accts.get(accountId); if (!acct) throw new AppError('not_found', 'Choose an account.');
-        const { amount, splits } = entryAmounts(A, acct.currency), cat = category(A); A.done();
-        return commit({ id: wrapLedger(() => ledger.addTransaction({ type: 'entry', accountId, date, amount, payee, memo, cleared, splits: splits || [{ categoryId: cat.id, amount }] })) });
+        const oc = A.str('originalCurrency', { max: 3, optional: true, empty: true }), originalText = A.str('originalText', { max: 40, optional: true, empty: true }), rateText = A.str('rateText', { max: 40, optional: true, empty: true });
+        const foreign = Boolean(oc) && oc !== acct.currency;
+        let { amount, splits, dir } = entryAmounts(A, acct.currency, { required: !foreign || Boolean(A.a.amountText) }); const cat = category(A); A.done();
+        let original;
+        if (foreign) { if (!dir) throw new AppError('bad_request', 'Choose Money out or Money in.'); ({ amount, original } = await cx.originalSide({ currency: oc, originalText, rateText, account: acct.currency, date, sign: dir === 'out' ? -1n : 1n, taken: amount })); }
+        return commit({ id: wrapLedger(() => ledger.addTransaction({ type: 'entry', accountId, date, amount, payee, memo, cleared, original, splits: splits || [{ categoryId: cat.id, amount }] })) });
       }
       const fromId = A.id('fromAccountId'), toId = A.id('toAccountId'), outText = A.str('outText', { max: 40 }), inText = A.str('inText', { max: 40, optional: true }); A.done();
       const f = accts.get(fromId), t = accts.get(toId); if (!f || !t) throw new AppError('not_found', 'Choose both accounts.');
-      const out = positive(outText, f.currency), inn = f.currency === t.currency ? out : positive(inText ?? '', t.currency);
-      return commit({ id: wrapLedger(() => ledger.addTransaction({ type: 'transfer', date, from: { accountId: fromId, amount: -out }, to: { accountId: toId, amount: inn }, payee, memo, cleared })) });
+      const out = positive(outText, f.currency), { inn, rate } = await cx.transferSides({ from: f, to: t, out, inText, date });
+      return commit({ id: wrapLedger(() => ledger.addTransaction({ type: 'transfer', date, from: { accountId: fromId, amount: -out }, to: { accountId: toId, amount: inn }, rate, payee, memo, cleared })) });
     },
-    'tx.edit': (a) => {
+    'tx.edit': async (a) => {
       const A = new Args(a, 'tx.edit'), id = A.id('id'), ledger = ledgerOf(), t = wrapLedger(() => ledger.getTransaction(id)), accts = accountsMap(), patch = {};
       const date = A.day('date', { optional: true }), payee = A.str('payee', { max: LIMIT.payee, optional: true, empty: true }), memo = A.str('memo', { max: LIMIT.memo, optional: true, empty: true }), cleared = A.bool('cleared', { dflt: undefined });
       if (date !== undefined) patch.date = date; if (payee !== undefined) patch.payee = payee; if (memo !== undefined) patch.memo = memo; if (cleared !== undefined) patch.cleared = cleared;
       if (t.type === 'entry') {
         const accountId = A.id('accountId', { optional: true }), acct = accts.get(accountId || t.accountId); if (accountId) { if (!accts.get(accountId)) throw new AppError('not_found', 'Choose an account.'); patch.accountId = accountId; }
         const cat = category(A), hasAmount = A.a.amountText !== undefined || (Array.isArray(A.a.splits) && A.a.splits.length > 0);
-        if (hasAmount) { const r = entryAmounts(A, acct.currency); patch.amount = r.amount; patch.splits = r.splits || [{ categoryId: cat.given ? cat.id : (t.splits[0]?.categoryId ?? null), amount: r.amount }]; }
+        const oc = A.str('originalCurrency', { max: 3, optional: true, empty: true }), originalText = A.str('originalText', { max: 40, optional: true, empty: true }), rateText = A.str('rateText', { max: 40, optional: true, empty: true });
+        if (oc !== undefined && (!oc || oc === acct.currency)) patch.original = null;
+        if (oc && oc !== acct.currency) {
+          const r = entryAmounts(A, acct.currency, { required: false }), sign = (r.dir || (BigInt(t.amount) < 0n ? 'out' : 'in')) === 'out' ? -1n : 1n;
+          const before = t.original ? { currency: t.original.currency, rate: t.original.rate, date: t.date } : undefined;
+          const side = await cx.originalSide({ currency: oc, originalText, rateText, account: acct.currency, date: date ?? t.date, sign, taken: r.amount, before });
+          patch.amount = side.amount; patch.original = side.original; patch.splits = r.splits || [{ categoryId: cat.given ? cat.id : (t.splits[0]?.categoryId ?? null), amount: side.amount }];
+        }
+        else if (hasAmount) { const r = entryAmounts(A, acct.currency); patch.amount = r.amount; patch.splits = r.splits || [{ categoryId: cat.given ? cat.id : (t.splits[0]?.categoryId ?? null), amount: r.amount }]; }
         else { A.raw('direction'); A.raw('splits'); A.raw('amountText'); if (cat.given && t.splits.length === 1) patch.splits = [{ categoryId: cat.id, amount: BigInt(t.amount) }]; }
       } else {
         const fromId = A.id('fromAccountId', { optional: true }), toId = A.id('toAccountId', { optional: true }), outText = A.str('outText', { max: 40, optional: true }), inText = A.str('inText', { max: 40, optional: true });
         const f = accts.get(fromId || t.legs[0].accountId), to = accts.get(toId || t.legs[1].accountId); if (!f || !to) throw new AppError('not_found', 'Choose both accounts.');
-        if (outText !== undefined || fromId || toId || inText !== undefined) { const out = outText !== undefined ? positive(outText, f.currency) : -BigInt(t.legs[0].amount); patch.from = { accountId: f.id, amount: -out }; patch.to = { accountId: to.id, amount: f.currency === to.currency ? out : inText !== undefined ? positive(inText, to.currency) : BigInt(t.legs[1].amount) }; }
+        if (outText !== undefined || fromId || toId || inText !== undefined) {
+          const out = outText !== undefined ? positive(outText, f.currency) : -BigInt(t.legs[0].amount);
+          const kept = inText === undefined && f.currency !== to.currency ? plainText(BigInt(t.legs[1].amount), to.currency) : inText;
+          const { inn, rate } = await cx.transferSides({ from: f, to, out, inText: kept, date: date ?? t.date });
+          patch.from = { accountId: f.id, amount: -out }; patch.to = { accountId: to.id, amount: inn }; patch.rate = rate || null;
+        }
       }
       A.done(); wrapLedger(() => ledger.editTransaction(id, patch)); return commit({ id });
     },
@@ -224,17 +243,21 @@ function createApi({ session, settings, dialogs, money, L, vault, currencies = [
 
     // ----- settings, notice -----
     'settings.set': (a) => {
-      const A = new Args(a, 'settings.set'), idle = A.int('idleMinutes', { min: 0, max: 240, optional: true }), choice = A.raw('choice'), autoTheme = A.bool('autoTheme', { dflt: undefined }), updateChecks = A.bool('updateChecks', { dflt: undefined }); A.done();
-      const patch = {}; if (idle !== undefined) patch.idleMinutes = idle; if (choice !== undefined) { if (!choice || typeof choice !== 'object' || Array.isArray(choice)) throw new AppError('bad_request', 'settings.set: choice must be an object.'); patch.choice = choice; } if (autoTheme !== undefined) patch.autoTheme = autoTheme; if (updateChecks !== undefined) patch.updateChecks = updateChecks;
-      const out = settings.set(patch); if (idle !== undefined) session.setIdleMinutes(idle); if (updateChecks && updates) updates.start(); return out;
+      const A = new Args(a, 'settings.set'), idle = A.int('idleMinutes', { min: 0, max: 240, optional: true }), choice = A.raw('choice'), autoTheme = A.bool('autoTheme', { dflt: undefined }), updateChecks = A.bool('updateChecks', { dflt: undefined });
+      const A2 = { rateUpdates: A.bool('rateUpdates', { dflt: undefined }), totalCurrency: A.str('totalCurrency', { max: 3, optional: true, empty: true }) }; A.done();
+      const patch = {}; if (idle !== undefined) patch.idleMinutes = idle; if (choice !== undefined) { if (!choice || typeof choice !== 'object' || Array.isArray(choice)) throw new AppError('bad_request', 'settings.set: choice must be an object.'); patch.choice = choice; }
+      const rateUpdates = A2.rateUpdates, totalCurrency = A2.totalCurrency; if (rateUpdates !== undefined) patch.rateUpdates = rateUpdates; if (totalCurrency !== undefined) patch.totalCurrency = totalCurrency; if (autoTheme !== undefined) patch.autoTheme = autoTheme; if (updateChecks !== undefined) patch.updateChecks = updateChecks;
+      const out = settings.set(patch); if (idle !== undefined) session.setIdleMinutes(idle); if (updateChecks && updates) updates.start(); if (rateUpdates && rates) rates.refresh().catch(() => {}); return out;
     },
-    'notice.accept': (a) => { const A = new Args(a, 'notice.accept'), updateChecks = A.bool('updateChecks', { dflt: false }); A.done(); const out = settings.set({ noticeAccepted: true, updateChecks }); if (updateChecks && updates) updates.start(); return out; },
+    'notice.accept': (a) => { const A = new Args(a, 'notice.accept'), updateChecks = A.bool('updateChecks', { dflt: false }), rateUpdates = A.bool('rateUpdates', { dflt: false }); A.done(); const out = settings.set({ noticeAccepted: true, updateChecks, rateUpdates }); if (updateChecks && updates) updates.start(); if (rateUpdates && rates) rates.refresh().catch(() => {}); return out; },
     // ----- updates: off until the person says yes (see updates.js) -----
     'update.get': (a) => { new Args(a, 'update.get').done(); return updates ? updates.status() : { state: 'idle', enabled: false }; },
     'update.check': async (a) => { new Args(a, 'update.check').done(); if (!updates) return { state: 'off' }; const r = await updates.check(); return { state: r.state, version: r.version, message: r.state === 'unsupported' ? r.message : r.message ? 'Could not reach the release list. Nothing was changed.' : undefined, url: undefined }; },
     'update.install': (a) => { new Args(a, 'update.install').done(); return updates ? updates.installNow() : false; },
     'update.openPage': async (a) => { new Args(a, 'update.openPage').done(); if (!updates) return false; await openPage(updates.pageUrl()); return true; },
   };
+  const cx = currencyCommands({ Args, AppError, ledgerOf, positive, money, rates, settings, openPage, locale, today });
+  Object.assign(commands, cx.commands);
   Object.assign(commands, billCommands({ Args, LIMIT, AppError, ledgerOf, wrapLedger, commit, positive, plainText, money, today }));
   Object.assign(commands, jobCommands({ Args, LIMIT, AppError, ledgerOf, wrapLedger, commit, positive, plainText, money, locale, today }));
   const names = Object.freeze(Object.keys(commands));

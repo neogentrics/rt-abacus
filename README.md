@@ -32,7 +32,7 @@ RT Abacus is one of the **RT Folio** business apps from the Recon Towers Dev Dep
 
 - **One locked file.** Your books live in a single file sealed with your passphrase (scrypt and AES-256-GCM) and a printed recovery key. If you lose both, nobody can open it, including us. Exports to Excel or CSV are not locked, and the app says so when you make one.
 - **Whole numbers for money.** Amounts are stored as whole numbers of the smallest unit of each currency, never as decimals that drift.
-- **Nothing is sent about you.** The only things that go out are the daily rate download and the update check, and they carry nothing about you.
+- **Nothing is sent about you.** The only things that go out are the daily rate download and the update check. Both are off until you turn them on, and they carry nothing about you or your books.
 - **Shared modules, built first.** Money maths, repeat dates, the locked file, exchange rates and the books themselves are separate, tested modules (`recon-money`, `recon-schedule`, `recon-vault`, `recon-rates`, `recon-ledger`) that other Recon Towers apps can use too.
 
 ## Windows

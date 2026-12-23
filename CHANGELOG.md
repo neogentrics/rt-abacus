@@ -7,6 +7,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 Nothing released yet. The roadmap lists what is planned.
 
+### 0.4.0-alpha.4
+- A pay on the calendar opens its own actions: it arrived, undo, details, open Jobs and pay.
+
 ### 0.4.0-alpha.3
 From the first full test (issues 3 to 10):
 - The list of transactions is loaded as soon as the books open. It could look empty after unlocking.

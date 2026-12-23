@@ -157,12 +157,12 @@ Goal: Built and tagged first, in this order. Each stands alone and has its own t
 |---|---|---|---|---|
 | 1 | recon-money | Whole-number amounts, currency table, rounding, exact splits, rates as whole numbers, reading and showing amounts | nothing | Built v0.1.0 |
 | 2 | recon-schedule | Repeat rules, pay periods, pay delay, weekend moves, next dates, projection | nothing | Built v0.1.0 |
-| 3 | recon-vault | Locked file: key from passphrase, recovery key, chunked AES-256-GCM, safe save, backups, optional keychain | nothing | Built v0.1.0 |
-| 4 | recon-rates | Daily rates from the ECB and a second source, offline cache, manual rates | 1 | Built v0.1.0 |
-| 5 | recon-ledger | Accounts, ledgers, users, transactions, migrations, stored inside the vault | 1, 3 | Built v0.1.0 |
-| 6 | recon-import | CSV and OFX reading, duplicate check, rules | 1 | Planned |
-| 7 | recon-sheets | Excel writer with live formulas, template import | 1 | Planned |
-| 8 | recon-charts | Bar, line, projection and what-if drawing, theme aware | 1, 2 | Planned |
+| 3 | recon-vault | Locked file: key from passphrase, recovery key, chunked AES-256-GCM, safe save, backups, optional keychain | nothing | Built v0.4.0 (needs a second reader before 1.0) |
+| 4 | recon-rates | Daily rates from the ECB and a second source, offline cache, manual rates | 1 | Built v0.1.0, in the app from 0.5 |
+| 5 | recon-ledger | Accounts, ledgers, users, transactions, migrations, stored inside the vault | 1, 3 | Built v0.4.1 |
+| 6 | recon-import | CSV and OFX reading, duplicate check, rules | 1 | Built v0.1.0, not in the app yet |
+| 7 | recon-sheets | Excel writer with live formulas, template import | 1 | Built v0.1.1, not in the app yet |
+| 8 | recon-charts | Bar, line, projection and what-if drawing, theme aware | 1, 2 | Built v0.1.0, not in the app yet |
 
 ## Later ideas
 Status: ideas
@@ -186,3 +186,4 @@ Status: not planned
 Status: log
 
 - 2026-12-22 First version. Step zero measured; the first five shared modules built.
+- 2026-12-23 0.5 built (not released): other currencies, rates with their source and date, and totals in a currency you pick.

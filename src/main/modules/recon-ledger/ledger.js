@@ -186,6 +186,14 @@ function createLedger({ money, now = () => new Date().toISOString(), newId = () 
       const before = {}, after = {}; for (const k of ['name', 'parentId']) if (c[k] !== next[k]) { before[k] = c[k]; after[k] = next[k]; }
       if (!Object.keys(after).length) return null; Object.assign(c, after); return record(by, 'updateCategory', id, before, after);
     },
+    // A monthly target for a category, in the books' own currency; null takes it away. It changes no money: it is only compared with.
+    setBudget(id, amount, opt) {
+      const by = actor(opt), c = need(categories, id, 'category');
+      if (amount !== null && (typeof amount !== 'bigint' || amount <= 0n || amount > INT64)) throw bad('invalid', 'a target is an amount above zero, or null');
+      const next = amount === null ? undefined : amount.toString(); if (next === c.monthly) return null;
+      const before = { monthly: c.monthly ?? null }; if (next === undefined) delete c.monthly; else c.monthly = next;
+      return record(by, 'setBudget', id, before, { monthly: next ?? null });
+    },
     removeCategory(id, opt) {
       const by = actor(opt), c = need(categories, id, 'category');
       const used = d.categories.some((x) => x.parentId === id) || d.transactions.some((t) => t.type === 'entry' && t.splits.some((s) => s.categoryId === id)) || (d.bills || []).some((b) => b.categoryId === id) || (d.jobs || []).some((j) => j.categoryId === id);
@@ -295,6 +303,7 @@ function createLedger({ money, now = () => new Date().toISOString(), newId = () 
       const problems = [], add = (code, id, message) => problems.push({ code, id, message });
       const seen = new Set(); for (const [name, list] of [['user', d.users], ['ledger', d.ledgers], ['account', d.accounts], ['category', d.categories], ['transaction', d.transactions]]) for (const x of list) { if (!x || typeof x.id !== 'string') { add('bad_id', null, `a ${name} without an id`); continue; } if (seen.has(x.id)) add('dup_id', x.id, `id used twice: ${x.id}`); seen.add(x.id); }
       for (const l of d.ledgers) { if (!LEDGER_KINDS.includes(l.kind)) add('bad_kind', l.id, 'ledger kind'); if (!Number.isInteger(l.fiscalYearStartMonth) || l.fiscalYearStartMonth < 1 || l.fiscalYearStartMonth > 12) add('bad_month', l.id, 'year start month'); try { curOk(l.currency); } catch { add('bad_currency', l.id, l.currency); } }
+      for (const c of d.categories) if (c.monthly !== undefined && !(typeof c.monthly === 'string' && /^[1-9]\d{0,18}$/.test(c.monthly) && BigInt(c.monthly) <= INT64)) add('bad_budget', c.id, 'a monthly target that is not an amount');
       const openings = new Map();
       for (const a of d.accounts) { if (!ledgers.has(a.ledgerId)) add('bad_ref', a.id, 'account in no ledger'); if (!ACCOUNT_TYPES.includes(a.type)) add('bad_type', a.id, a.type); try { curOk(a.currency); } catch { add('bad_currency', a.id, a.currency); } if (!isDay(a.openedOn) || (a.closedOn !== null && !isDay(a.closedOn))) add('bad_day', a.id, 'account days'); }
       for (const c of d.categories) { if (!ledgers.has(c.ledgerId)) add('bad_ref', c.id, 'category in no ledger'); if (c.parentId !== null) { const p = categories.get(c.parentId); if (!p) add('bad_ref', c.id, 'unknown parent'); else if (p.parentId !== null) add('category_depth', c.id, 'more than two levels'); else if (p.ledgerId !== c.ledgerId || p.kind !== c.kind) add('category_parent', c.id, 'parent differs in ledger or kind'); } }

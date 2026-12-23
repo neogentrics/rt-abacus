@@ -7,6 +7,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 Nothing released yet. These are test builds. The roadmap lists what is planned.
 
+## [0.7.0-alpha.1] - 2026-12-23
+
+### In short
+- **A budget.** Set a monthly target for a category and see how the month stands.
+- **Graphs.** See where the money went and where your balance is heading.
+- **What if.** Try a new rate or a new bill without changing your books.
+
+### Changes
+- Budget view: a monthly target per category against what was spent or came in; one Undo takes a target back.
+- Graphs view: balance ahead from bills and expected pay, spending by category, money in and out, account balances, pay by job; each with its numbers as a table.
+- What if, on a copy of the books: a job's rate, a job left out, an added bill.
+- A chart can be saved as a picture (PNG).
+- Search is beside the list of transactions, to make room for the two new views.
+
 ## [0.6.0-alpha.2] - 2026-12-23
 
 ### In short

@@ -93,14 +93,14 @@ Goal: Bring in what the bank already knows. No bank linking.
 - [x] Preview before anything is saved; one step to undo the whole import
 
 ## v0.7 | Beta: graphs, budgets and projection
-Status: planned
+Status: in progress (built and tested; not released, and not yet tried by hand)
 Goal: See where the money goes and where it is heading.
 
-- [ ] Bar and line charts by category, account, job and month
-- [ ] Projection of the balance forward from bills and expected pay
-- [ ] What-if: change a rate, add a bill or drop a job on a copy, and see the line move without touching real data
-- [ ] Monthly target per category, actual against target
-- [ ] Charts saved as pictures
+- [x] Bar and line charts by category, account, job and month
+- [x] Projection of the balance forward from bills and expected pay
+- [x] What-if: change a rate, add a bill or drop a job on a copy, and see the line move without touching real data
+- [x] Monthly target per category, actual against target
+- [x] Charts saved as pictures
 
 ## v0.8 | Beta: business mode
 Status: planned; starts when the personal side is finished

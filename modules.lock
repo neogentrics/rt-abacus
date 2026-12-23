@@ -18,10 +18,10 @@
       }
     },
     "recon-ledger": {
-      "tag": "v0.5.0",
-      "commit": "a09403aecf97597527bf727832fedeb0a22626cd",
+      "tag": "v0.6.0",
+      "commit": "fd2d13bda95b16b0a07580c6a44d5f4dd49783ee",
       "files": {
-        "ledger.js": "642b3b71159561a341aaf4a20e2f75901b4852517ed6a71181d46280b3ca111a",
+        "ledger.js": "c0892dad9c27f2321ff752979911bf14e4074e7218b64e2f0e3f1141defa340d",
         "pay.js": "efbaa65a3bdba461b2f241570291fc2f7286b3a1a4a8191ee8f82504263763fd",
         "plans.js": "405d278d4083c5328175cc4cb759ba2843422d9c22d6c12712681e75c684f69c"
       }
@@ -46,7 +46,15 @@
       "files": {
         "import.js": "23c110052ea30387e954b1287c48d52a23c647657be2e3fa4f7a3281b93fe742"
       }
+    },
+    "recon-charts": {
+      "tag": "v0.1.1",
+      "commit": "492e4a470bfd969237ff7dc02371c2ac4b7096a0",
+      "files": {
+        "charts.js": "0e5e2753f5fd386464d319f7344c86aeedfdabf4f0d6566d93d6e2e09b7b82c1",
+        "project.js": "f6ada642a2817ba6aadd8da778c54d040684277be4fd45247f8f04a642ca3d8b"
+      }
     }
   },
-  "hash": "18306875e8f8b273aa806f6b33a321067674104a621dc3b9682871c6f972ba74"
+  "hash": "b37217fbb3a238fb640c496f05f09dd21c6214cb483741fb8f757ad71b8f41a1"
 }

@@ -267,8 +267,22 @@ async function namedControls(where) {
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.send('rt:menu', 'help')); await win.waitForSelector('#help-page h3');
     assert.ok((await win.locator('.help-nav button').count()) >= 6); await win.locator('.help-nav button', { hasText: 'Saving and keeping safe' }).click(); assert.match(await win.textContent('#help-page'), /does not close or lock/); assert.ok(!(await win.textContent('#help-page')).includes('**'), 'no raw markup'); await shot('20-help'); await win.click('#help-close');
   });
+  const menu = (cmd) => app.evaluate(({ BrowserWindow }, c) => BrowserWindow.getAllWindows()[0].webContents.send('rt:menu', c), cmd);
+  await step('a monthly target is set on the Budget screen and compared with the month', async () => {
+    await menu('budget'); await win.waitForSelector('#budget-title'); await win.locator('#budget-expense tbody button').first().click(); await win.fill('#budget-amount', '50.00'); await win.locator('dialog[open] form button[type="submit"]').click();
+    await win.waitForSelector('#budget-total'); assert.match(await win.textContent('#budget-total'), /spent of \$50\.00/); assert.match(await win.textContent('#budget-expense'), /left|Over by/); await shot('29-budget');
+  });
+  await step('graphs draw, a what-if moves the line, and a chart is saved as a picture', async () => {
+    await menu('graphs'); await win.waitForSelector('#chart svg'); assert.match(await win.textContent('#chart-summary'), /^Today /); await shot('30-graph-ahead');
+    await win.locator('#whatif > summary').click(); await win.fill('#whatif-amount', '2000.00'); await win.click('#whatif-show'); await win.waitForFunction(() => /What if:/.test(document.getElementById('chart-summary')?.textContent ?? '')); await shot('31-graph-whatif');
+    await win.selectOption('#graph-kind', 'category'); await win.waitForSelector('#chart svg > rect'); await shot('32-graph-category');
+    const picture = path.join(path.dirname(books), 'chart.png'); await next(picture); await win.click('#graph-save'); for (let i = 0; i < 50 && !fs.existsSync(picture); i++) await new Promise((r) => setTimeout(r, 100));
+    assert.equal(fs.readFileSync(picture).subarray(1, 4).toString(), 'PNG'); fs.copyFileSync(picture, path.join(process.env.RTABACUS_SHOTS || path.dirname(books), '33-saved-chart.png'));
+    for (const kind of ['month', 'account', 'job']) { await win.selectOption('#graph-kind', kind); await win.waitForFunction((k) => document.getElementById('graph-kind')?.value === k && document.querySelector('#chart svg, main .hint'), kind); }
+    await menu('money'); await win.waitForSelector('#list-title');
+  });
   await step('Help, What’s new shows this version in plain points', async () => {
-    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.send('rt:menu', 'whats-new')); await win.waitForSelector('dialog.wn[open]'); assert.match(await win.textContent('dialog.wn'), /What’s new in RT Abacus 0\.\d+\.\d+[\s\S]*shows what changed/); await shot('28-whats-new'); await win.keyboard.press('Escape'); await win.waitForSelector('dialog.wn[open]', { state: 'detached' }).catch(() => win.waitForFunction(() => !document.querySelector('dialog.wn[open]')));
+    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.send('rt:menu', 'whats-new')); await win.waitForSelector('dialog.wn[open]'); assert.match(await win.textContent('dialog.wn'), /What’s new in RT Abacus 0\.\d+\.\d+[\s\S]*Version 0\.\d+\.\d+/); await shot('28-whats-new'); await win.keyboard.press('Escape'); await win.waitForSelector('dialog.wn[open]', { state: 'detached' }).catch(() => win.waitForFunction(() => !document.querySelector('dialog.wn[open]')));
   });
   await step('closing with a save that fails: nothing closes until the books are saved somewhere', async () => {
     const copy = books.replace(/\.rtlg$/, '-kept.rtlg'), quit = () => app.evaluate(({ app: a }) => { a.quit(); });

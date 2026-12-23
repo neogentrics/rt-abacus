@@ -31,7 +31,7 @@ Rates are downloaded only if you turn on **Download exchange rates** in **Prefer
 
 ## Finding things
 
-Type in the search box, or pick an account on the left to see it with a running balance. **Clear** marks a line as checked against your bank statement.
+Type in the search box above the list, or pick an account on the left to see it with a running balance. **Clear** marks a line as checked against your bank statement.
 
 ## Changing what you set up
 

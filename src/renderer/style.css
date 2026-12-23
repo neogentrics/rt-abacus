@@ -132,8 +132,8 @@ dialog.modal.full[open] { display: flex; flex-direction: column; }
 dialog.modal.full > .dialog-actions { margin-top: auto; padding-top: 12px; }
 .prefs { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 0 2rem; align-items: start; }
 /* the bar stays on one row at the window's usual size: the set of books and the search give way first */
-.toolbar #ledger-select { max-width: 11em; }
-.toolbar .side-filter { flex: 1 1 5em; width: 5em; max-width: 14em; min-width: 5em; }
+.toolbar #ledger-select { max-width: 9em; }
+.list-head .side-filter { width: 16em; align-self: center; }
 .toolbar .tb-btn { white-space: nowrap; padding-left: 9px; padding-right: 9px; }
 .toolbar { column-gap: 6px; }
 dialog.modal.full .help { flex: 1; min-height: 0; }
@@ -149,3 +149,16 @@ table.calendar td { cursor: pointer; }
 dialog.modal.full form .dialog-actions:last-child { position: sticky; bottom: -22px; background: var(--page); padding: 10px 0; }
 /* the What's new window's two plain buttons, outlined like the others (recon-core leaves their look to the app) */
 dialog.wn .wn-foot-links button { font: inherit; background: transparent; color: var(--heading); border: 1px solid var(--rule-strong); border-radius: 8px; padding: 6px 12px; cursor: pointer; } dialog.wn .wn-foot-links button:hover { box-shadow: inset 0 0 0 1px var(--accent); }
+/* budgets */
+.budget .cap, table.budget caption { text-align: left; font-weight: 700; padding: 10px 0 4px; }
+.budget th[scope="row"] { text-align: left; font-weight: 400; } .budget .sub-cat { padding-left: 1.6em; }
+.budget .bar-cell { min-width: 16em; } .budget progress { width: 9em; height: .7em; margin-right: 8px; accent-color: var(--accent); vertical-align: middle; }
+.budget tr.over .said { font-weight: 700; }
+/* graphs: the charts take the theme's own ink */
+.chart { max-width: 62rem; --rt-chart-fg: var(--heading); --rt-chart-muted: var(--text-soft); --rt-chart-grid: var(--rule); --rt-chart-zero: var(--text-soft); --rt-chart-1: var(--accent); }
+.chart svg { width: 100%; height: auto; display: block; }
+.chart-numbers, .whatif { margin: 12px 0; max-width: 62rem; } .whatif summary, .chart-numbers summary { cursor: pointer; font-weight: 700; }
+.whatif-row { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin: 6px 0; } .whatif-row .n { min-width: 10em; }
+.whatif-bill { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; } .whatif-actions { display: flex; gap: 8px; margin-top: 10px; }
+.list-head .field { margin: 0; }
+table.tx tbody th { position: static; font-weight: 400; color: inherit; background: transparent; border-bottom: 1px solid var(--rule); }

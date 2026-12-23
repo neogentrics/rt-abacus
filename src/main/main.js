@@ -43,6 +43,11 @@ const themeLists = () => { try { return { themes: readJson('themes.json'), looks
 
 const booksFolder = () => defaultFolder({ documents: app.getPath('documents'), home: app.getPath('home') });
 const dialogs = {
+  async savePicture(name) {
+    if (TEST) return globalThis.__rt.next ?? null;
+    const r = await dialog.showSaveDialog(win, { title: 'Save the chart as a picture', defaultPath: path.join(app.getPath('pictures'), name), filters: [{ name: 'Picture', extensions: ['png'] }] });
+    return r.canceled ? null : r.filePath;
+  },
   async saveNew(title = 'Where should the new books be kept?') {
     if (TEST) { const p = globalThis.__rt.next; globalThis.__rt.next = null; return p; }
     const r = await dialog.showSaveDialog(win, { title, defaultPath: path.join(booksFolder(), `My books${FILE_EXTENSION}`), filters: [{ name: 'RT Abacus books', extensions: [FILE_EXTENSION.slice(1)] }], properties: ['createDirectory', 'showOverwriteConfirmation'] });

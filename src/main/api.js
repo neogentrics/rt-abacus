@@ -11,6 +11,7 @@ const { AppError } = require('./session');
 const { currencyCommands } = require('./currency-api');
 const { billCommands } = require('./bills-api');
 const { jobCommands } = require('./jobs-api');
+const { reportCommands } = require('./reports-api');
 const { importCommands } = require('./import-api.js');
 const { due } = require('./core/whats-new-notes/notes.js');
 const { usualHolidays, SETS } = require('./holidays');
@@ -315,6 +316,7 @@ function createApi({ session, settings, dialogs, money, L, vault, currencies = [
   Object.assign(commands, billCommands({ Args, LIMIT, AppError, ledgerOf, wrapLedger, commit, positive, plainText, money, today }));
   Object.assign(commands, jobCommands({ Args, LIMIT, AppError, ledgerOf, wrapLedger, commit, rollback: () => session.rollback(), positive, plainText, money, locale, today }));
   Object.assign(commands, importCommands({ Args, AppError, ledgerOf, wrapLedger, commit, rollback: () => session.rollback(), session, settings, dialogs, money, fsApi }));
+  Object.assign(commands, reportCommands({ Args, LIMIT, AppError, ledgerOf, wrapLedger, commit, positive, money, locale, today, copyBooks: () => session.fromBefore(ledgerOf().toBytes()), schedule: session.schedule, dialogs, fsApi }));
   const names = Object.freeze(Object.keys(commands));
   async function call(name, args) {
     if (typeof name !== 'string' || !Object.prototype.hasOwnProperty.call(commands, name)) throw new AppError('bad_request', 'Unknown command.');

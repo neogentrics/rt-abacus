@@ -23,3 +23,10 @@ Tick **Split between categories** when one payment covers several things.
 ## Finding things
 
 Type in the search box, or pick an account on the left to see it with a running balance. **Clear** marks a line as checked against your bank statement.
+
+## Changing what you set up
+
+- **Edit account** (beside an account's name) renames it, corrects its kind or starting balance, closes it, or deletes it if nothing uses it.
+- **Categories** renames, moves, hides or deletes them. Only an unused one can be deleted.
+- **File, Close books** saves, locks and goes back to the start screen.
+- **Theme** changes the colours; **Preferences** also has **Text size**.

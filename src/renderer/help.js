@@ -25,5 +25,5 @@ export async function helpDialog() {
     pages.forEach((p, i) => nav.append(h('button', { type: 'button', class: 'tb-btn', on: { click: () => show(i) }, text: p.title })));
     dlg.append(pages.length ? h('div', { class: 'help' }, nav, body) : h('p', { text: 'The help pages are not available.' }), h('div', { class: 'dialog-actions' }, h('button', { type: 'button', class: 'big-btn', id: 'help-close', on: { click: () => close() }, text: 'Close' })));
     if (pages.length) show(0);
-  }, { wide: true, id: 'help-window', guard: false });
+  }, { full: true, id: 'help-window', guard: false });
 }

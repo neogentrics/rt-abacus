@@ -4,6 +4,13 @@ A budget and money tracker for Windows, macOS and Linux, with a personal mode an
 
 Marks: `[ ]` planned, `[~]` being built, `[x]` done, `[?]` proposed and not yet agreed. No dates are promised. Bugs come before new features. The shared modules (see "Shared modules") are built and tagged first, then the app is assembled from them.
 
+## Order of work: personal first
+The personal side is finished and working completely before the business side is built out (decided 23 December 2026). Business features are not dropped: each one waits until the work reaches it.
+
+- Built now and used by both: locked file, accounts, transactions, categories, bills, calendar, jobs and pay, other currencies. A second set of books marked business can already be made and works the same way.
+- Waiting for the business side: everything in v0.8 (choosing personal or business on opening, business categories, money paid to yourself, self-employed gig income, the split screen, the notice on business reports), the business profit and loss and business workbooks in v0.9, and royalties into a business in v1.1.
+- The starter categories are for personal books only until business categories are built.
+
 ## v0.1 | Step zero: prove it
 Status: done except three checks that need things only the owner has (real bank exports, a Mac, a repo with releases)
 Goal: Measure the risky parts before building the app. Nothing is released.
@@ -34,6 +41,8 @@ Goal: Make a ledger file, lock it, open it, and put money in it by hand.
 - [x] Accounts: checking, savings, cash, credit card, loan; starting balances (accounts in other currencies work too)
 - [x] Add, edit, split and void transactions by hand; categories; notes; transfers between accounts, also between currencies (voiding keeps the record, as agreed; undo for the last change)
 - [x] Not financial advice notice on first run and in About
+- [x] Rename, correct, close, reopen and delete accounts; rename, move and delete categories; a starting set of categories for new personal books (from the first full test)
+- [x] Preferences and Help use the whole window; text size; a Theme button; File, Close books
 - [~] Looks from recon-theme, Windows, macOS and Linux builds (the theme picker works; the Windows installer and portable file and the Linux AppImage, .deb and .tar.gz build, and the portable file, the unpacked Windows app and the AppImage start; the Windows installer has been built and checked but not yet run through an install; the Mac package cannot be built here and still needs a Mac)
 
 ## v0.3 | Alpha: bills and the calendar
@@ -45,11 +54,14 @@ Goal: Know what is due, and whether the money is there a week early.
 - [x] Funds-ready warning: tell me when the account will not hold the bill, with each bill's own number of days before it is due
 - [x] Yearly bills turned into a monthly set-aside amount
 - [x] Weekend and holiday move rules (pay before or after); holidays are the ones you list
+- [x] Add the usual bank holidays (United States, England and Wales, euro payment days) when the books are made or later
+- [x] Press a day on the calendar to add a bill or a transaction on it; paid and skipped bills say so
 
 ## v0.4 | Alpha: jobs and pay
 Status: in progress (built and tested on Windows; not released)
 Goal: Type in a week's shifts and see what the pay will be and the day it lands.
 
+- [x] Enter a week of shifts at once by start and end times, with night hours worked out from the job's night times
 - [x] Jobs: one to many, hourly, salary, per job (gig) and tips
 - [x] Overtime over 40 hours in a week and a night or shift extra, each switchable per job
 - [x] Pay period, pay day and the delay between them
@@ -90,7 +102,7 @@ Goal: See where the money goes and where it is heading.
 - [ ] Charts saved as pictures
 
 ## v0.8 | Beta: business mode
-Status: planned
+Status: planned; starts when the personal side is finished
 Goal: Run a business next to your personal money, and see both.
 
 - [ ] Asked on open: personal or business (and which business)
@@ -104,10 +116,10 @@ Goal: Run a business next to your personal money, and see both.
 Status: planned
 Goal: Get the numbers out into a spreadsheet.
 
-- [ ] Preset workbooks: monthly summary, bills, pay by job, net worth, business profit and loss
+- [ ] Preset workbooks: monthly summary, bills, pay by job, net worth; business profit and loss (waits for business mode)
 - [ ] Formulas stay live in the workbook, not pasted numbers, with money rounded to the currency's digits and columns wide enough to read
 - [ ] Custom templates you can import, filled from named tables
-- [ ] Business workbook with one sheet per account and a summary sheet
+- [ ] Business workbook with one sheet per account and a summary sheet (waits for business mode)
 - [ ] A clear warning that an exported file is not locked
 
 ## v1.0 | Release
@@ -126,7 +138,7 @@ Status: planned
 Goal: Book sales from Author Desk land in the right business.
 
 - [ ] Receive per-book sales and royalties from RT Author Desk through the shared Recon link
-- [ ] Choose which business and which bank account each book pays into
+- [ ] Choose which business and which bank account each book pays into (waits for business mode)
 - [ ] Royalties per book and per account, in the currency they were paid in
 
 ## v1.2 | Household
@@ -186,3 +198,4 @@ Status: not planned
 Status: log
 
 - 2026-12-22 First version. Step zero measured; the first five shared modules built.
+- 2026-12-23 Personal side first: business features wait until the work reaches them. The first full test of 0.4.0-alpha.2 found eight faults (issues 3 to 10); 0.4.0-alpha.3 fixes them.

@@ -14,7 +14,7 @@ If you have typed something in a form, **Esc**, **Cancel** and closing the windo
 
 ## Locking
 
-**Lock** closes your books. They also lock by themselves after a quiet time, which you set in **Settings**. A lock for quiet time does not keep what was typed in an open form.
+**Lock** closes your books. They also lock by themselves after a quiet time, which you set in **Preferences**. A lock for quiet time does not keep what was typed in an open form.
 
 ## If you forget your passphrase
 

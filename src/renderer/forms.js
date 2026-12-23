@@ -1,6 +1,6 @@
 // The forms: a transaction (with parts), a transfer, an account, the categories, a void, and another set of books.
-import { h, clear, call, field, modal, announce } from './dom.js';
-import { money, currencyName, monthName } from './format.js';
+import { h, clear, call, field, modal, announce, confirmBox } from './dom.js';
+import { money, currencyName, monthName, date } from './format.js';
 import { state, hooks } from './state.js';
 
 const books = () => state.books;
@@ -26,12 +26,12 @@ const seg = (name, options, value, onChange) => {
 const today = () => books().today;
 
 // ---------- a transaction ----------
-export async function transactionForm({ id } = {}) {
+export async function transactionForm({ id, date: startOn } = {}) {
   let ex = null; if (id) ex = await call('tx.get', { id });
   const lg = ledger(), accts = accountsOf(lg.id, { open: true });
   if (!accts.length) { await modal('Add an account first', (dlg, close) => dlg.append(h('p', { text: 'A transaction belongs to an account. Add one with the Add account button on the left.' }), h('div', { class: 'dialog-actions' }, h('button', { type: 'button', class: 'big-btn', on: { click: () => close() }, text: 'OK' })))); return; }
   const acct = field('Account', h('select', {}, ...accts.map((a) => h('option', { value: a.id, text: `${a.name} (${a.currency})` }))), {}); acct.control.value = ex?.accountId || state.ui.accountId || accts[0].id;
-  const when = field('Date', h('input', { type: 'date', value: ex?.date || today(), required: true }));
+  const when = field('Date', h('input', { type: 'date', value: ex?.date || startOn || today(), required: true }));
   let direction = ex?.direction || 'out'; const dir = seg('Money out or in', [['out', 'Money out'], ['in', 'Money in']], direction, (v) => { direction = v; });
   const amount = field('Amount', h('input', { type: 'text', inputmode: 'decimal', autocomplete: 'off', value: ex && ex.splits.length === 1 ? ex.amountText : '' }), { hint: 'Type it without a sign: choose Money out or Money in above.' });
   const payee = field('Payee', h('input', { type: 'text', maxlength: '200', autocomplete: 'off', value: ex?.payee || '' }));
@@ -88,6 +88,35 @@ export async function accountForm() {
   const dlg = await new Promise((resolve) => { modal(`Add an account to ${lg.name}`, (d, close) => { form.append(name, type, currency, opened, opening, err, actions(close, 'Add account')); d.append(form); resolve(d); }); });
 }
 
+// ---------- correcting, closing and deleting an account ----------
+export async function editAccountForm(id) {
+  const a = books().accounts.find((x) => x.id === id); if (!a) return;
+  const types = [['checking', 'Checking'], ['savings', 'Savings'], ['cash', 'Cash'], ['credit', 'Credit card'], ['loan', 'Loan'], ['other', 'Other']];
+  const first = (await call('tx.list', { accountId: id, from: a.openedOn, to: a.openedOn })).rows.find((r) => r.category === 'Opening balance');
+  const d = first ? await call('tx.get', { id: first.id }) : null, was = d ? `${d.direction === 'out' ? '-' : ''}${d.amountText}` : '';
+  const name = field('Account name', h('input', { type: 'text', maxlength: '100', autocomplete: 'off', value: a.name })), type = field('Type', h('select', {}, ...types.map(([v, l]) => h('option', { value: v, text: l })))); type.control.value = a.type;
+  const locked = a.inUse || a.hasOpening;
+  const currency = field('Currency', h('select', {}, ...state.currencies.map((c) => h('option', { value: c, text: `${c}: ${currencyName(c, state.locale)}` }))), { hint: locked ? 'It cannot change once the account holds a balance or transactions.' : 'One currency for the whole account.' }); currency.control.value = a.currency; currency.control.disabled = locked;
+  const opening = field(`Balance when opened, ${date(a.openedOn, state.locale)}`, h('input', { type: 'text', inputmode: 'decimal', autocomplete: 'off', value: was }), { hint: 'For money owed, use a minus sign.' });
+  const err = h('p', { class: 'field-error form-error', role: 'alert', id: 'form-error' });
+  await modal(`Edit ${a.name}`, (dlg, close) => {
+    const act = async (cmd, args, said) => { err.textContent = ''; try { await call(cmd, args); close(); await refresh(said); } catch (ex) { err.textContent = ex.message; } };
+    const shut = h('button', { type: 'button', class: 'tb-btn', id: 'account-close', text: a.closedOn ? 'Reopen account' : 'Close account', on: { click: async () => { if (a.closedOn) return act('account.reopen', { id }, 'Reopened.'); if (await confirmBox(`Close ${a.name}?`, 'It stays in the books with its history, and takes no new transactions. You can reopen it.', 'Close it', 'Keep it open')) await act('account.close', { id, on: books().today }, 'Account closed.'); } } });
+    const del = a.inUse ? null : h('button', { type: 'button', class: 'tb-btn', id: 'account-delete', text: 'Delete account', on: { click: async () => { if (await confirmBox(`Delete ${a.name}?`, 'It has no transactions, bills or job. Its opening balance goes with it.', 'Delete', 'Keep it')) { state.ui.accountId = null; await act('account.remove', { id }, 'Account deleted.'); } } } });
+    dlg.append(h('form', { novalidate: true, on: { submit: async (e) => { e.preventDefault(); err.textContent = '';
+      try { const args = { id, name: name.control.value.trim(), type: type.control.value, currency: currency.control.value }; if (opening.control.value.trim() !== was) args.openingText = opening.control.value; await call('account.update', args); close(true); await refresh('Saved.'); } catch (ex) { err.textContent = ex.message; } } } }, name, type, currency, opening, err, actions(close)),
+      h('section', {}, h('div', { class: 'actions' }, shut, del), a.inUse ? h('p', { class: 'fine', text: 'It has transactions, bills or a job, so it can be closed but not deleted.' }) : null));
+  });
+}
+
+function renameCategory(c, lg) {
+  const name = field('Name', h('input', { type: 'text', maxlength: '100', autocomplete: 'off', value: c.name })), hasChildren = books().categories.some((x) => x.parentId === c.id);
+  const parent = field('Inside', h('select', {}, h('option', { value: '', text: 'Nothing: a main category' }), ...books().categories.filter((x) => x.ledgerId === lg.id && x.kind === c.kind && !x.parentId && x.id !== c.id).map((x) => h('option', { value: x.id, text: x.name })))); parent.control.value = c.parentId || ''; parent.hidden = hasChildren;
+  const err = h('p', { class: 'field-error form-error', role: 'alert' });
+  return modal(`Rename or move ${c.name}`, (dlg, close) => dlg.append(h('form', { novalidate: true, on: { submit: async (e) => { e.preventDefault(); err.textContent = '';
+    try { await call('category.update', { id: c.id, name: name.control.value.trim(), parentId: parent.control.value || undefined }); close(true); } catch (ex) { err.textContent = ex.message; } } } }, name, parent, err, actions(close))));
+}
+
 // ---------- categories ----------
 export async function categoriesDialog() {
   const lg = ledger();
@@ -96,9 +125,12 @@ export async function categoriesDialog() {
     const name = field('New category', h('input', { type: 'text', maxlength: '100', autocomplete: 'off' })), kind = field('Kind', h('select', {}, h('option', { value: 'expense', text: 'Spending' }), h('option', { value: 'income', text: 'Income' }))), parent = field('Inside (optional)', h('select', {}));
     kind.dataset.noGuard = parent.dataset.noGuard = ''; // choosing where the next one goes is not typing
     const fillParents = () => { clear(parent.control); parent.control.append(h('option', { value: '', text: 'Nothing: a main category' })); for (const c of books().categories.filter((x) => x.ledgerId === lg.id && !x.parentId && !x.archived && x.kind === kind.control.value)) parent.control.append(h('option', { value: c.id, text: c.name })); };
+    const redo = async (said) => { err.textContent = ''; await hooks.refreshBooks(); draw(); if (said) announce(said); };
+    const rename = (c) => h('button', { type: 'button', class: 'tb-btn small', 'aria-label': `Rename or move ${c.name}`, text: 'Rename', on: { click: async () => { if (await renameCategory(c, lg)) await redo('Saved.'); } } });
+    const remove = (c) => h('button', { type: 'button', class: 'tb-btn small', 'aria-label': `Delete ${c.name}`, text: 'Delete', on: { click: async () => { if (!(await confirmBox(`Delete ${c.name}?`, 'Only a category that nothing uses can be deleted. One in use can be hidden instead.', 'Delete', 'Keep it'))) return; try { await call('category.remove', { id: c.id }); await redo('Deleted.'); } catch (ex) { err.textContent = ex.message; } } } });
     const draw = () => { clear(list); fillParents(); for (const [k, label] of [['expense', 'Spending'], ['income', 'Income']]) { const tops = books().categories.filter((c) => c.ledgerId === lg.id && c.kind === k && !c.parentId); if (!tops.length) continue; list.append(h('h3', { text: label })); const ul = h('ul', {});
-      for (const t of tops) { const one = (c, ind) => h('li', { class: ind ? 'child' : '' }, h('span', { class: c.archived ? 'archived' : '', text: c.name + (c.archived ? ' (hidden)' : '') }), h('button', { type: 'button', class: 'tb-btn small', 'aria-label': `${c.archived ? 'Show' : 'Hide'} ${c.name}`, on: { click: async () => { try { await call('category.archive', { id: c.id, archived: !c.archived }); await hooks.refreshBooks(); draw(); } catch (ex) { err.textContent = ex.message; } } }, text: c.archived ? 'Show' : 'Hide' })); ul.append(one(t, false)); for (const c of books().categories.filter((x) => x.parentId === t.id)) ul.append(one(c, true)); }
-      list.append(ul); } if (!books().categories.some((c) => c.ledgerId === lg.id)) list.append(h('p', { class: 'hint', text: 'No categories yet. Add some below, such as Food or Rent.' })); };
+      for (const t of tops) { const one = (c, ind) => h('li', { class: ind ? 'child' : '' }, h('span', { class: c.archived ? 'archived' : '', text: c.name + (c.archived ? ' (hidden)' : '') }), rename(c), remove(c), h('button', { type: 'button', class: 'tb-btn small', 'aria-label': `${c.archived ? 'Show' : 'Hide'} ${c.name}`, on: { click: async () => { try { await call('category.archive', { id: c.id, archived: !c.archived }); await hooks.refreshBooks(); draw(); } catch (ex) { err.textContent = ex.message; } } }, text: c.archived ? 'Show' : 'Hide' })); ul.append(one(t, false)); for (const c of books().categories.filter((x) => x.parentId === t.id)) ul.append(one(c, true)); }
+      list.append(ul); } if (!books().categories.some((c) => c.ledgerId === lg.id)) list.append(h('p', { class: 'hint', text: 'No categories yet. Add some below, or start from a plain set.' }), h('button', { type: 'button', class: 'tb-btn', id: 'cat-starters', text: 'Add the starter categories', on: { click: async () => { try { await call('category.addStarters', { ledgerId: lg.id }); await redo('Categories added.'); } catch (ex) { err.textContent = ex.message; } } } })); };
     kind.control.addEventListener('change', fillParents);
     const form = h('form', { novalidate: true, on: { submit: async (e) => { e.preventDefault(); err.textContent = ''; try { await call('category.add', { ledgerId: lg.id, name: name.control.value.trim(), kind: kind.control.value, parentId: parent.control.value || undefined }); name.control.value = ''; await hooks.refreshBooks(); draw(); name.control.focus(); announce('Category added.'); } catch (ex) { err.textContent = ex.message; } } } }, name, kind, parent, err, h('div', { class: 'dialog-actions' }, h('button', { type: 'submit', class: 'tb-btn', id: 'cat-add', text: 'Add category' })));
     dlg.append(list, form, h('div', { class: 'dialog-actions' }, h('button', { type: 'button', class: 'big-btn', on: { click: () => close() }, text: 'Done' }))); draw();
@@ -121,6 +153,6 @@ export async function ledgerForm() {
   const currency = field('Main currency', h('select', {}, ...state.currencies.map((c) => h('option', { value: c, text: `${c}: ${currencyName(c, state.locale)}` })))); currency.control.value = ledger().currency;
   const month = field('Year starts in', h('select', {}, ...Array.from({ length: 12 }, (_, i) => h('option', { value: String(i + 1), text: monthName(i + 1, state.locale) }))), { hint: 'The month your business year begins, for profit and loss.' });
   const err = h('p', { class: 'field-error form-error', role: 'alert' });
-  const form = h('form', { novalidate: true, on: { submit: async (e) => { e.preventDefault(); err.textContent = ''; try { const r = await call('ledger.add', { name: name.control.value.trim(), kind: kind.control.value, currency: currency.control.value, fiscalYearStartMonth: Number(month.control.value) }); state.ui.ledgerId = r.id; state.ui.accountId = null; dlg.close(); dlg.remove(); await refresh('Added.'); } catch (ex) { err.textContent = ex.message; } } } });
+  const form = h('form', { novalidate: true, on: { submit: async (e) => { e.preventDefault(); err.textContent = ''; try { const r = await call('ledger.add', { starterCategories: kind.control.value === 'personal', name: name.control.value.trim(), kind: kind.control.value, currency: currency.control.value, fiscalYearStartMonth: Number(month.control.value) }); state.ui.ledgerId = r.id; state.ui.accountId = null; dlg.close(); dlg.remove(); await refresh('Added.'); } catch (ex) { err.textContent = ex.message; } } } });
   const dlg = await new Promise((resolve) => { modal('Add another set of books', (d, close) => { form.append(name, kind, currency, month, err, actions(close, 'Add')); d.append(form); resolve(d); }); });
 }

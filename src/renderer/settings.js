@@ -35,11 +35,30 @@ function renewRecoveryDialog() {
   }).then((ok) => { if (ok) { state.ui.screen = 'recovery'; hooks.render(); } });
 }
 
+export const TEXT_SIZES = { normal: 1, large: 1.15, larger: 1.3 };
+export const applyTextSize = (size) => document.documentElement.style.setProperty('--font-scale', String(TEXT_SIZES[size] || 1));
+
+async function lookHost() {
+  const picker = await import('./shared/theme/picker.js'), lists = state.lists, look = h('div', { class: 'look-host', id: 'look-host' });
+  if (lists) picker.mountPicker(look, { themes: lists.themes, looks: lists.looks, fonts: lists.fonts, choice: state.settings.choice, sections: ['colours', 'looks', 'fonts'], onChange: async (c) => { picker.applyChoice(document.documentElement, c, lists); try { state.settings = await call('settings.set', { choice: c }); } catch { /* the look still applies for now */ } } });
+  return look;
+}
+function textSizeField() {
+  const size = field('Text size', h('select', { id: 'text-size' }, h('option', { value: 'normal', text: 'Normal' }), h('option', { value: 'large', text: 'Large' }), h('option', { value: 'larger', text: 'Larger' })));
+  size.control.value = state.settings.textSize || 'normal';
+  size.control.addEventListener('change', async () => { applyTextSize(size.control.value); try { state.settings = await call('settings.set', { textSize: size.control.value }); announce('Saved.'); } catch (ex) { size.setError(ex.message); } });
+  return size;
+}
+
+/** The Theme button: the same choices as in Preferences, on their own. */
+export async function themeDialog() {
+  const look = await lookHost();
+  await modal('Theme', (dlg, close) => dlg.append(textSizeField(), look, h('div', { class: 'dialog-actions' }, h('button', { type: 'button', class: 'big-btn', id: 'theme-done', on: { click: () => close() }, text: 'Done' }))), { wide: true, id: 'theme-window', guard: false });
+}
+
 export async function settingsDialog() {
-  const picker = await import('./shared/theme/picker.js'), lists = state.lists;
-  await modal('Settings', (dlg, close) => {
-    const look = h('div', { class: 'look-host', id: 'look-host' });
-    if (lists) picker.mountPicker(look, { themes: lists.themes, looks: lists.looks, fonts: lists.fonts, choice: state.settings.choice, sections: ['colours', 'looks', 'fonts'], onChange: async (c) => { picker.applyChoice(document.documentElement, c, lists); try { state.settings = await call('settings.set', { choice: c }); } catch { /* the look still applies for now */ } } });
+  const look = await lookHost();
+  await modal('Preferences', (dlg, close) => {
     const idle = field('Lock after', h('select', {}, ...[[0, 'Never'], [1, '1 minute'], [5, '5 minutes'], [10, '10 minutes'], [15, '15 minutes'], [30, '30 minutes'], [60, '1 hour']].map(([v, l]) => h('option', { value: String(v), text: l }))), { hint: 'Without any use. Your changes are saved first.' }); idle.control.value = String(state.settings.idleMinutes);
     idle.control.addEventListener('change', async () => { try { state.settings = await call('settings.set', { idleMinutes: Number(idle.control.value) }); state.info = await call('state.get'); announce('Saved.'); } catch (ex) { idle.setError(ex.message); } });
     const rememberNote = h('p', { class: 'fine', role: 'status' });
@@ -48,11 +67,11 @@ export async function settingsDialog() {
     const checkNow = h('button', { type: 'button', class: 'tb-btn', id: 'update-check-now', text: 'Check now', on: { click: async () => { updResult.textContent = 'Looking\u2026'; updResult.textContent = await checkForUpdates(); } } });
     const updates = h('div', { class: 'updates' }, h('label', { class: 'check' }, upd, h('span', {}, h('strong', { text: 'Tell me when a new version is out. ' }), h('span', { class: 'fine', text: UPDATE_HINT }))), h('div', { class: 'actions' }, checkNow), updResult);
     const btn = (text, id, fn) => h('button', { type: 'button', class: 'tb-btn', id, on: { click: fn }, text });
-    dlg.append(h('section', {}, h('h3', { text: 'Look' }), look), h('section', {}, h('h3', { text: 'Privacy' }), idle, remember, rememberNote), h('section', {}, h('h3', { text: 'Updates' }), updates),
+    dlg.append(h('div', { class: 'prefs' }, h('section', {}, h('h3', { text: 'Look' }), textSizeField(), look), h('div', { class: 'prefs-side' }, h('section', {}, h('h3', { text: 'Privacy' }), idle, remember, rememberNote), h('section', {}, h('h3', { text: 'Updates' }), updates),
       h('section', {}, h('h3', { text: 'Passphrase and recovery key' }), h('div', { class: 'actions' }, btn('Change passphrase\u2026', 'change-pass', () => passphraseDialog()), btn('Check my recovery key\u2026', 'check-recovery', () => checkRecoveryDialog()), btn('Make a new recovery key\u2026', 'renew-recovery', () => { close(); renewRecoveryDialog(); }))),
-      h('section', {}, h('h3', { text: NOTICE_TITLE }), h('p', { class: 'fine', text: NOTICE_TEXT }), h('p', { class: 'fine', text: `RT Abacus ${state.version}, by the Recon Towers Dev Department.` })),
+      h('section', {}, h('h3', { text: NOTICE_TITLE }), h('p', { class: 'fine', text: NOTICE_TEXT }), h('p', { class: 'fine', text: `RT Abacus ${state.version}, by the Recon Towers Dev Department.` })))),
       h('div', { class: 'dialog-actions' }, h('button', { type: 'button', class: 'big-btn', id: 'settings-done', on: { click: () => close() }, text: 'Done' })));
-  }, { wide: true, guard: false }); // settings apply as they are chosen: nothing to throw away
+  }, { full: true, id: 'prefs-window', guard: false }); // preferences apply as they are chosen: nothing to throw away
 }
 
 /** "Check now" and Help, Check for Updates: one look at the release list, and the answer in plain words. */
@@ -62,7 +81,7 @@ export async function checkForUpdates() {
     if (r.state === 'unsupported') return r.message;
     if (r.state === 'off') return 'Update checks are switched off on this computer.';
     if (r.state === 'error') return r.message || 'Could not reach the release list. Nothing was changed.';
-    if (r.state === 'current') return 'RT Abacus is up to date.';
+    if (r.state === 'current') return 'No newer version was found.'; // also the true answer when there are no releases yet
     return r.state === 'downloading' ? `Version ${r.version} is available and is downloading. You will be asked before it is installed.` : `Version ${r.version} is available.`;
   } catch (e) { return e.message; }
 }

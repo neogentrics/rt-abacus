@@ -13,3 +13,7 @@ The figure is **pay before tax**, from your shifts and settings. RT Abacus does 
 ## When the money arrives
 
 Press **It arrived** beside the pay. Pick a deposit you already entered, or add it. If it differs from what was expected, the difference is shown.
+
+## A week at once
+
+**Enter a week** takes the start and end time of each day you work, and a break if you had one. The night hours are worked out from the job's night times. An end earlier than the start means the next morning.

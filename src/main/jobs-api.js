@@ -66,7 +66,8 @@ function jobCommands({ Args, LIMIT, AppError, ledgerOf, wrapLedger, commit, posi
     const hourly = kind === 'hourly', weekStart = A.int('weekStart', { min: 0, max: 6, optional: true }) ?? 1;
     const overtime = A.bool('overtime'), after = number(A, 'overtimeAfter', 'Hours before overtime', 168), multiplier = number(A, 'overtimeMultiplier', 'The overtime multiplier', 10), night = A.str('nightExtraText', { max: 40, optional: true, empty: true });
     const perHour = hourly ? amountOrZero(night, currency) : 0n;
-    spec.weekStart = weekStart; spec.overtime = { enabled: hourly && overtime, afterHours: after || '40', multiplier: multiplier || '1.5' }; spec.nightExtra = { enabled: perHour > 0n, perHour };
+    spec.weekStart = weekStart; spec.overtime = { enabled: hourly && overtime, afterHours: after || '40', multiplier: multiplier || '1.5' }; const nightFrom = A.str('nightFrom', { max: 5, optional: true, empty: true }), nightTo = A.str('nightTo', { max: 5, optional: true, empty: true });
+    spec.nightExtra = { enabled: perHour > 0n, perHour, ...(nightFrom ? { from: nightFrom } : {}), ...(nightTo ? { to: nightTo } : {}) };
     spec.tipsEnabled = A.bool('tips'); spec.tipsInPay = A.bool('tipsInPay', { dflt: true });
     const takeType = A.oneOf('takeHomeType', ['none', 'amount', 'percent'], { optional: true }) || 'none', takeText = A.str('takeHomeText', { max: 40, optional: true, empty: true });
     spec.takeHome = null;
@@ -102,7 +103,7 @@ function jobCommands({ Args, LIMIT, AppError, ledgerOf, wrapLedger, commit, posi
     'job.get': (a) => {
       const A = new Args(a, 'job.get'), id = A.id('id'); A.done(); const j = jobOf(id), currency = currencyOf(j), text = (v) => plainText(BigInt(v), currency);
       return { id: j.id, ledgerId: j.ledgerId, name: j.name, employer: j.employer, kind: j.kind, rateText: text(j.rate), accountId: j.depositAccountId, categoryId: j.categoryId, choices: periodChoices(j.payRule), lagDays: j.payLagDays, weekend: j.weekend, weekStart: j.weekStart,
-        overtime: j.overtime.enabled, overtimeAfter: j.overtime.afterHours.replace('.', dec), overtimeMultiplier: j.overtime.multiplier.replace('.', dec), nightExtraText: j.nightExtra.enabled ? text(j.nightExtra.perHour) : '', tips: j.tipsEnabled, tipsInPay: j.tipsInPay,
+        overtime: j.overtime.enabled, overtimeAfter: j.overtime.afterHours.replace('.', dec), overtimeMultiplier: j.overtime.multiplier.replace('.', dec), nightExtraText: j.nightExtra.enabled ? text(j.nightExtra.perHour) : '', nightFrom: j.nightExtra.from, nightTo: j.nightExtra.to, tips: j.tipsEnabled, tipsInPay: j.tipsInPay,
         takeHomeType: j.takeHome?.type || 'none', takeHomeText: !j.takeHome ? '' : j.takeHome.type === 'amount' ? text(j.takeHome.value) : j.takeHome.value.replace('.', dec),
         instant: j.payout.mode === 'instant', feeType: j.payout.fee?.type || 'flat', feeText: !j.payout.fee ? '' : j.payout.fee.type === 'flat' ? (j.payout.fee.value === '0' ? '' : text(j.payout.fee.value)) : j.payout.fee.value.replace('.', dec), endedOn: j.endedOn };
     },

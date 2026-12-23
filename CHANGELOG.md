@@ -7,6 +7,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 Nothing released yet. The roadmap lists what is planned.
 
+### 0.4.0-alpha.3
+From the first full test (issues 3 to 10):
+- The list of transactions is loaded as soon as the books open. It could look empty after unlocking.
+- Accounts can be renamed, corrected, closed, reopened and deleted; categories renamed, moved and deleted. New personal books can start with a plain set of categories.
+- The usual bank holidays (United States, England and Wales, euro payment days) can be added when the books are made or later.
+- Preferences and Help use the window. Text size, a Theme button, Preferences under Edit, and File, Close books.
+- Ctrl+= zooms in as well as Ctrl++.
+- A week of shifts can be entered at once, with night hours worked out from the job's night times.
+- On the calendar a day offers to add a bill or a transaction; paid and skipped bills say so.
+- New books are not offered a cloud-synced Documents folder; the chosen folder is shown; the window comes back where it was; All accounts shows the total when there is one currency; moves between your own accounts are not shown as spending; "Check now" no longer says "up to date" when there is nothing to compare with.
+
 ### 0.4.0-alpha.2
 - Closing and locking can no longer lose changes. If a save fails, the app says why and stays open, and offers to save a copy somewhere else. "Quit and lose the latest changes" and "Lock and lose them" are gone.
 - A file that another program or computer has changed is no longer written over.

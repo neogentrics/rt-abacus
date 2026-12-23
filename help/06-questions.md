@@ -2,7 +2,7 @@
 
 ## Does it go online?
 
-Only if you turn on update checks in **Settings**, and then only to look for a new version on GitHub. Your books are never sent anywhere.
+Only if you turn on update checks in **Preferences**, and then only to look for a new version on GitHub. Your books are never sent anywhere.
 
 ## Does it connect to my bank?
 
@@ -17,6 +17,6 @@ No. RT Abacus keeps records and does arithmetic with them. Check anything that m
 - `Ctrl+N` add a transaction, `Ctrl+T` a transfer, `Ctrl+B` a bill
 - `Ctrl+Z` undo, `Ctrl+F` find, `Ctrl+L` lock
 - `Ctrl+1` to `Ctrl+4` Money, Bills, Calendar, Pay
-- `Ctrl+,` Settings, `F1` help
+- `Ctrl+,` Preferences, `F1` help
 - `Ctrl+Shift+N` new books, `Ctrl+O` open books
 - On a Mac, use `Cmd` for `Ctrl`.

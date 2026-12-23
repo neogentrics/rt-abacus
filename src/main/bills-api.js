@@ -73,7 +73,9 @@ function billCommands({ Args, LIMIT, AppError, ledgerOf, wrapLedger, commit, pos
       const A = new Args(a, 'bills.range'), lid = ledgerId(A), from = A.day('from'), to = A.day('to'); A.done();
       if (from > to || to > addDays(from, MAX_RANGE)) throw new AppError('bad_request', 'bills.range: ask for at most two months.');
       const ledger = ledgerOf(), now = today(), v = view(ledger);
-      return wrapLedger(() => ({ today: now, items: ledger.upcoming({ ledgerId: lid, from, to, today: now }).map(v.item), holidays: ledger.holidays().filter((h) => h.date >= from && h.date <= to) }));
+      return wrapLedger(() => ({ today: now, items: ledger.upcoming({ ledgerId: lid, from, to, today: now }).map(v.item),
+        pay: ledger.payouts({ ledgerId: lid, from, to, today: now }).filter((p) => p.expected > 0n || p.status === 'received').map((p) => ({ jobId: p.jobId, name: p.name, date: p.payDate, currency: p.currency, digits: money.digits(p.currency), amount: String(p.received ?? p.expected), status: p.status, late: p.late })),
+        holidays: ledger.holidays().filter((h) => h.date >= from && h.date <= to) }));
     },
     'bill.get': (a) => {
       const A = new Args(a, 'bill.get'), id = A.id('id'); A.done(); const b = billOf(id);

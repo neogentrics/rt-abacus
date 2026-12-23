@@ -142,12 +142,13 @@ export async function calendarView(host) {
     small('Earlier', 'The month before', () => go(addDays(firstDay, -1).slice(0, 7)), { id: 'cal-prev' }), small('Today', 'This month', () => go(today.slice(0, 7)), { id: 'cal-today' }), small('Later', 'The month after', () => go(nextMonth), { id: 'cal-next' }));
   const days = []; for (let d = from; d <= to; d = addDays(d, 1)) days.push(d);
   const cell = (d) => {
-    const holiday = v.holidays.find((x) => x.date === d), items = v.items.filter((i) => i.date === d);
+    const holiday = v.holidays.find((x) => x.date === d), items = v.items.filter((i) => i.date === d), pay = v.pay.filter((p) => p.date === d);
     return h('td', { class: `${d.slice(0, 7) === month ? '' : 'other'}${d === today ? ' today' : ''}`, dataset: { day: d } }, h('span', { class: 'n' }, h('span', { 'aria-hidden': 'true', text: String(Number(d.slice(8))) }), h('span', { class: 'sr-only', text: day(d) })), holiday ? h('span', { class: 'sub', text: holiday.name || 'Holiday' }) : null,
+      ...pay.map((p) => { const words = p.status === 'received' ? 'Pay arrived' : p.late ? 'Pay is late' : 'Pay expected'; return h('button', { type: 'button', class: `cal-item cal-pay${p.late ? ' overdue' : ''}`, 'aria-label': `${words}: ${p.name}, ${fmt(p)}. Open jobs and pay.`, on: { click: () => { state.ui.view = 'jobs'; hooks.render(); } } }, h('span', { text: `+ ${p.name}` }), h('span', { class: 'a', text: fmt(p) })); }),
       ...items.map((i) => h('button', { type: 'button', class: `cal-item due-${i.status}${i.overdue ? ' overdue' : ''}`, 'aria-label': `${i.name}, ${fmt(i)}, ${statusWords(i)}`, on: { click: () => itemDialog(i) } }, h('span', { text: i.name }), h('span', { class: 'a', text: fmt(i) }))));
   };
   const rows = []; for (let i = 0; i < days.length; i += 7) rows.push(h('tr', {}, ...days.slice(i, i + 7).map(cell)));
-  clear(host).append(head, h('table', { class: 'calendar', id: 'calendar' }, h('caption', { class: 'sr-only', text: 'Bills by day' }), h('thead', {}, h('tr', {}, ...days.slice(0, 7).map((d) => h('th', { scope: 'col', text: weekdayName(d, 'short') })))), h('tbody', {}, ...rows)));
+  clear(host).append(head, h('table', { class: 'calendar', id: 'calendar' }, h('caption', { class: 'sr-only', text: 'Pay and bills by day' }), h('thead', {}, h('tr', {}, ...days.slice(0, 7).map((d) => h('th', { scope: 'col', text: weekdayName(d, 'short') })))), h('tbody', {}, ...rows)));
 }
 function itemDialog(i) {
   return modal(`${i.name}, ${day(i.date)}`, (dlg, close) => {

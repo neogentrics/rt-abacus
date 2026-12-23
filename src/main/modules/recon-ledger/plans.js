@@ -154,10 +154,13 @@ function attach(api, c) {
     fundsWarnings({ ledgerId, today, horizonDays = 60 } = {}) {
       if (!isDay(today)) throw bad('invalid', 'today is a day'); const S = needSchedule(), items = api.upcoming({ ledgerId, from: addDays(today, -90), to: addDays(today, horizonDays), today }).filter((i) => i.status === 'due');
       const committed = new Map(), out = [];
+      // pay still to come (after today) that should be in the account by the day a bill falls due
+      const pay = d.jobs.length ? api.payouts({ ledgerId, from: addDays(today, 1), to: addDays(today, horizonDays), today }).filter((p) => p.status === 'expected' && p.accountId && p.expected > 0n) : [];
       for (const it of items) {
         const acct = accounts.get(it.accountId); if (!SAVING_TYPES.includes(acct.type)) continue;
-        const asOf = it.date > today ? it.date : today, have = api.balance(it.accountId, { asOf }) - (committed.get(it.accountId) || 0n); committed.set(it.accountId, (committed.get(it.accountId) || 0n) + it.amount);
-        if (have < it.amount) out.push({ billId: it.billId, name: it.name, on: it.on, date: it.date, readyBy: it.readyBy, accountId: it.accountId, currency: it.currency, amount: it.amount, available: have, shortBy: it.amount - have, active: today >= it.readyBy, overdue: it.overdue });
+        const coming = pay.filter((p) => p.accountId === it.accountId && p.payDate <= it.date).reduce((n, p) => n + p.expected, 0n);
+        const asOf = it.date > today ? it.date : today, have = api.balance(it.accountId, { asOf }) + coming - (committed.get(it.accountId) || 0n); committed.set(it.accountId, (committed.get(it.accountId) || 0n) + it.amount);
+        if (have < it.amount) out.push({ billId: it.billId, name: it.name, on: it.on, date: it.date, readyBy: it.readyBy, accountId: it.accountId, currency: it.currency, amount: it.amount, available: have, expectedPay: coming, shortBy: it.amount - have, active: today >= it.readyBy, overdue: it.overdue });
       }
       return out;
     },
@@ -188,10 +191,14 @@ function attach(api, c) {
     out.payout = { mode: po.mode }; if (po.mode === 'instant') { const f = po.fee || {}; if (!['flat', 'percent'].includes(f.type)) throw bad('invalid', 'the instant pay fee is flat or a percent'); out.payout.fee = f.type === 'flat' ? { type: 'flat', value: nonNegative(f.value, 'a flat fee') } : { type: 'percent', value: decimalOk(f.value, 'the fee percent', 100) }; }
     out.takeHome = null; if (j.takeHome) { const t = j.takeHome; if (!['amount', 'percent'].includes(t.type)) throw bad('invalid', 'take-home is an amount or a percent'); out.takeHome = t.type === 'amount' ? { type: 'amount', value: posAmount(t.value, 'take-home') } : { type: 'percent', value: decimalOk(t.value, 'take-home percent', 100) }; }
     out.endedOn = null; if (j.endedOn !== null && j.endedOn !== undefined) { if (!isDay(j.endedOn)) throw bad('invalid', 'the last day must be a day'); out.endedOn = j.endedOn; }
+    out.weekStart = intIn(j.weekStart ?? 1, 0, 6, 'the first day of the work week'); out.tipsInPay = j.tipsInPay !== false; out.categoryId = null;
+    if (j.categoryId) { const cat = need(categories, j.categoryId, 'category'); if (cat.ledgerId !== lg.id) throw bad('invalid', 'a category of another ledger'); out.categoryId = cat.id; }
+    const marks = j.received ?? []; if (!Array.isArray(marks)) throw bad('invalid', 'received'); const seenPay = new Set();
+    out.received = marks.map((r) => { if (!isDay(r.on) || seenPay.has(r.on) || typeof r.txId !== 'string') throw bad('invalid', 'a received mark names a day once and a transaction'); seenPay.add(r.on); return { on: r.on, txId: r.txId, made: Boolean(r.made) }; });
     for (const k of ['createdBy', 'createdAt', 'updatedAt']) out[k] = j[k]; return out;
   }
   function cleanShift(s) {
-    const job = need(jobs, s.jobId, 'job'); if (!isDay(s.date)) throw bad('invalid', 'a shift is on a day');
+    jobs = index(d.jobs); const job = need(jobs, s.jobId, 'job'); if (!isDay(s.date)) throw bad('invalid', 'a shift is on a day');
     const out = { id: s.id, jobId: job.id, date: s.date, minutes: intIn(s.minutes ?? 0, 0, 1440, 'minutes worked'), nightMinutes: intIn(s.nightMinutes ?? 0, 0, 1440, 'night minutes'), gigs: intIn(s.gigs ?? 0, 0, 1000, 'gigs'), tips: '0', memo: text(s.memo, 500, 'memo') };
     if (out.nightMinutes > out.minutes) throw bad('invalid', 'night minutes cannot be more than the minutes worked');
     if (s.tips !== undefined && s.tips !== null) { if (!isIntStr(s.tips) || BigInt(s.tips) < 0n || BigInt(s.tips) > INT64) throw bad('invalid', 'tips must be a whole number'); out.tips = String(BigInt(s.tips)); }
@@ -203,19 +210,21 @@ function attach(api, c) {
   Object.assign(api, {
     addJob(spec, opt) {
       const by = actor(opt); if (d.jobs.length >= MAX.jobs) throw bad('limit'); const at = now();
-      const j = cleanJob({ ...spec, id: newId(), rate: money64(spec.rate), takeHome: spec.takeHome && { ...spec.takeHome, value: money64(spec.takeHome.value) }, payout: spec.payout && spec.payout.fee ? { ...spec.payout, fee: { ...spec.payout.fee, value: money64(spec.payout.fee.value) } } : spec.payout, nightExtra: spec.nightExtra && { ...spec.nightExtra, perHour: money64(spec.nightExtra.perHour) }, createdBy: by, createdAt: at, updatedAt: at });
+      const j = cleanJob({ ...spec, id: newId(), rate: money64(spec.rate), takeHome: spec.takeHome && { ...spec.takeHome, value: money64(spec.takeHome.value) }, payout: spec.payout && spec.payout.fee ? { ...spec.payout, fee: { ...spec.payout.fee, value: money64(spec.payout.fee.value) } } : spec.payout, nightExtra: spec.nightExtra && { ...spec.nightExtra, perHour: money64(spec.nightExtra.perHour) }, createdBy: by, createdAt: at, updatedAt: at, received: [] });
       d.jobs.push(j); jobs.set(j.id, j); record(by, 'addJob', j.id, null, j, null); return j.id;
     },
     editJob(id, patch, opt) {
-      const by = actor(opt), j = need(jobs, id, 'job'), cand = { ...clone(j), ...clone(patch), updatedAt: now() }; for (const k of ['rate']) if (k in patch) cand[k] = money64(patch[k]);
-      if (patch.takeHome) cand.takeHome = { ...patch.takeHome, value: money64(patch.takeHome.value) }; if (patch.payout && patch.payout.fee) cand.payout = { ...patch.payout, fee: { ...patch.payout.fee, value: money64(patch.payout.fee.value) } };
-      if (patch.nightExtra) cand.nightExtra = { ...patch.nightExtra, perHour: money64(patch.nightExtra.perHour) };
-      for (const k of ['id', 'ledgerId', 'createdBy', 'createdAt']) if (k in patch) throw bad('invalid', `${k} cannot be edited`);
+      // amounts arrive as BigInt and are turned into text before anything is copied
+      const given = { ...patch }; if ('rate' in given) given.rate = money64(given.rate);
+      if (given.takeHome) given.takeHome = { ...given.takeHome, value: money64(given.takeHome.value) }; if (given.payout && given.payout.fee) given.payout = { ...given.payout, fee: { ...given.payout.fee, value: money64(given.payout.fee.value) } };
+      if (given.nightExtra) given.nightExtra = { ...given.nightExtra, perHour: money64(given.nightExtra.perHour) };
+      const by = actor(opt); jobs = index(d.jobs); const j = need(jobs, id, 'job'), cand = { ...clone(j), ...clone(given), updatedAt: now() };
+      for (const k of ['id', 'ledgerId', 'createdBy', 'createdAt', 'received']) if (k in patch) throw bad('invalid', `${k} cannot be edited`);
       const next = cleanJob(cand), before = {}, after = {}; for (const k of Object.keys(next)) if (k !== 'updatedAt' && JSON.stringify(j[k]) !== JSON.stringify(next[k])) { before[k] = clone(j[k]); after[k] = clone(next[k]); }
       if (!Object.keys(after).length) return null; d.jobs[d.jobs.indexOf(j)] = next; jobs.set(id, next); return record(by, 'editJob', id, before, after, null);
     },
     endJob(id, on, opt) { return api.editJob(id, { endedOn: on }, opt); },
-    removeJob(id, opt) { const by = actor(opt), j = need(jobs, id, 'job'); if (d.shifts.some((s) => s.jobId === id)) throw bad('has_history', 'this job has shifts on record: end it instead'); d.jobs.splice(d.jobs.indexOf(j), 1); jobs.delete(id); record(by, 'removeJob', id, j, null, null); },
+    removeJob(id, opt) { const by = actor(opt); jobs = index(d.jobs); const j = need(jobs, id, 'job'); if (d.shifts.some((s) => s.jobId === id) || j.received.length) throw bad('has_history', 'this job has shifts or pay on record: end it instead'); d.jobs.splice(d.jobs.indexOf(j), 1); jobs.delete(id); record(by, 'removeJob', id, j, null, null); },
     jobs: (ledgerId) => clone(d.jobs.filter((j) => !ledgerId || j.ledgerId === ledgerId)),
     addShift(spec, opt) {
       const by = actor(opt); if (d.shifts.length >= MAX.shifts) throw bad('limit'); const at = now(), s = cleanShift({ ...spec, id: newId(), tips: money64(spec.tips), createdBy: by, createdAt: at, updatedAt: at });
@@ -232,7 +241,10 @@ function attach(api, c) {
   });
 
   // ---- keeping the links true when a transaction goes away ----
-  api._unlinkPaid = (txId) => { for (const b of d.bills) if (b.paid.some((p) => p.txId === txId)) { const next = { ...b, paid: b.paid.filter((p) => p.txId !== txId) }; reindex(next); } };
+  api._unlinkPaid = (txId) => {
+    for (const b of d.bills) if (b.paid.some((p) => p.txId === txId)) reindex({ ...b, paid: b.paid.filter((p) => p.txId !== txId) });
+    d.jobs.forEach((j, i) => { if (j.received.some((r) => r.txId === txId)) { d.jobs[i] = { ...j, received: j.received.filter((r) => r.txId !== txId) }; jobs.set(j.id, d.jobs[i]); } });
+  };
 
   // ---- the part of the books' check that covers these records ----
   api._checkPlans = (add) => {
@@ -246,7 +258,7 @@ function attach(api, c) {
       if (!users.has(b.createdBy)) add('bad_ref', b.id, 'unknown user');
       for (const p of b.paid) { const t = txs.get(p.txId); if (!t) add('bad_ref', b.id, 'paid mark for a transaction that is gone'); else if (t.type !== 'entry') add('bad_ref', b.id, 'paid mark that is not a payment'); } // it may have been paid from another account than the bill's usual one
     }
-    for (const j of d.jobs) { try { const v = cleanJob(j); if (canon(v) !== canon(j)) add('not_normal', j.id, 'a job has unexpected fields'); } catch (e) { add('bad_job', j.id, e.message); } if (!users.has(j.createdBy)) add('bad_ref', j.id, 'unknown user'); }
+    for (const j of d.jobs) { try { const v = cleanJob(j); if (canon(v) !== canon(j)) add('not_normal', j.id, 'a job has unexpected fields'); for (const r of v.received) if (txs.get(r.txId)?.type !== 'entry') add('bad_ref', j.id, 'pay marked for a transaction that is gone'); } catch (e) { add('bad_job', j.id, e.message); } if (!users.has(j.createdBy)) add('bad_ref', j.id, 'unknown user'); }
     for (const s of d.shifts) { try { const v = cleanShift(s); if (canon(v) !== canon(s)) add('not_normal', s.id, 'a shift has unexpected fields'); } catch (e) { add('bad_shift', s.id, e.message); } if (!users.has(s.createdBy)) add('bad_ref', s.id, 'unknown user'); }
   };
 }

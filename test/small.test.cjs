@@ -44,3 +44,11 @@ test('the shared theme is exactly the pinned tag (offline)', async () => {
 test('the shared updater and update card are the copies recon-core v0.7.0 gave, unedited', async () => {
   const { verify, TAG } = await import('../scripts/core-sync.mjs'); assert.equal(TAG, 'v0.7.0'); assert.deepEqual(verify(path.join(__dirname, '..')), []);
 });
+
+test('the AppImage trim still fits the installed electron-builder, and takes only the unused libraries', () => {
+  const { trim, DROP, HELPER } = require('../scripts/trim-appimage.cjs');
+  assert.match(trim(require('node:fs').readFileSync(HELPER, 'utf8')), /scripts\/trim-appimage\.cjs/);
+  for (const f of ['libappindicator3.so.1', 'libindicator3.so.7.0.0', 'libgconf-2.so.4']) assert.ok(DROP.test(f), f);
+  for (const f of ['libnotify.so.4', 'libXss.so.1', 'libXtst.so.6']) assert.ok(!DROP.test(f), f);
+});
+

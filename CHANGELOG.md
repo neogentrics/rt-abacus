@@ -7,6 +7,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 Nothing released yet. The roadmap lists what is planned.
 
+### Added (0.4.0 alpha, in progress)
+- Jobs and pay: hourly, salary and per-job work, tips, overtime past 40 hours in a week (or your own number), a night extra, pay periods and pay days moved off weekends and holidays, instant pay with its fee.
+- Shifts, what each pay should be and how it was worked out, expected pay on the calendar, and matching it to the deposit that arrived (or adding it). Expected pay counts when bills are checked for enough money.
+- Figures are before tax unless you say what reaches you, as a set amount or a percent.
+
+### Linux packages
+- A Fedora `.rpm` beside the `.deb`, AppImage and `.tar.gz`. The AppImage no longer needs libfuse2. Checked on a clean Fedora 45 in a container.
+- The AppImage no longer carries the tray-icon and GConf libraries the app never used; with them went its only GPL code.
+
 ### Added (0.3.0 alpha, in progress)
 - Bills and subscriptions: repeat rules (weekly to yearly, last day of the month, the same weekday each month), a coming-up list and a month calendar, mark paid (adds the transaction), skip or change one date, stop or delete a bill.
 - A warning when an account will not hold a bill, a monthly set-aside figure for the next twelve months, and your own list of holidays for the weekend rules.

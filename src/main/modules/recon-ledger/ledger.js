@@ -17,7 +17,7 @@
 
 const crypto = require('node:crypto');
 
-const FORMAT = 'rt-ledger', VERSION = 2; // 2 added bills, holidays, jobs and shifts; a version 1 file is brought up when it is opened
+const FORMAT = 'rt-ledger', VERSION = 3; // 2 added bills, holidays, jobs and shifts; 3 added what pay needs on a job; older files are brought up when opened
 const LIMITS = Object.freeze({ maxBytes: 200 * 1024 * 1024, name: 100, payee: 200, memo: 2000, splits: 100, transactions: 2000000, users: 20, ledgers: 50, accounts: 500, categories: 2000 });
 const ACCOUNT_TYPES = Object.freeze(['checking', 'savings', 'cash', 'credit', 'loan', 'other']);
 const LEDGER_KINDS = Object.freeze(['personal', 'business']);
@@ -274,6 +274,7 @@ function createLedger({ money, now = () => new Date().toISOString(), newId = () 
     get revision() { return d.history.length; },
     get id() { return d.id; },
   };
+  require('./pay').attach(api, { d, need, bad, actor, isDay, clone, now, record, accounts, ledgers, txs, schedule });
   require('./plans').attach(api, { d, need, bad, actor, text, isDay, isIntStr, isDec, clone, canon, now, newId, record, accounts, ledgers, categories, users, txs, schedule, money });
   return api;
 }
@@ -287,6 +288,7 @@ function fromBytes(bytes, opts = {}) {
   if (!Number.isInteger(data.version) || data.version < 1) throw bad('not_ledger', 'bad version');
   if (data.version > VERSION) throw bad('too_new', 'these books were saved by a newer version of the app');
   if (data.version === 1) Object.assign(data, { version: 2, bills: [], holidays: [], jobs: [], shifts: [] });
+  if (data.version === 2 && Array.isArray(data.jobs)) { data.version = 3; for (const j of data.jobs) if (j && typeof j === 'object') Object.assign(j, { weekStart: j.weekStart ?? 1, tipsInPay: j.tipsInPay ?? true, categoryId: j.categoryId ?? null, received: j.received ?? [] }); }
   for (const k of ['users', 'ledgers', 'accounts', 'categories', 'transactions', 'history', 'bills', 'holidays', 'jobs', 'shifts']) if (!Array.isArray(data[k])) throw bad('not_ledger', `${k} missing`);
   if (!data.users.length) throw bad('not_ledger', 'no users');
   const led = createLedger({ ...opts, data }), problems = led.check();

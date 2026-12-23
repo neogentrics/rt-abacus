@@ -11,7 +11,7 @@ h1, h2, h3 { color: var(--heading); margin: 0 0 .5em; }
 h1 { font-size: 1.9em; } h2 { font-size: 1.25em; } h3 { font-size: 1.05em; }
 .fine, .hint { font-size: .88em; color: var(--text-soft); margin: .4em 0; }
 .spacer { flex: 1; }
-input[type="text"], input[type="password"], input[type="search"], input[type="date"], select, textarea { font: inherit; background: var(--page); color: var(--text); border: 1px solid var(--rule-strong); border-radius: 6px; padding: 6px 8px; box-sizing: border-box; max-width: 100%; }
+input[type="text"], input[type="password"], input[type="search"], input[type="date"], input[type="number"], select, textarea { font: inherit; background: var(--page); color: var(--text); border: 1px solid var(--rule-strong); border-radius: 6px; padding: 6px 8px; box-sizing: border-box; max-width: 100%; }
 textarea { width: 100%; resize: vertical; }
 select { max-width: 100%; }
 
@@ -96,6 +96,7 @@ table.calendar td { border: 1px solid var(--rule); height: 5.5em; vertical-align
 table.calendar td.other { opacity: .55; } table.calendar td.today { outline: 2px solid var(--accent); outline-offset: -2px; }
 table.calendar .n { display: block; font-size: .85em; color: var(--text-soft); } table.calendar .sub { display: block; font-size: .78em; color: var(--text-soft); }
 .cal-item { display: block; width: 100%; text-align: left; font: inherit; font-size: .82em; margin-top: 2px; padding: 2px 4px; background: transparent; color: var(--text); border: 1px solid var(--rule-strong); border-radius: 5px; cursor: pointer; overflow-wrap: anywhere; }
+.cal-item.cal-pay { border-color: var(--ok, #4fd1a5); border-style: solid; }
 .cal-item .a { display: block; font-variant-numeric: tabular-nums; } .cal-item.overdue { border-color: var(--bad, #ff8080); border-width: 2px; } .cal-item.due-paid { border-style: dashed; } .cal-item.due-paid span:first-child::before { content: "\2713  "; } .cal-item.due-skipped { text-decoration: line-through; color: var(--muted); }
 
 /* ---- printing the recovery key: only the key sheet ---- */

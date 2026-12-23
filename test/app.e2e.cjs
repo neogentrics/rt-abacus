@@ -127,6 +127,21 @@ async function namedControls(where) {
     await win.click('#view-bills'); await win.click('#holidays'); await dlg().getByLabel('Date').fill(inDays(40)); await dlg().getByLabel('Name (optional)').fill('Closed day'); await win.click('#holiday-add'); await win.waitForFunction(() => /Closed day/.test(document.querySelector('.holiday-list').textContent)); await win.click('#holidays-done');
     await win.click('#view-tx'); await win.waitForSelector('#tx-table'); assert.ok((await rows()).some((r) => /Rent/.test(r.join(' '))), 'the payment is an ordinary transaction');
   });
+  await step('pay: add a job and a shift, see what should land, match it, and undo', async () => {
+    const pad = (n) => String(n).padStart(2, '0'), iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`, inDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return iso(d); };
+    const gone = () => win.waitForSelector('dialog[open]', { state: 'detached' });
+    await win.click('#view-jobs'); await win.waitForSelector('#add-job'); assert.match(await win.textContent('.empty'), /No jobs yet/);
+    await win.click('#add-job'); await dlg().getByLabel('Name', { exact: true }).fill('Cafe'); await dlg().getByLabel('Rate per hour').fill('-2'); await win.click('#form-save'); await win.waitForFunction(() => /without a sign/.test(document.getElementById('form-error').textContent));
+    await dlg().getByLabel('Rate per hour').fill('18.50'); await dlg().getByLabel('Paid into').selectOption({ label: 'Checking (USD)' }); await dlg().getByLabel('Last day of a pay period').fill(inDays(-1)); await dlg().getByLabel('There are tips').check(); await namedControls('add a job'); await shot('16-job-form'); await win.click('#form-save'); await gone();
+    await win.click('#add-shift'); await dlg().getByLabel('Date').fill(inDays(-2)); await dlg().getByLabel('Hours', { exact: true }).fill('8'); await dlg().getByLabel('Tips').fill('12.00'); await namedControls('add a shift'); await win.click('#form-save'); await gone();
+    await win.waitForSelector('#pay-table'); const row = win.locator('#pay-table tr', { hasText: '$160.00' }); assert.equal(await row.count(), 1, 'eight hours at 18.50 and 12.00 of tips'); await shot('17-pay');
+    await win.click('#view-calendar'); await win.waitForSelector('#calendar'); if (!(await win.locator('.cal-pay').count())) { await win.click('#cal-next'); await win.waitForSelector('.cal-pay'); } assert.match(await win.locator('.cal-pay').first().textContent(), /Cafe.*\$160\.00/); await shot('19-calendar-pay'); await win.locator('.cal-pay').first().click(); await win.waitForSelector('#pay-table'); await win.evaluate(() => { document.activeElement?.blur(); });
+    await row.getByRole('button', { name: /is worked out$/ }).click(); assert.match(await win.textContent('#pay-detail'), /Pay before tax\$160\.00/); await dlg().getByRole('button', { name: 'Close' }).click(); await gone();
+    await row.getByRole('button', { name: /arrived$/ }).click(); await dlg().getByLabel(/Amount that arrived/).fill('155.00'); await namedControls('pay arrived'); await win.click('#form-save'); await gone();
+    await win.waitForSelector('#received-table'); assert.match(await win.textContent('#received-table'), /Short by \$5\.00/); await shot('18-pay-arrived');
+    await win.locator('#received-table').getByRole('button', { name: /^Undo/ }).click(); await dlg().getByRole('button', { name: 'Undo it' }).click(); await win.waitForSelector('#received-table', { state: 'detached' });
+    await win.click('#view-tx'); await win.waitForSelector('#tx-table'); assert.ok(!(await rows()).some((r) => /155\.00/.test(r.join(' '))), 'the added deposit was voided with the undo');
+  });
   await step('every change ends up saved, and the footer says so', async () => { await win.waitForFunction(() => document.getElementById('status-save').textContent === 'All changes saved'); });
   await step('settings: the look changes at once and is remembered; the quiet time; the notice', async () => {
     await win.click('#open-settings'); await namedControls('settings'); const radios = dlg().getByRole('radio'); await radios.first().waitFor(); const count = await radios.count(); assert.ok(count > 25, `the picker lists the colours, looks and typefaces (${count})`);

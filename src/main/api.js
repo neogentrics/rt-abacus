@@ -9,6 +9,7 @@ const crypto = require('node:crypto');
 const path = require('node:path');
 const { AppError } = require('./session');
 const { billCommands } = require('./bills-api');
+const { jobCommands } = require('./jobs-api');
 
 const LIMIT = Object.freeze({ name: 100, payee: 200, memo: 2000, text: 200, ids: 64, rows: 500, splits: 50, secret: 1000 });
 const isDay = (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && new Date(`${s}T00:00:00Z`).toISOString().slice(0, 10) === s && s >= '1901-01-01';
@@ -48,7 +49,9 @@ function createApi({ session, settings, dialogs, money, L, vault, currencies = [
       throw new AppError('bad_amount', `“${text.slice(0, 20)}” is not an amount.`);
     }
   };
-  const positive = (text, currency) => { const v = parse(text, currency); if (v <= 0n) throw new AppError('bad_amount', 'The amount must be more than zero.'); return v; };
+  const positive = (text, currency) => { // a rate, a bill, a pay: there is no direction to choose
+    if (typeof text === 'string' && /^\s*[(+\-\u2212]|[)\-]\s*$/.test(text)) throw new AppError('bad_amount', 'Type the amount without a sign.');
+    const v = parse(text, currency); if (v <= 0n) throw new AppError('bad_amount', 'The amount must be more than zero.'); return v; };
   const category = (A) => { const v = A.raw('categoryId'); if (v === undefined) return { given: false, id: null }; if (v !== null && (typeof v !== 'string' || !v || v.length > LIMIT.ids)) throw new AppError('bad_request', 'A category is not valid.'); return { given: true, id: v }; };
   const ledgerOf = () => session.need();
   const wrapLedger = (fn) => { try { return fn(); } catch (e) { if (e instanceof AppError) throw e; if (e && e.name === 'LedgerError') throw new AppError(`ledger_${e.code}`, ledgerMessage(e)); throw e; } };
@@ -214,6 +217,7 @@ function createApi({ session, settings, dialogs, money, L, vault, currencies = [
     'update.openPage': async (a) => { new Args(a, 'update.openPage').done(); if (!updates) return false; await openPage(updates.pageUrl()); return true; },
   };
   Object.assign(commands, billCommands({ Args, LIMIT, AppError, ledgerOf, wrapLedger, commit, positive, plainText, money, today }));
+  Object.assign(commands, jobCommands({ Args, LIMIT, AppError, ledgerOf, wrapLedger, commit, positive, plainText, money, locale, today }));
   const names = Object.freeze(Object.keys(commands));
   async function call(name, args) {
     if (typeof name !== 'string' || !Object.prototype.hasOwnProperty.call(commands, name)) throw new AppError('bad_request', 'Unknown command.');

@@ -1,7 +1,7 @@
 {
   "name": "rt-abacus",
   "productName": "RT Abacus",
-  "version": "0.3.0-alpha.1",
+  "version": "0.4.0-alpha.1",
   "description": "A budget and money tracker kept in one file on your own computer, locked with your own passphrase.",
   "author": "Recon Towers Dev Department <author@neogentrics.com>",
   "license": "SEE LICENSE IN LICENSE",
@@ -26,7 +26,7 @@
     "installer:check": "bash scripts/check-installer.sh",
     "dist:win": "node scripts/trim-installer.cjs && electron-builder --win --x64 --publish never",
     "dist:mac": "electron-builder --mac --publish never",
-    "dist:linux": "electron-builder --linux --x64 --publish never"
+    "dist:linux": "node scripts/trim-appimage.cjs && electron-builder --linux --x64 --publish never"
   },
   "devDependencies": {
     "electron": "^45.3.3",
@@ -124,6 +124,7 @@
     "linux": {
       "target": [
         "AppImage",
+        "rpm",
         "deb",
         "tar.gz"
       ],
@@ -146,6 +147,28 @@
     },
     "deb": {
       "artifactName": "RT-Abacus-${version}-linux-${arch}.${ext}"
+    },
+    "toolsets": {
+      "appimage": "1.0.3"
+    },
+    "rpm": {
+      "depends": [
+        "gtk3",
+        "libnotify",
+        "nss",
+        "libXScrnSaver",
+        "(libXtst or libXtst6)",
+        "xdg-utils",
+        "at-spi2-core",
+        "(libuuid or libuuid1)",
+        "alsa-lib",
+        "mesa-libgbm",
+        "libsecret"
+      ],
+      "fpm": [
+        "--rpm-rpmbuild-define",
+        "_build_id_links none"
+      ]
     }
   },
   "overrides": {

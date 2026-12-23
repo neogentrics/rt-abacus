@@ -15,7 +15,7 @@ function makeUpdates({ settings, Updater, send, env = process.env, manualMs = 90
   let updater = null, started = false, manualUntil = 0, status = { state: 'idle' };
   const off = () => !!env.RTABACUS_DISABLE_UPDATES;
   const get = () => {
-    if (!updater) updater = new Updater((s) => { status = s; send(s); }, { owner: OWNER, repo: REPO, userAgent: 'RTAbacus', disableEnv: 'RTABACUS_DISABLE_UPDATES' });
+    if (!updater) updater = new Updater((s) => { status = s; send(s); }, { owner: OWNER, repo: REPO, userAgent: 'RTAbacus', appName: 'RT Abacus', disableEnv: 'RTABACUS_DISABLE_UPDATES' });
     return updater;
   };
   const enabled = () => !off() && settings.get().updateChecks === true;

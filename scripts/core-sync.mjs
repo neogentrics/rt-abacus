@@ -1,4 +1,4 @@
-// Takes the shared updater and update card from neogentrics/recon-core into the app, at a TAG, with the same method module-sync.mjs uses.
+// Takes the shared updater, system check and update card from neogentrics/recon-core into the app, at a TAG, with the same method module-sync.mjs uses.
 //
 //   node scripts/core-sync.mjs            copy the pieces below at the pinned tag and write core.lock
 //   node scripts/core-sync.mjs --check    compare the copies here with that tag; writes nothing
@@ -13,10 +13,11 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-export const REPO = 'neogentrics/recon-core', TAG = 'v0.7.0', LOCK = 'core.lock';
+export const REPO = 'neogentrics/recon-core', TAG = 'v0.8.0', LOCK = 'core.lock';
 // piece: where it is in recon-core, where it goes here, and which files.
 export const PIECES = {
   updater: { from: 'updater', into: 'src/main/core/updater', files: ['safe-logger.js', 'updater.js', 'version.js'] },
+  'system-check': { from: 'system-check', into: 'src/main/core/system-check', files: ['system-check.js', 'system-check.nsh'] }, // the updater needs it
   'update-notice': { from: 'update-notice', into: 'src/renderer/core/update-notice', files: ['update-notice.css', 'update-notice.js'] },
 };
 const sha256 = (b) => crypto.createHash('sha256').update(b).digest('hex');

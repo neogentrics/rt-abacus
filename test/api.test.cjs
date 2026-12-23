@@ -102,6 +102,7 @@ test('update commands: nothing without a yes, the first-run yes is remembered, a
   const s = await api.call('notice.accept'); assert.equal(s.updateChecks, false, 'accepting the notice is not a yes to checking'); assert.equal(seen.started, 0);
   assert.equal((await api.call('settings.set', { updateChecks: true })).updateChecks, true); assert.equal(seen.started, 1);
   assert.deepEqual(await api.call('update.check'), { state: 'available', version: '0.2.1', message: undefined, url: undefined }, 'the page gets the state and version only');
+  updates.check = async () => ({ state: 'unsupported', message: 'RT Abacus needs a newer Windows.' }); assert.equal((await api.call('update.check')).message, 'RT Abacus needs a newer Windows.', 'the reason reaches the person');
   assert.equal(await api.call('update.install'), true); await assert.rejects(() => api.call('update.openPage', { url: 'https://evil.example' }), /Unknown|argument/i); assert.equal(await api.call('update.openPage'), true); assert.deepEqual(seen.opened, ['https://github.com/neogentrics/rt-abacus/releases/latest']);
   const api2 = createApi({ session: ctx.session, settings: makeSettings({ dir: tmp() }), dialogs: {}, money, L, vault, updates }); assert.equal((await api2.call('notice.accept', { updateChecks: true })).updateChecks, true);
   assert.equal((await createApi({ session: ctx.session, settings: makeSettings({ dir: tmp() }), dialogs: {}, money, L, vault }).call('update.check')).state, 'off', 'no updater built in: off');

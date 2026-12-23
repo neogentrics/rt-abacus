@@ -3,8 +3,9 @@
 # scripts/trim-installer.cjs). Run after npm run dist:win. SEVENZIP names the 7-Zip program (default: 7z).
 set -euo pipefail
 zip="${SEVENZIP:-7z}"
-setup=$(ls dist/RT-Abacus-Setup-*.exe)
-portable=$(ls dist/RT-Abacus-*-Portable.exe)
+version=$(node -p "require('./package.json').version") # dist may still hold older builds
+setup=$(ls "dist/RT-Abacus-Setup-$version.exe")
+portable=$(ls "dist/RT-Abacus-$version-Portable.exe")
 look=$(mktemp -d)
 trap 'rm -rf "$look"' EXIT
 

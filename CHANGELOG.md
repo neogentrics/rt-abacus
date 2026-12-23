@@ -17,6 +17,9 @@ Nothing released yet. The roadmap lists what is planned.
 - The AppImage no longer carries the tray-icon and GConf libraries the app never used; with them went its only GPL code.
 - Checked on a Fedora 45 GNOME desktop (a virtual machine): both builds start, and the app now has its own icon in the dock.
 
+### Supported Windows
+- Windows 10 version 22H2 (build 19045) or later, 64-bit; no server editions. The installer and the portable file say so and stop on anything else (a silent install ends with code 1633). An installed copy keeps working and is offered no updates there.
+
 ### Fixed (0.4.0 alpha)
 - On a Linux desktop with a locked keyring, the app could freeze at start behind a system password prompt, and stay frozen after Cancel. The keyring is now only asked when you ask to remember, or to open what was remembered; the app carries on while the prompt is open, and says so if the key was not remembered.
 

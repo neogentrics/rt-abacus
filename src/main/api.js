@@ -212,7 +212,7 @@ function createApi({ session, settings, dialogs, money, L, vault, currencies = [
     'notice.accept': (a) => { const A = new Args(a, 'notice.accept'), updateChecks = A.bool('updateChecks', { dflt: false }); A.done(); const out = settings.set({ noticeAccepted: true, updateChecks }); if (updateChecks && updates) updates.start(); return out; },
     // ----- updates: off until the person says yes (see updates.js) -----
     'update.get': (a) => { new Args(a, 'update.get').done(); return updates ? updates.status() : { state: 'idle', enabled: false }; },
-    'update.check': async (a) => { new Args(a, 'update.check').done(); if (!updates) return { state: 'off' }; const r = await updates.check(); return { state: r.state, version: r.version, message: r.message ? 'Could not reach the release list. Nothing was changed.' : undefined, url: undefined }; },
+    'update.check': async (a) => { new Args(a, 'update.check').done(); if (!updates) return { state: 'off' }; const r = await updates.check(); return { state: r.state, version: r.version, message: r.state === 'unsupported' ? r.message : r.message ? 'Could not reach the release list. Nothing was changed.' : undefined, url: undefined }; },
     'update.install': (a) => { new Args(a, 'update.install').done(); return updates ? updates.installNow() : false; },
     'update.openPage': async (a) => { new Args(a, 'update.openPage').done(); if (!updates) return false; await openPage(updates.pageUrl()); return true; },
   };

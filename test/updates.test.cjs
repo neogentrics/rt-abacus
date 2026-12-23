@@ -54,3 +54,21 @@ test('the name rules let in GitHub and nothing else, and the menu offers restart
   const labels = (update) => menuTemplate({ send() {}, about() {}, update })[3].submenu.map((i) => i.label).filter(Boolean);
   assert.ok(!labels({ state: 'idle' }).some((l) => /Restart/.test(l))); assert.ok(labels({ state: 'ready', version: '0.2.1' }).some((l) => /Restart to Update \(0\.2\.1\)/.test(l))); assert.ok(labels(null).some((l) => /Check for &Updates/.test(l)));
 });
+
+test('on a Windows the app does not support, no update is asked for and the person is told why (the real shared updater)', async () => {
+  const { Updater } = require('../src/main/core/updater/updater'), asked = [];
+  const electron = { app: { isPackaged: true, getVersion: () => '0.4.0' }, net: { fetch: () => { asked.push('fetch'); throw new Error('no'); } } };
+  const at = (build) => new Updater(() => {}, { owner: 'neogentrics', repo: 'rt-abacus', appName: 'RT Abacus', electron, system: { platform: 'win32', env: { RECON_TEST_WINDOWS_BUILD: build, RECON_TEST_WINDOWS_TYPE: 'Client' } } });
+  const old = at('19044'); old.start(); const got = await old.check({ silent: false });
+  assert.equal(got.state, 'unsupported'); assert.match(got.message, /^RT Abacus needs Windows 10 version 22H2 .*build 19044\.$/); assert.deepEqual(asked, [], 'nothing was asked');
+  assert.equal(at('19045').unsupported(), null);
+});
+
+test('a portable file says why and closes on an unsupported Windows; an installed copy is never stopped', () => {
+  const { refusePortable } = require('../src/main/core/system-check/system-check'), done = [];
+  const app = { exit: (code) => done.push(code), getName: () => 'x' }, dialog = { showErrorBox: (title, text) => done.push(text) };
+  const old = { RECON_TEST_WINDOWS_BUILD: '19044', RECON_TEST_WINDOWS_TYPE: 'Client' };
+  assert.equal(refusePortable({ app, dialog, name: 'RT Abacus', env: old, platform: 'win32' }), false, 'installed'); assert.deepEqual(done, []);
+  assert.equal(refusePortable({ app, dialog, name: 'RT Abacus', env: { ...old, PORTABLE_EXECUTABLE_DIR: 'x' }, platform: 'win32' }), true); assert.match(done[0], /^RT Abacus needs/); assert.equal(done[1], 1633);
+});
+

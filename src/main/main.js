@@ -22,6 +22,7 @@ const { makeKeychain } = require('./keychain');
 const { menuTemplate } = require('./menu');
 const { makeUpdates, HOST_RULES } = require('./updates');
 const { Updater } = require('./core/updater/updater');
+const { refusePortable } = require('./core/system-check/system-check');
 
 const RENDERER = path.join(__dirname, '..', 'renderer'), SHARED = path.join(RENDERER, 'shared', 'theme');
 const TEST = !app.isPackaged && process.env.RTABACUS_TEST === '1';          // test hooks exist only in an unpackaged copy
@@ -110,7 +111,9 @@ function open() {
   });
 }
 
-if (!app.requestSingleInstanceLock()) app.quit();
+// A portable file on an unsupported Windows says why and closes; an installed copy is never stopped at start.
+if (refusePortable({ app, dialog, name: 'RT Abacus' })) { /* closing */ }
+else if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.whenReady().then(open);
   app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });

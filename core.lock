@@ -1,13 +1,19 @@
 {
   "source": "neogentrics/recon-core",
-  "tag": "v0.7.0",
-  "commit": "afb97fe6b979ac9ffb4cd38fe5dbd5f57621ad12",
+  "tag": "v0.8.0",
+  "commit": "ba142aadf59bcf4ad160ef184ef7546e1f03dcb1",
   "pieces": {
     "updater": {
       "files": {
         "safe-logger.js": "776ebcc9c0d380aef19633bdd7f518780bd2fe12a8972f56c5c771fa3915f04b",
-        "updater.js": "2ac84e1fbf4eeb6f93b502314819c1b361d4b4d7593a5ae822f329e5071cdf31",
+        "updater.js": "a93604d5dd72502250d3a735262c680cd2224e6d43ce78c23310ab44762855d8",
         "version.js": "89e1091027b948aa21179b93afe2bbf96593d9157aec32284fc29f63d098714c"
+      }
+    },
+    "system-check": {
+      "files": {
+        "system-check.js": "57669bbb3a54c5b0fd28272d0dc763cd952855f9438793c8e551288fee760eeb",
+        "system-check.nsh": "5dfb3cb91f5b0f3eaf488f95540ab4cfe52b3a8b017a42decc458e9864130ba1"
       }
     },
     "update-notice": {
@@ -17,5 +23,5 @@
       }
     }
   },
-  "hash": "01f35830fdbe98ff47a6789ea7773c51a462ad990434ca6511142e16fe2d92c5"
+  "hash": "bd7f49925beab093b44f2f671f611895d922889ebac9453a54bba756bcbea7ee"
 }

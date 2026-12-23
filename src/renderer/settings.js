@@ -59,6 +59,7 @@ export async function settingsDialog() {
 export async function checkForUpdates() {
   try {
     const r = await call('update.check');
+    if (r.state === 'unsupported') return r.message;
     if (r.state === 'off') return 'Update checks are switched off on this computer.';
     if (r.state === 'error') return r.message || 'Could not reach the release list. Nothing was changed.';
     if (r.state === 'current') return 'RT Abacus is up to date.';

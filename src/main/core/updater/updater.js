@@ -9,6 +9,7 @@
 // handed in.
 const { compareVersions: defaultCompare } = require('./version');
 const { safeLogger } = require('./safe-logger');
+const { checkSystem } = require('../system-check/system-check');
 
 const CHECK_EVERY_MS = 6 * 60 * 60 * 1000;
 const FIRST_CHECK_MS = 8000;
@@ -27,6 +28,7 @@ class Updater {
    * @param {string} options.owner  GitHub owner of the releases
    * @param {string} options.repo   GitHub repository of the releases
    * @param {string} [options.userAgent]    the app's name for the releases page request; the version is added ("MyApp/0.2.0")
+   * @param {string} [options.appName]      the app's name as a person reads it, for the message on an unsupported computer
    * @param {string|string[]} [options.disableEnv]  name(s) of environment variables that turn updates off when set
    * @param {(a: string, b: string) => number} [options.compareVersions]  replaces the built-in comparison
    * @param {(autoUpdater: object) => void} [options.configure]  the app's own settings on electron-updater, run after the defaults
@@ -58,9 +60,17 @@ class Updater {
     return [].concat(this.options.disableEnv || []).some((name) => env[name]);
   }
 
+  /** On a computer the app doesn't support, the status that says why; otherwise null. */
+  unsupported() {
+    const name = this.options.appName || this.options.userAgent || this.repo;
+    const result = checkSystem({ name, ...this.system });
+    return result.ok ? null : { state: 'unsupported', message: result.message };
+  }
+
   start() {
     const { app } = this.electron;
-    if (!app.isPackaged || this.disabled()) return;
+    // An unsupported computer keeps the copy it has: nothing is asked for, downloaded or installed there.
+    if (!app.isPackaged || this.disabled() || this.unsupported()) return;
     if (canSelfUpdate(this.system)) {
       try {
         this.autoUpdater = (this.options.loadAutoUpdater || (() => require('electron-updater').autoUpdater))();
@@ -85,6 +95,8 @@ class Updater {
 
   /** Returns a status object; with silent=false the caller shows "up to date" etc. */
   async check({ silent = false } = {}) {
+    const no = this.unsupported();
+    if (no) return no;
     const { app, net } = this.electron;
     const current = app.getVersion();
     try {

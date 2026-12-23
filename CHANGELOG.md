@@ -7,6 +7,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 Nothing released yet. The roadmap lists what is planned.
 
+### 0.4.0-alpha.2
+- Closing and locking can no longer lose changes. If a save fails, the app says why and stays open, and offers to save a copy somewhere else. "Quit and lose the latest changes" and "Lock and lose them" are gone.
+- A file that another program or computer has changed is no longer written over.
+- Esc, Cancel, Back and closing the window ask before throwing away what was typed in a form.
+- An open form or window is closed when the books lock, so nothing of them stays on the screen.
+- Help pages in the app (F1).
+- The app name is in the title bar only, no longer repeated inside the window.
+- A release workflow for Windows, macOS and Linux builds. It runs only when the owner starts it.
+
 ### Added (0.4.0 alpha, in progress)
 - Jobs and pay: hourly, salary and per-job work, tips, overtime past 40 hours in a week (or your own number), a night extra, pay periods and pay days moved off weekends and holidays, instant pay with its fee.
 - Shifts, what each pay should be and how it was worked out, expected pay on the calendar, and matching it to the deposit that arrived (or adding it). Expected pay counts when bills are checked for enough money.

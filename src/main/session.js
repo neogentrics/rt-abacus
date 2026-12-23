@@ -8,7 +8,9 @@
 //  - A file is only ever replaced by a whole new file that was read back and proven to open (recon-vault's saveAtomic), and the
 //    last few copies are kept beside it (.bak1 to .bak3).
 //  - Every change is saved shortly after it is made (a quarter of a second, so a burst of changes is one save). Locking and quitting
-//    save first; if the save fails the app says so and does not lock until the person chooses to lose the changes.
+//    save first; if the save fails the app says why and stays open and unlocked. There is no way to close and lose changes: the
+//    person fixes the problem or saves a copy somewhere else.
+//  - A file that something else changed since it was read (a sync folder, another computer) is never written over.
 //  - Wrong passphrases are slowed down: the first three tries are free, then each wait doubles up to eight seconds, per file.
 //  - After a set time with no activity the books lock themselves. Locking zeroes the file key and drops the books.
 //  - A new file's recovery key is shown once. The books stay locked-for-leaving until the person confirms they have it.
@@ -130,11 +132,12 @@ class Session {
     this.onEvent('restored'); return { restored: true, from: index, kept: kept ? require('node:path').basename(kept) : null };
   }
 
-  // Save what is waiting, then forget everything. With `force`, changes that could not be saved are given up.
+  // Save what is waiting, then forget everything. Changes that could not be saved are never given up. `force` only locks past an
+  // unconfirmed recovery key.
   async lock({ force = false } = {}) {
     if (this.state !== 'unlocked') return this.info();
     if (this.pendingRecovery && !force) throw new AppError('recovery_unconfirmed', 'You have not confirmed your recovery key yet. It is shown only once.');
-    if (this.dirty) { try { this.saveNow(); } catch (e) { if (!force) throw new AppError('save_failed', `Your latest changes could not be saved (${e.message}). Fix the problem and try again, or lock and lose them.`); } }
+    if (this.dirty) { try { this.saveNow(); } catch (e) { throw new AppError('save_failed', `Your latest changes could not be saved (${this.friendly(e).message}) Fix the problem, or save a copy somewhere else, and then lock.`); } }
     this.timers.clear(this.saveTimer); this.timers.clear(this.idleTimer); this.saveTimer = this.idleTimer = null;
     this.dek.fill(0); Object.assign(this, { state: 'locked', path: null, file: null, dek: null, ledger: null, pendingRecovery: null, dirty: false, lastSaveError: null });
     this.onEvent('locked'); return this.info();
@@ -142,12 +145,29 @@ class Session {
 
   // ---------- saving ----------
   commit() { this.need(); this.dirty = true; this.touch(); this.timers.clear(this.saveTimer); this.saveTimer = this.timers.set(() => { try { this.saveNow(); } catch { /* reported through the event */ } }, this.saveDelayMs); this.onEvent('changed'); }
-  saveNow() {
-    this.need(); this.timers.clear(this.saveTimer); this.saveTimer = null;
+  // Never write over what something else wrote. A file that has gone is simply written again: nothing is covered.
+  assertUnchanged() {
+    let disk; try { disk = this.fs.readFileSync(this.path); } catch (e) { if (e.code === 'ENOENT') return; throw e; }
+    if (!disk.equals(this.file)) throw new AppError('changed_outside', 'Something else changed this file since RT Abacus last read it, so it was not written over. Save a copy somewhere else to keep your changes.');
+  }
+  write(target) {
+    this.timers.clear(this.saveTimer); this.saveTimer = null;
     const plain = this.ledger.toBytes(), next = this.vault.resave(this.file, this.dek, plain);
-    try { this.vault.saveAtomic(this.path, next, { fs: this.fs, verify: (b) => { if (!this.vault.readPayload(b, this.dek).equals(plain)) throw new Error('the saved file did not read back'); } }); }
+    this.vault.saveAtomic(target, next, { fs: this.fs, verify: (b) => { if (!this.vault.readPayload(b, this.dek).equals(plain)) throw new Error('the saved file did not read back'); } });
+    this.path = target; this.file = next; this.dirty = false; this.lastSaveError = null; this.lastSaved = this.now(); this.onEvent('saved');
+  }
+  saveNow() {
+    this.need();
+    try { this.assertUnchanged(); this.write(this.path); }
     catch (e) { this.lastSaveError = this.friendly(e).message; this.onEvent('save-error'); throw e; }
-    this.file = next; this.dirty = false; this.lastSaveError = null; this.lastSaved = this.now(); this.onEvent('saved');
+  }
+  // The way out when the file cannot be written: the books go to a new file, which is the one being worked on from then.
+  saveAs(target) {
+    this.need();
+    if (typeof target !== 'string' || !target.toLowerCase().endsWith(FILE_EXTENSION)) throw new AppError('bad_path', `The file name must end in ${FILE_EXTENSION}.`);
+    if (this.fs.existsSync(target)) throw new AppError('exists', 'There is already a file there. Choose a new name; RT Abacus never overwrites.');
+    try { this.write(target); } catch (e) { throw this.friendly(e); }
+    return this.info();
   }
 
   // ---------- idle ----------
@@ -159,13 +179,13 @@ class Session {
     this.need(); const weak = passphraseProblem(next); if (weak) throw new AppError(weak.code, weak.message);
     let dek; try { dek = this.vault.unlock(this.file, { passphrase: current }); } catch (e) { throw this.friendly(e); } dek.fill(0);
     const file = this.vault.changePassphrase(this.file, { passphrase: current }, next, this.params);
-    try { this.vault.saveAtomic(this.path, file, { fs: this.fs, verify: (b) => { this.vault.unlock(b, { passphrase: next }); } }); } catch (e) { throw this.friendly(e); }
+    try { this.assertUnchanged(); this.vault.saveAtomic(this.path, file, { fs: this.fs, verify: (b) => { this.vault.unlock(b, { passphrase: next }); } }); } catch (e) { throw this.friendly(e); }
     this.file = file; try { this.keychain?.remove(this.vault.fileId(file)); } catch { /* nothing remembered */ } this.touch(); this.onEvent('saved'); return this.info();
   }
   async newRecoveryKey({ passphrase }) {
     this.need(); let dek; try { dek = this.vault.unlock(this.file, { passphrase }); } catch (e) { throw this.friendly(e); } dek.fill(0);
     const r = this.vault.rotateRecovery(this.file, this.dek);
-    try { this.vault.saveAtomic(this.path, r.file, { fs: this.fs, verify: (b) => { if (!this.vault.verifyRecovery(b, r.recoveryKey)) throw new Error('the new recovery key does not open the new file'); } }); } catch (e) { throw this.friendly(e); }
+    try { this.assertUnchanged(); this.vault.saveAtomic(this.path, r.file, { fs: this.fs, verify: (b) => { if (!this.vault.verifyRecovery(b, r.recoveryKey)) throw new Error('the new recovery key does not open the new file'); } }); } catch (e) { throw this.friendly(e); }
     this.file = r.file; this.pendingRecovery = r.recoveryKey; this.touch(); return { recoveryKey: r.recoveryKey, info: this.info() };
   }
   confirmRecovery({ tail }) {

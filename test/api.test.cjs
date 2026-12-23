@@ -107,3 +107,26 @@ test('update commands: nothing without a yes, the first-run yes is remembered, a
   const api2 = createApi({ session: ctx.session, settings: makeSettings({ dir: tmp() }), dialogs: {}, money, L, vault, updates }); assert.equal((await api2.call('notice.accept', { updateChecks: true })).updateChecks, true);
   assert.equal((await createApi({ session: ctx.session, settings: makeSettings({ dir: tmp() }), dialogs: {}, money, L, vault }).call('update.check')).state, 'off', 'no updater built in: off');
 });
+
+test('closing: saves what is waiting; a save that fails keeps the app open unless the books are put somewhere else', async () => {
+  const r = rig(); await r.create(); const { lg } = await r.bits(); const where = path.join(r.dir, 'books.rtlg');
+  assert.deepEqual(await r.call('close.prepare'), { ok: true }, 'nothing waiting');
+  await r.call('account.add', { ledgerId: lg, name: 'Checking', type: 'checking', openedOn: '2026-01-01', openingText: '' }); assert.equal(r.session.dirty, true);
+  assert.deepEqual(await r.call('close.prepare'), { ok: true }); assert.equal(r.session.dirty, false, 'saved before closing');
+  fs.appendFileSync(where, 'x'); await r.call('account.add', { ledgerId: lg, name: 'Savings', type: 'savings', openedOn: '2026-01-01', openingText: '' });
+  const asked = []; r.dialogs.saveFailed = async (why) => { asked.push(why); return 'back'; };
+  assert.deepEqual(await r.call('close.prepare'), { ok: false }); assert.match(asked[0], /Something else changed/); assert.equal(r.session.state, 'unlocked'); assert.equal(r.session.dirty, true);
+  r.dialogs.saveFailed = async () => 'copy'; r.setNext(null); assert.deepEqual(await r.call('close.prepare'), { ok: false }, 'choosing nowhere closes nothing');
+  r.setNext(path.join(r.dir, 'kept.rtlg')); assert.deepEqual(await r.call('close.prepare'), { ok: true }); assert.equal(r.session.dirty, false); assert.equal((await r.call('recent.list'))[0].name, 'kept.rtlg');
+  await r.call('file.lock'); assert.deepEqual(await r.call('close.prepare'), { ok: true }, 'locked: nothing to lose');
+});
+test('closing: an unconfirmed recovery key is asked about first', async () => {
+  const r = rig(); r.setNext(path.join(r.dir, 'n.rtlg')); const { token } = await r.call('dialog.saveNew'); await r.call('file.create', { token, passphrase: PASS });
+  r.dialogs.closeRecovery = async () => false; assert.deepEqual(await r.call('close.prepare'), { ok: false });
+  r.dialogs.closeRecovery = async () => true; assert.deepEqual(await r.call('close.prepare'), { ok: true });
+});
+test('help: every page has a title and is shipped with the app', () => {
+  const { helpPages } = require('../src/main/help.js'); const pages = helpPages(); assert.ok(pages.length >= 6);
+  for (const p of pages) { assert.ok(p.title && !p.title.endsWith('.md'), p.id); assert.ok(p.text.length > 200, p.id); }
+  assert.ok(require('../package.json').build.files.includes('help/**/*'));
+});

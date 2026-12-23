@@ -1,5 +1,5 @@
 // The open books: a bar, the accounts down the side, and the list of transactions.
-import { h, clear, call, announce, confirmBox } from './dom.js';
+import { h, clear, call, announce, forms } from './dom.js';
 import { money, date, isNegative } from './format.js';
 import { state, hooks } from './state.js';
 import { transactionForm, transferForm, accountForm, categoriesDialog, voidDialog, ledgerForm } from './forms.js';
@@ -21,7 +21,7 @@ export function workspaceScreen() {
   const ledgerSelect = h('select', { id: 'ledger-select', 'aria-label': 'Set of books', on: { change: async (e) => { if (e.target.value === '__new') { e.target.value = ledger.id; await ledgerForm(); return; } state.ui.ledgerId = e.target.value; state.ui.accountId = null; state.ui.limit = 200; await hooks.refreshRows(); fill(); } } },
     ...state.books.ledgers.map((l) => h('option', { value: l.id, text: `${l.name}${l.kind === 'business' ? ' (business)' : ''}`, selected: l.id === ledger.id })), h('option', { value: '__new', text: 'Add another set of books\u2026' }));
   const btn = (text, id, fn, cls = 'tb-btn') => h('button', { type: 'button', class: cls, id, on: { click: fn }, text });
-  const bar = h('header', { class: 'toolbar' }, h('h1', { translate: 'no', text: 'RT Abacus' }), ledgerSelect, tabs, h('span', { class: 'spacer' }), search,
+  const bar = h('header', { class: 'toolbar' }, h('h1', { class: 'sr-only', text: 'Your books' }), ledgerSelect, tabs, h('span', { class: 'spacer' }), search,
     btn('Add transaction', 'add-tx', () => transactionForm({}), 'tb-btn tb-primary'), btn('Transfer', 'add-transfer', () => transferForm({})), btn('Undo', 'undo', undo), btn('Settings', 'open-settings', () => settingsDialog()), btn('Lock', 'lock', lockNow));
 
   function fillSide() {
@@ -60,7 +60,11 @@ export function workspaceScreen() {
   const fill = () => { sideTitle.textContent = currentLedger().name; fillSide(); fillList(); };
   async function undo() { try { const r = await call('history.undoLast'); await hooks.refreshBooks(); await hooks.refreshRows(); announce('Undone.'); fill(); } catch (e) { announce(e.message); flash(e.message); } }
   async function lockNow() { // the app's 'locked' event redraws the screen
-    try { await call('file.lock'); } catch (e) { flash(e.message); if (e.code === 'save_failed' && (await confirmBox('Lock and lose changes?', e.message, 'Lock and lose them', 'Keep working'))) await call('file.lock', { force: true }); }
+    if (!(await forms.confirmAll())) return; // a form left open with something typed asks first
+    try { await call('file.lock'); } catch (e) { flash(e.code === 'save_failed' ? 'Not locked: the latest changes are not saved yet.' : e.message); }
+  }
+  async function copyElsewhere() { // only offered when the file cannot be saved
+    try { const r = await call('file.saveCopy'); if (r.saved) { state.info = r.info; hooks.render(); announce('Saved a copy. You are now working in the copy.'); } } catch (e) { flash(e.message); }
   }
   async function change(cmd, args, said) { try { await call(cmd, args); await hooks.refreshBooks(); await hooks.refreshRows(); fill(); announce(said); } catch (e) { flash(e.message); } }
   function flash(msg) { const f = document.getElementById('flash'); if (f) { f.textContent = msg; clearTimeout(f.t); f.t = setTimeout(() => { f.textContent = ''; }, 8000); } }
@@ -68,10 +72,11 @@ export function workspaceScreen() {
   const sideTitle = h('h2', { class: 'side-h', id: 'side-title' }), side = h('nav', { class: 'sidebar', 'aria-label': 'Accounts' }, sideTitle, sideList,
     h('div', { class: 'side-foot' }, btn('Add account', 'add-account', () => accountForm()), btn('Categories', 'open-categories', () => categoriesDialog())));
   const main = h('main', { class: 'page ledger-main', 'aria-label': 'Books' }, view() === 'tx' ? h('div', { class: 'list-head' }, title, h('label', { class: 'check' }, h('input', { type: 'checkbox', id: 'show-void', checked: state.ui.showVoid, on: { change: async (e) => { state.ui.showVoid = e.target.checked; state.ui.limit = 200; await hooks.refreshRows(); fillList(); } } }), ' Show voided')) : null, listHost);
-  const foot = h('footer', { class: 'statusbar' }, status, h('span', { id: 'flash', class: 'flash', role: 'status' }), h('span', { class: 'spacer' }), h('span', { class: 'fine', text: 'Records only: not financial advice.' }));
+  const saveCopy = h('button', { type: 'button', class: 'tb-btn small', id: 'save-copy', hidden: true, on: { click: copyElsewhere }, text: 'Save a copy somewhere else\u2026' });
+  const foot = h('footer', { class: 'statusbar' }, status, saveCopy, h('span', { id: 'flash', class: 'flash', role: 'status' }), h('span', { class: 'spacer' }), h('span', { class: 'fine', text: 'Records only: not financial advice.' }));
   if (view() !== 'tx') { search.hidden = true; bar.querySelector('#undo').hidden = true; }
   const node = h('div', { class: 'app' }, bar, h('div', { class: 'body' }, side, main), foot);
-  node.refresh = () => { fill(); }; node.status = () => { const i = state.info; status.textContent = !i ? '' : i.saveError ? `Not saved: ${i.saveError}` : i.dirty ? 'Saving\u2026' : 'All changes saved'; status.classList.toggle('bad', Boolean(i?.saveError)); };
+  node.refresh = () => { fill(); }; node.status = () => { const i = state.info; status.textContent = !i ? '' : i.saveError ? `Not saved: ${i.saveError}` : i.dirty ? 'Saving\u2026' : 'All changes saved'; status.classList.toggle('bad', Boolean(i?.saveError)); saveCopy.hidden = !i?.saveError; };
   node.menu = (cmd) => ({ add: () => transactionForm({}), transfer: () => transferForm({}), bill: () => billForm(), bills: () => show('bills'), calendar: () => show('calendar'), money: () => show('tx'), pay: () => show('jobs'), undo: () => (view() === 'tx' ? undo() : flash('Undo is for transactions. Go to Money to use it.')), lock: lockNow, find: () => { show('tx'); document.getElementById('search')?.focus(); }, settings: () => settingsDialog() }[cmd] || (() => {}))();
   fill(); node.status(); return node;
 }

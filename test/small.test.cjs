@@ -62,8 +62,8 @@ test('the shared theme is exactly the pinned tag (offline)', async () => {
   const { verify } = await import('../scripts/theme-sync.mjs'); assert.deepEqual(verify(path.join(__dirname, '..')), []);
 });
 
-test('the shared updater and update card are the copies recon-core v0.8.0 gave, unedited', async () => {
-  const { verify, TAG } = await import('../scripts/core-sync.mjs'); assert.equal(TAG, 'v0.8.0'); assert.deepEqual(verify(path.join(__dirname, '..')), []);
+test('the shared updater and update card are the copies recon-core v0.9.0 gave, unedited', async () => {
+  const { verify, TAG } = await import('../scripts/core-sync.mjs'); assert.equal(TAG, 'v0.9.0'); assert.deepEqual(verify(path.join(__dirname, '..')), []);
 });
 
 test('the AppImage trim still fits the installed electron-builder, and takes only the unused libraries', () => {

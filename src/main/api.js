@@ -30,7 +30,7 @@ class Args {
   done() { for (const k of Object.keys(this.a)) if (!this.used.has(k)) throw new AppError('bad_request', `${this.c}: unknown argument ${k.slice(0, 30)}.`); }
 }
 
-function createApi({ session, settings, dialogs, money, L, vault, currencies = [], themeLists = () => null, locale = 'en-US', now = () => new Date(), fsApi = require('node:fs'), version = '0.0.0', updates = null, openPage = async () => {} }) {
+function createApi({ session, settings, dialogs, money, L, vault, currencies = [], themeLists = () => null, locale = 'en-US', now = () => new Date(), fsApi = require('node:fs'), version = '0.0.0', updates = null, openPage = async () => {}, helpPages = () => [] }) {
   const grants = new Map(), GRANT_MS = 5 * 60 * 1000; let chosen = null; // the one file the person has chosen to open (a path the screen never sees)
   const grant = (p) => { const token = crypto.randomBytes(16).toString('hex'); grants.set(token, { path: p, until: now().getTime() + GRANT_MS }); for (const [t, g] of grants) if (g.until < now().getTime()) grants.delete(t); return token; };
   const peek = (token) => { const g = grants.get(token); if (!g || g.until < now().getTime()) throw new AppError('bad_request', 'That file choice has expired. Choose it again.'); return g.path; };
@@ -132,6 +132,25 @@ function createApi({ session, settings, dialogs, money, L, vault, currencies = [
       if (!chosen) throw new AppError('bad_request', 'Choose a file first.'); return session.restoreBackup({ path: chosen, index, passphrase, recoveryKey });
     },
     'file.lock': async (a) => { const A = new Args(a, 'file.lock'), force = A.bool('force'); A.done(); return session.lock({ force }); },
+    // When the file cannot be written: the books go to a new file.
+    'file.saveCopy': async (a) => {
+      new Args(a, 'file.saveCopy').done(); ledgerOf(); const p = await dialogs.saveNew('Save a copy of these books');
+      if (!p) return { saved: false }; const info = session.saveAs(p); settings.addRecent(p); return { saved: true, info };
+    },
+    // The window or the app is closing (core/close-guard). True only when nothing would be lost; there is no "close anyway".
+    'close.prepare': async (a) => {
+      new Args(a, 'close.prepare').done();
+      if (session.state !== 'unlocked') return { ok: true };
+      if (session.info().recoveryPending && !(await dialogs.closeRecovery())) return { ok: false };
+      if (!session.dirty) return { ok: true };
+      let why; try { session.saveNow(); return { ok: true }; } catch (e) { why = session.friendly(e).message; }
+      for (;;) {
+        if ((await dialogs.saveFailed(why)) !== 'copy') return { ok: false };
+        const p = await dialogs.saveNew('Save a copy of these books'); if (!p) return { ok: false };
+        try { session.saveAs(p); settings.addRecent(p); return { ok: true }; } catch (e) { why = session.friendly(e).message; }
+      }
+    },
+    'help.list': (a) => { new Args(a, 'help.list').done(); return helpPages(); },
     'currencies.list': (a) => { new Args(a, 'currencies.list').done(); return currencies; },
     'theme.lists': (a) => { new Args(a, 'theme.lists').done(); return themeLists(); },
     'activity.touch': (a) => { new Args(a, 'activity.touch').done(); session.touch(); return null; },

@@ -1,9 +1,10 @@
 // RT Abacus: starting up, choosing which screen to show, and keeping what is on it fresh.
-import { h, clear, call, $, announce, modal, notify } from './dom.js';
+import { h, clear, call, $, announce, modal, notify, forms, formHooks } from './dom.js';
 import { state, hooks } from './state.js';
 import { welcomeScreen, createScreen, unlockScreen, recoveryScreen } from './welcome.js';
 import { workspaceScreen } from './workspace.js';
 import { noticeDialog, settingsDialog, checkForUpdates } from './settings.js';
+import { helpDialog } from './help.js';
 
 let current = null; // the open screen's node, when it can refresh itself
 
@@ -33,13 +34,21 @@ async function start() { // used after a lock: refresh what the welcome and unlo
 }
 Object.assign(hooks, { render: () => { render(); }, refreshBooks, refreshRows, start });
 
+// ---------- closing ----------
+const reportPending = () => window.abacus.reportPending(forms.holding() || Boolean(state.info?.dirty || state.info?.saveError));
+formHooks.changed = reportPending;
+// Every way of closing comes here first: typed forms ask, then the app saves. The window goes only if both say yes.
+const beforeClose = async () => (await forms.confirmAll()) && (await call('close.prepare')).ok === true;
+
 // ---------- events from the app ----------
 function onEvent({ name, info, status }) {
   if (name === 'update') { onUpdate(status); return; }
-  const was = state.info; state.info = info;
+  const was = state.info; state.info = info; reportPending();
   if (name === 'locked' || name === 'idle-locked') {
+    const lost = forms.holding(); // only the idle lock can get here with something typed: a lock asked for asks first
+    for (const d of document.querySelectorAll('dialog[open]')) d.dispatchEvent(new Event('cancel', { cancelable: true })); // nothing of the books stays on the page
     state.books = null; state.rows = { rows: [], total: 0 }; state.recoveryKey = null; state.ui.screen = 'unlock'; state.ui.accountId = null; state.ui.text = ''; state.ui.view = 'tx'; state.ui.month = null;
-    state.ui.message = name === 'idle-locked' ? `Locked after ${was?.idleMinutes ?? info.idleMinutes} minutes without use.` : '';
+    state.ui.message = name === 'idle-locked' ? `Locked after ${was?.idleMinutes ?? info.idleMinutes} minutes without use.${lost ? ' What was typed in an open form was not kept.' : ''}` : '';
     // The lock forgot the file's path on the screen's side; ask the app for the last file again, so the unlock screen knows it and whether a key is remembered.
     loadRecent().then(() => call('file.choose', { recent: 0 })).then((c) => { state.chosen = c; render(); }).catch(() => { state.ui.screen = 'welcome'; render(); });
     return;
@@ -60,6 +69,7 @@ function onMenu(cmd) {
   if (cmd === 'update-restart') { call('update.install').catch(() => {}); return; }
   if (cmd === 'update-check') { checkForUpdates().then((m) => modal('Check for updates', (dlg, close) => { dlg.append(h('p', { role: 'status', text: m }), h('div', { class: 'dialog-actions' }, h('button', { type: 'button', class: 'big-btn', id: 'update-dialog-close', on: { click: () => close() }, text: 'Close' }))); })); return; }
   if (cmd === 'notice') { noticeDialog(false); return; }
+  if (cmd === 'help') { helpDialog(); return; }
   if (state.info?.state === 'unlocked' && !state.info.recoveryPending) { current?.menu?.(cmd); return; }
   if (state.info?.state !== 'unlocked') { if (cmd === 'new') { state.ui.screen = 'create'; render(); } else if (cmd === 'open') $('#open-books')?.click(); }
 }
@@ -72,11 +82,11 @@ async function boot() {
   const s = await call('state.get'); state.info = s; state.locale = s.locale; state.settings = s.settings; state.version = s.version;
   const [currencies, lists] = await Promise.all([call('currencies.list'), call('theme.lists')]); state.currencies = currencies; state.lists = lists; await loadRecent();
   if (lists) { const picker = await import('./shared/theme/picker.js'); picker.applyChoice(document.documentElement, state.settings.choice, lists); }
-  window.abacus.onEvent(onEvent); window.abacus.onMenu(onMenu);
+  window.abacus.onEvent(onEvent); window.abacus.onMenu(onMenu); window.abacus.onCloseRequest(beforeClose);
   for (const ev of ['keydown', 'pointerdown', 'wheel']) document.addEventListener(ev, touch, { passive: true, capture: true });
   call('update.get').then((u) => { onUpdate(u); }).catch(() => {});
   if (state.info.state === 'unlocked') await refreshBooks();
-  render(); document.documentElement.dataset.ready = '1';
+  render(); reportPending(); document.documentElement.dataset.ready = '1';
   if (!state.settings.noticeAccepted) await noticeDialog(true);
 }
 boot().catch((e) => { clear($('#root')).append(h('main', { class: 'screen' }, h('div', { class: 'welcome-card' }, h('h1', { text: 'RT Abacus could not start' }), h('p', { text: String(e && e.message || e) })))); document.documentElement.dataset.ready = '1'; });

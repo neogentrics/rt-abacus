@@ -10,7 +10,7 @@ export const UPDATE_HINT = 'Looks at the list of RT Abacus releases on github.co
 export const noticeDialog = (first = false) => { let wantUpdates = false; return modal(first ? 'Before you start' : NOTICE_TITLE, (dlg, close) => {
   const ask = first ? h('label', { class: 'check' }, h('input', { type: 'checkbox', id: 'update-first', on: { change: (e) => { wantUpdates = e.target.checked; } } }), h('span', {}, h('strong', { text: 'Tell me when a new version is out. ' }), h('span', { class: 'fine', text: UPDATE_HINT }))) : null;
   dlg.append(h('p', { text: NOTICE_TEXT }), h('p', { text: first ? 'Your books are kept in one file on this computer, locked with your passphrase. Nothing is sent anywhere unless you tick the box below.' : 'Your books are kept in one file on this computer, locked with your passphrase. Nothing is sent anywhere.' }), ask, h('div', { class: 'dialog-actions' }, h('button', { type: 'button', class: 'big-btn', id: 'notice-ok', on: { click: () => close(true) }, text: first ? 'I understand' : 'Close' })));
-}).then(async (ok) => { if (first && ok) state.settings = await call('notice.accept', { updateChecks: wantUpdates }); }); };
+}, { guard: false }).then(async (ok) => { if (first && ok) state.settings = await call('notice.accept', { updateChecks: wantUpdates }); }); };
 
 function passphraseDialog() {
   return modal('Change passphrase', (dlg, close) => {
@@ -24,7 +24,7 @@ function passphraseDialog() {
 function checkRecoveryDialog() {
   return modal('Check my recovery key', (dlg, close) => {
     const key = field('Recovery key', h('input', { type: 'text', autocomplete: 'off', spellcheck: 'false', maxlength: '60', placeholder: 'ABCD-EFGH-IJKL-MNOP-QRST-UVWX-YZ23-4567' }), { hint: 'Type or paste the key you kept. Nothing is changed.' }), out = h('p', { role: 'status', id: 'check-result' });
-    dlg.append(h('form', { novalidate: true, on: { submit: async (e) => { e.preventDefault(); out.textContent = ''; try { const r = await call('recovery.check', { recoveryKey: key.control.value }); out.textContent = r.matches ? 'Yes: this key opens your books.' : 'No: this key does not open your books.'; out.className = r.matches ? 'ok' : 'bad'; } catch (ex) { out.textContent = ex.message; } } } }, key, out, h('div', { class: 'dialog-actions' }, h('button', { type: 'button', class: 'tb-btn', on: { click: () => close() }, text: 'Close' }), h('button', { type: 'submit', class: 'big-btn', text: 'Check' }))));
+    dlg.append(h('form', { novalidate: true, on: { submit: async (e) => { e.preventDefault(); out.textContent = ''; try { const r = await call('recovery.check', { recoveryKey: key.control.value }); out.textContent = r.matches ? 'Yes: this key opens your books.' : 'No: this key does not open your books.'; out.className = r.matches ? 'ok' : 'bad'; dlg.dispatchEvent(new Event('formsaved')); } catch (ex) { out.textContent = ex.message; } } } }, key, out, h('div', { class: 'dialog-actions' }, h('button', { type: 'button', class: 'tb-btn', on: { click: () => close() }, text: 'Close' }), h('button', { type: 'submit', class: 'big-btn', text: 'Check' }))));
   });
 }
 
@@ -52,7 +52,7 @@ export async function settingsDialog() {
       h('section', {}, h('h3', { text: 'Passphrase and recovery key' }), h('div', { class: 'actions' }, btn('Change passphrase\u2026', 'change-pass', () => passphraseDialog()), btn('Check my recovery key\u2026', 'check-recovery', () => checkRecoveryDialog()), btn('Make a new recovery key\u2026', 'renew-recovery', () => { close(); renewRecoveryDialog(); }))),
       h('section', {}, h('h3', { text: NOTICE_TITLE }), h('p', { class: 'fine', text: NOTICE_TEXT }), h('p', { class: 'fine', text: `RT Abacus ${state.version}, by the Recon Towers Dev Department.` })),
       h('div', { class: 'dialog-actions' }, h('button', { type: 'button', class: 'big-btn', id: 'settings-done', on: { click: () => close() }, text: 'Done' })));
-  }, { wide: true });
+  }, { wide: true, guard: false }); // settings apply as they are chosen: nothing to throw away
 }
 
 /** "Check now" and Help, Check for Updates: one look at the release list, and the answer in plain words. */

@@ -1,0 +1,25 @@
+# Money in and out
+
+## A transaction
+
+Press **Add transaction**. Choose the account, the date, **Money out** or **Money in**, and type the amount without a sign. A payee, a category and a memo are up to you.
+
+Tick **Split between categories** when one payment covers several things.
+
+## A transfer
+
+**Transfer** moves money between two of your accounts. When the two use different currencies, type what left and what actually arrived.
+
+## Categories
+
+**Categories** under the account list adds your own, such as Food or Rent, with one level inside each. Hide the ones you no longer use.
+
+## Mistakes
+
+- **Edit** changes a transaction.
+- **Void** takes it out of balances and totals but keeps the record, with your reason. **Restore** brings it back.
+- **Undo** takes back the last change to your transactions.
+
+## Finding things
+
+Type in the search box, or pick an account on the left to see it with a running balance. **Clear** marks a line as checked against your bank statement.

@@ -112,3 +112,12 @@ table.calendar .n { display: block; font-size: .85em; color: var(--text-soft); }
 }
 @media (max-width: 860px) { .sidebar { width: 210px; } .recovery-key { grid-template-columns: repeat(2, 1fr); } .part { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* the help window */
+.help { display: grid; grid-template-columns: 13rem 1fr; gap: 1rem; min-height: 0; }
+.help-nav { display: flex; flex-direction: column; gap: 4px; align-items: stretch; }
+.help-nav .tb-btn { text-align: left; }
+.help-page { max-height: 60vh; overflow: auto; padding-right: .5rem; }
+.help-page h3 { margin-top: 0; }
+.help-nav button.tb-btn.active { background: var(--accent-fill, var(--accent)); color: var(--on-fill, var(--on-accent)); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+#save-copy { flex: none; white-space: nowrap; }

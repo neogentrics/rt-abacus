@@ -24,6 +24,28 @@ const amountInput = (value, extra = {}) => textInput(value, { inputmode: 'decima
 const select = (pairs, value) => { const s = h('select', {}, ...pairs.map(([v, l]) => h('option', { value: v, text: l }))); if (value !== undefined && value !== null) s.value = String(value); return s; };
 const check = (label, checked, id) => { const box = h('input', { type: 'checkbox', checked, id }); const node = h('label', { class: 'check' }, box, ` ${label}`); node.box = box; return node; };
 
+const undoPay = async (p) => { if (await confirmBox('Undo this?', 'The pay shows as expected again. A deposit this added is voided; one you had entered yourself is left as it is.', 'Undo it', 'Keep it')) await run('pay.undo', { jobId: p.jobId, on: p.on }, 'Undone.'); };
+
+/** A pay pressed on the calendar: what can be done with it. */
+export async function payItemDialog(item) {
+  const v = await call('jobs.view', { ledgerId: lg().id });
+  const p = [...v.due, ...v.received].find((x) => x.jobId === item.jobId && x.on === item.on); // none for a pay far ahead
+  const words = item.status === 'received' ? 'Pay arrived' : item.late ? 'Pay is late' : 'Pay expected';
+  let next = null;
+  await modal(`${item.name}, ${day(item.date)}`, (dlg, close) => {
+    const pick = (id, text, fn) => h('button', { type: 'button', class: 'tb-btn', id, on: { click: () => { next = fn; close(); } }, text });
+    dlg.append(h('p', { text: `${fmt(item, 'amount')}. ${words}.` }),
+      item.status === 'received' ? null : h('p', { class: 'hint', text: 'This figure comes from your shifts and the job’s settings. Change those to change it.' }),
+      h('div', { class: 'dialog-actions' },
+        p && p.status === 'expected' && BigInt(p.expected) > 0n ? pick('pay-arrived', 'It arrived', () => receiveDialog(p)) : null,
+        p && p.status === 'received' ? pick('pay-undo', 'Undo', () => undoPay(p)) : null,
+        p ? pick('pay-how', 'Details', () => detailDialog(p)) : null,
+        pick('pay-open', 'Open jobs and pay', () => { state.ui.view = 'jobs'; hooks.render(); }),
+        h('button', { type: 'button', class: 'big-btn', id: 'pay-item-close', on: { click: () => close() }, text: 'Close' })));
+  }, { guard: false });
+  if (next) await next();
+}
+
 // ---------- the job form ----------
 export async function jobForm({ id } = {}) {
   const ex = id ? await call('job.get', { id }) : null, ledger = lg(), accts = state.books.accounts.filter((a) => a.ledgerId === ledger.id && !a.closedOn);
@@ -200,7 +222,7 @@ export async function jobsView(host) {
     h('td', { class: 'state', text: p.late ? 'Late' : p.open ? 'Still earning' : 'Due' }), h('td', { class: 'row-actions' }, small('Details', `How the pay from ${p.name} on ${p.payDate} is worked out`, () => detailDialog(p)), BigInt(p.expected) > 0n ? small('It arrived', `The pay from ${p.name} due ${p.payDate} arrived`, () => receiveDialog(p)) : null)));
   parts.push(h('h3', { text: 'Expected pay' }), due.length ? table('Pay expected', ['Pay day', 'Job', 'Worked', 'Expected', 'State', ''], due, 'pay-table') : h('p', { class: 'empty', text: 'Nothing is expected. Add the shifts you have worked or are booked for.' }));
   if (v.received.length) parts.push(h('h3', { text: 'Arrived' }), table('Pay that arrived', ['Date', 'Job', 'Expected', 'Arrived', ''], v.received.map((p) => h('tr', { dataset: { job: p.jobId, on: p.on } }, h('td', { class: 'date', text: day(p.receivedDate) }), h('td', {}, h('span', { text: p.name }), p.difference !== '0' ? h('span', { class: 'sub', text: `${p.difference.startsWith('-') ? 'Short by' : 'Over by'} ${money(p.difference.replace('-', ''), p.currency, p.digits, state.locale)}` }) : null), h('td', { class: 'num', text: fmt(p, 'expected') }), h('td', { class: 'num amt', text: fmt(p, 'received') }),
-    h('td', { class: 'row-actions' }, small('Details', `How the pay from ${p.name} on ${p.payDate} was worked out`, () => detailDialog(p)), small('Undo', `Undo: the pay from ${p.name} did not arrive`, async () => { if (await confirmBox('Undo this?', 'The pay shows as expected again. A deposit this added is voided; one you had entered yourself is left as it is.', 'Undo it', 'Keep it')) await run('pay.undo', { jobId: p.jobId, on: p.on }, 'Undone.'); })))), 'received-table'));
+    h('td', { class: 'row-actions' }, small('Details', `How the pay from ${p.name} on ${p.payDate} was worked out`, () => detailDialog(p)), small('Undo', `Undo: the pay from ${p.name} did not arrive`, () => undoPay(p))))), 'received-table'));
   parts.push(h('h3', { text: 'Shifts' }), v.shifts.length ? table('Latest shifts', ['Date', 'Job', 'Worked', 'Tips', ''], v.shifts.map((s) => h('tr', { dataset: { id: s.id } }, h('td', { class: 'date', text: day(s.date) }), h('td', {}, h('span', { text: s.jobName }), s.memo ? h('span', { class: 'sub', text: s.memo }) : null), h('td', { text: s.gigs ? `${s.gigs} job${s.gigs === 1 ? '' : 's'}` : s.minutes ? hours(s.minutes) : '' }), h('td', { text: s.tips === '0' ? '' : fmt(s, 'tips') }),
     h('td', { class: 'row-actions' }, small('Edit', `Edit the shift on ${s.date}`, () => shiftForm(v.jobs, { id: s.id })), small('Delete', `Delete the shift on ${s.date}`, async () => { if (await confirmBox('Delete this shift?', `${s.jobName}, ${day(s.date)}. The expected pay changes with it.`, 'Delete', 'Cancel')) await run('shift.remove', { id: s.id }, 'Deleted.'); })))), 'shift-table') : h('p', { class: 'empty', text: 'No shifts yet.' }));
   parts.push(h('h3', { text: 'All jobs' }), table('All jobs', ['Job', 'Paid', 'Rate', 'Next pay', ''], v.jobs.map((j) => h('tr', { class: j.endedOn ? 'ended' : '', dataset: { id: j.id } }, h('td', { class: 'payee' }, h('span', { text: j.name }), h('span', { class: 'sub', text: `${KIND[j.kind]}${j.employer ? `, ${j.employer}` : ''}` })), h('td', { text: j.instant ? 'each day worked' : j.choices ? EVERY[j.choices.frequency] : 'on its own schedule' }), h('td', { class: 'num', text: fmt(j, 'rate') }), h('td', { class: 'date', text: j.endedOn ? `Ended ${day(j.endedOn)}` : j.next ? `${day(j.next.payDate)}` : '' }),

@@ -13,7 +13,10 @@ Nothing released yet. The roadmap lists what is planned.
 - A total of all accounts in a currency you pick, with each account's own amount, the rate, its date and its source.
 - Exchange rates from the European Central Bank and Rates By Exchange Rate API (fawazahmed0 exchange-api when those cannot answer). Off until you turn them on; "Refresh now" asks once. Saved rates are used offline.
 - A rate you type, or the sum your bank really took, is kept instead of the public rate.
-- Everything in 0.4.0-alpha.3 below.
+- Everything in 0.4.0-alpha.3 and 0.4.0-alpha.4 below.
+
+### 0.4.0-alpha.4
+- A pay on the calendar opens its own actions: it arrived, undo, details, open Jobs and pay.
 
 ### 0.4.0-alpha.3
 From the first full test (issues 3 to 10):

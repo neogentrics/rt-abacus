@@ -3,6 +3,7 @@ import { h, clear, call, field, modal, announce, confirmBox } from './dom.js';
 import { money, date, monthName } from './format.js';
 import { state, hooks } from './state.js';
 import { categorySelect, actions, transactionForm } from './forms.js';
+import { payItemDialog } from './jobs.js';
 
 const lg = () => state.books.ledgers.find((l) => l.id === state.ui.ledgerId) || state.books.ledgers[0];
 const fmt = (x, key = 'amount') => money(x[key], x.currency, x.digits, state.locale);
@@ -146,7 +147,7 @@ export async function calendarView(host) {
   const cell = (d) => {
     const holiday = v.holidays.find((x) => x.date === d), items = v.items.filter((i) => i.date === d), pay = v.pay.filter((p) => p.date === d);
     return h('td', { class: `${d.slice(0, 7) === month ? '' : 'other'}${d === today ? ' today' : ''}`, dataset: { day: d }, on: { click: (e) => { if (e.target.tagName === 'TD') dayDialog(d); } } }, h('button', { type: 'button', class: 'n day-num', 'aria-label': `Add on ${day(d)}`, title: 'Add on this day', on: { click: () => dayDialog(d) }, text: String(Number(d.slice(8))) }), holiday ? h('span', { class: 'sub', text: holiday.name || 'Holiday' }) : null,
-      ...pay.map((p) => { const words = p.status === 'received' ? 'Pay arrived' : p.late ? 'Pay is late' : 'Pay expected'; return h('button', { type: 'button', class: `cal-item cal-pay${p.late ? ' overdue' : ''}`, 'aria-label': `${words}: ${p.name}, ${fmt(p)}. Open jobs and pay.`, on: { click: () => { state.ui.view = 'jobs'; hooks.render(); } } }, h('span', { text: `+ ${p.name}` }), h('span', { class: 'a', text: fmt(p) })); }),
+      ...pay.map((p) => { const words = p.status === 'received' ? 'Pay arrived' : p.late ? 'Pay is late' : 'Pay expected'; return h('button', { type: 'button', class: `cal-item cal-pay${p.late ? ' overdue' : ''}`, 'aria-label': `${words}: ${p.name}, ${fmt(p)}`, on: { click: () => payItemDialog(p) } }, h('span', { text: `+ ${p.name}` }), h('span', { class: 'a', text: fmt(p) })); }),
       ...items.map((i) => h('button', { type: 'button', class: `cal-item due-${i.status}${i.overdue ? ' overdue' : ''}`, 'aria-label': `${i.name}, ${fmt(i)}, ${statusWords(i)}`, on: { click: () => itemDialog(i) } }, h('span', { text: i.status === 'skipped' ? `${i.name} (skipped)` : i.status === 'paid' ? `${i.name} (paid)` : i.name }), h('span', { class: 'a', text: fmt(i) }))));
   };
   const rows = []; for (let i = 0; i < days.length; i += 7) rows.push(h('tr', {}, ...days.slice(i, i + 7).map(cell)));

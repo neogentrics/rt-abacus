@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security problem (private)
+    url: https://github.com/neogentrics/rt-abacus/blob/main/SECURITY.md
+    about: Please don't open a public issue for a security problem. Report it privately as that page says.
+  - name: What's planned
+    url: https://github.com/neogentrics/rt-abacus/blob/main/ROADMAP.md
+    about: Check whether your idea is already on the roadmap.

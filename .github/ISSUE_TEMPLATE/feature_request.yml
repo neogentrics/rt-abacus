@@ -1,0 +1,52 @@
+name: "Feature request"
+description: "Something you want it to do, or something to add or change"
+title: "[Idea] "
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Check the [roadmap](https://github.com/neogentrics/rt-abacus/blob/main/ROADMAP.md) first: your idea may already be planned. Ideas are read, but nothing is promised.
+  - type: textarea
+    id: want
+    attributes:
+      label: "What would you like it to do?"
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: "What problem does it solve for you?"
+      description: "What are you trying to do, and what gets in the way today?"
+  - type: textarea
+    id: how
+    attributes:
+      label: "How do you picture it working?"
+      description: "A rough idea is fine. A sketch or a screenshot of another app that does it well helps."
+  - type: textarea
+    id: shots
+    attributes:
+      label: "Pictures (optional)"
+      description: "Drag and drop images or a short video into this box, or click here and paste with Ctrl+V (Cmd+V on a Mac). PNG, JPG, GIF, MP4, MOV, and .log, .txt or .zip files work. Keep each file under 10 MB to be safe."
+  - type: dropdown
+    id: area
+    attributes:
+      label: "Where in the app?"
+      options:
+        - "Accounts and transactions"
+        - "Budgets and reports"
+        - "Importing a file"
+        - "Business mode"
+        - "Look, themes and settings"
+        - "Installing or updating"
+        - "Something else"
+    validations:
+      required: true
+  - type: dropdown
+    id: importance
+    attributes:
+      label: "How much would this help?"
+      options:
+        - "Nice to have"
+        - "It would help a lot"
+        - "I can't use the app well without it"

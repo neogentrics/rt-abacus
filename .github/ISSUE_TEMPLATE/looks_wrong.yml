@@ -1,0 +1,80 @@
+name: "Something looks wrong"
+description: "Something is messed up on screen: a wrong word, a cut-off button, bad colours, a layout problem"
+title: "[Looks wrong] "
+labels: [bug, looks-wrong]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please don't paste or show real bank statements, account numbers, balances or logins. Use made-up ones, and hide anything private in a screenshot first.
+  - type: textarea
+    id: what
+    attributes:
+      label: "What looks wrong?"
+      description: "Say what is off: text cut off, hard to read, wrong word, things overlapping, wrong colour."
+    validations:
+      required: true
+  - type: textarea
+    id: shots
+    attributes:
+      label: "Screenshot"
+      description: "Drag and drop images or a short video into this box, or click here and paste with Ctrl+V (Cmd+V on a Mac). PNG, JPG, GIF, MP4, MOV, and .log, .txt or .zip files work. Keep each file under 10 MB to be safe."
+    validations:
+      required: true
+  - type: textarea
+    id: where
+    attributes:
+      label: "Where do you see it?"
+      description: "Which screen, menu or window? If it depends on the theme or window size, say so."
+  - type: dropdown
+    id: area
+    attributes:
+      label: "Where in the app?"
+      options:
+        - "Accounts and transactions"
+        - "Budgets and reports"
+        - "Importing a file"
+        - "Business mode"
+        - "Look, themes and settings"
+        - "Installing or updating"
+        - "Something else"
+    validations:
+      required: true
+  - type: dropdown
+    id: build
+    attributes:
+      label: "Which build are you using?"
+      options:
+        - "An installed release"
+        - "A pre-release (alpha or beta)"
+        - "Built from source"
+        - "I'm not sure"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: "App version"
+      description: "Help → About, or the version in the name of the file you installed"
+      placeholder: "1.2.3"
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: "Operating system"
+      options:
+        - "Windows 11"
+        - "Windows 10"
+        - "macOS (Apple silicon)"
+        - "macOS (Intel)"
+        - "Linux (AppImage)"
+        - "Linux (.deb)"
+        - "Linux (.rpm, Fedora)"
+        - "Other"
+    validations:
+      required: true
+  - type: textarea
+    id: more
+    attributes:
+      label: "Anything else?"

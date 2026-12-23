@@ -1,0 +1,46 @@
+name: "Question or feedback"
+description: "Something confusing, or what you think of it so far"
+title: "[Feedback] "
+labels: [question]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Testing something early? Tell us what you tried, what you liked, and what got in your way. Please don't paste or show real bank statements, account numbers, balances or logins. Use made-up ones, and hide anything private in a screenshot first.
+  - type: textarea
+    id: what
+    attributes:
+      label: "What's your question or feedback?"
+    validations:
+      required: true
+  - type: textarea
+    id: shots
+    attributes:
+      label: "Screenshots (optional)"
+      description: "Drag and drop images or a short video into this box, or click here and paste with Ctrl+V (Cmd+V on a Mac). PNG, JPG, GIF, MP4, MOV, and .log, .txt or .zip files work. Keep each file under 10 MB to be safe."
+  - type: dropdown
+    id: build
+    attributes:
+      label: "Which build are you using?"
+      options:
+        - "An installed release"
+        - "A pre-release (alpha or beta)"
+        - "Built from source"
+        - "I'm not sure"
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: "Operating system"
+      options:
+        - "Windows 11"
+        - "Windows 10"
+        - "macOS (Apple silicon)"
+        - "macOS (Intel)"
+        - "Linux (AppImage)"
+        - "Linux (.deb)"
+        - "Linux (.rpm, Fedora)"
+        - "Other"
+    validations:
+      required: true

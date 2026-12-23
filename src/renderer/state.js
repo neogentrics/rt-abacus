@@ -9,7 +9,7 @@ export const state = {
   chosen: null,          // { name, remembered } for the file being unlocked
   recoveryKey: null,
   rows: { rows: [], total: 0 },
-  ui: { screen: 'welcome', step: 1, message: '', ledgerId: null, accountId: null, text: '', showVoid: false, limit: 200, selected: null },
+  ui: { screen: 'welcome', step: 1, message: '', ledgerId: null, accountId: null, text: '', showVoid: false, limit: 200, selected: null, view: 'tx', month: null },
 };
 // Set by app.js, so a screen can ask for a redraw without importing it (which would be circular).
 export const hooks = { render: () => {}, refreshBooks: async () => {}, refreshRows: async () => {}, start: async () => {} };

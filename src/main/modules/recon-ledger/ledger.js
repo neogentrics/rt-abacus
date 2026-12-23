@@ -1,5 +1,6 @@
 'use strict';
-// Recon Ledger: the books themselves. Users, ledgers (personal or business), accounts, categories and transactions, in plain memory,
+// Recon Ledger: the books themselves. Users, ledgers (personal or business), accounts, categories, transactions, and (plans.js) bills,
+// holidays, jobs and shifts, in plain memory,
 // with a history of every change and an undo. No disk, no network, no packages. The app saves `toBytes()` through recon-vault.
 //
 // The rules the rest of the app can lean on:
@@ -16,7 +17,7 @@
 
 const crypto = require('node:crypto');
 
-const FORMAT = 'rt-ledger', VERSION = 1;
+const FORMAT = 'rt-ledger', VERSION = 2; // 2 added bills, holidays, jobs and shifts; a version 1 file is brought up when it is opened
 const LIMITS = Object.freeze({ maxBytes: 200 * 1024 * 1024, name: 100, payee: 200, memo: 2000, splits: 100, transactions: 2000000, users: 20, ledgers: 50, accounts: 500, categories: 2000 });
 const ACCOUNT_TYPES = Object.freeze(['checking', 'savings', 'cash', 'credit', 'loan', 'other']);
 const LEDGER_KINDS = Object.freeze(['personal', 'business']);
@@ -26,7 +27,7 @@ const INT64 = (1n << 63n) - 1n;
 class LedgerError extends Error { constructor(code, message, details) { super(message || code); this.name = 'LedgerError'; this.code = code; if (details) this.details = details; } }
 const bad = (code, msg, details) => new LedgerError(code, msg, details);
 
-const isDay = (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && new Date(`${s}T00:00:00Z`).toISOString().slice(0, 10) === s;
+const isDay = (s) => { if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false; const t = Date.parse(`${s}T00:00:00Z`); return !Number.isNaN(t) && new Date(t).toISOString().slice(0, 10) === s; }; // month 13 is "not a day", not a crash
 const isDec = (s) => typeof s === 'string' && /^\d+(\.\d+)?$/.test(s) && /[1-9]/.test(s);
 const isIntStr = (s) => typeof s === 'string' && /^-?\d+$/.test(s) && !/^-?0\d/.test(s) && s !== '-0';
 const clone = (x) => (x === undefined ? undefined : JSON.parse(JSON.stringify(x)));
@@ -42,10 +43,10 @@ function text(v, max, label, { required = false } = {}) {
 }
 
 function emptyData(newId, now) {
-  return { format: FORMAT, version: VERSION, id: newId(), createdAt: now(), users: [], ledgers: [], accounts: [], categories: [], transactions: [], history: [] };
+  return { format: FORMAT, version: VERSION, id: newId(), createdAt: now(), users: [], ledgers: [], accounts: [], categories: [], transactions: [], history: [], bills: [], holidays: [], jobs: [], shifts: [] };
 }
 
-function createLedger({ money, now = () => new Date().toISOString(), newId = () => crypto.randomUUID(), data } = {}) {
+function createLedger({ money, now = () => new Date().toISOString(), newId = () => crypto.randomUUID(), data, schedule } = {}) {
   if (!money) { try { money = require('./money'); } catch { throw bad('no_money', 'give createLedger the recon-money module: createLedger({ money })'); } }
   const d = data || emptyData(newId, now);
   if (!data) d.users.push({ id: newId(), name: 'Me', createdAt: now() });
@@ -183,7 +184,7 @@ function createLedger({ money, now = () => new Date().toISOString(), newId = () 
     unvoidTransaction(id, opt) { const by = actor(opt), t = need(txs, id, 'transaction'); if (t.status !== 'void') throw bad('invalid', 'not void'); const was = t.voidReason; const acct = t.type === 'entry' ? [accounts.get(t.accountId)] : t.legs.map((l) => accounts.get(l.accountId)); for (const a of acct) if (a.closedOn && t.date > a.closedOn) throw bad('account_closed', `${a.name} was closed`); t.status = 'active'; delete t.voidReason; t.updatedAt = now(); return record(by, 'unvoidTransaction', id, { status: 'void', voidReason: was }, { status: 'active' }, { op: 'void', reason: was }); },
     setCleared(id, value, opt) { const by = actor(opt), t = need(txs, id, 'transaction'); const prev = !!t.cleared; if (prev === !!value) return null; t.cleared = !!value; t.updatedAt = now(); return record(by, 'setCleared', id, { cleared: prev }, { cleared: !!value }, { op: 'cleared', value: prev }); },
     // Real deletion. Leaves a note in the history (what it was is kept there too: a purge is for removing it from the books, not from the record).
-    purgeTransaction(id, opt) { const by = actor(opt), t = need(txs, id, 'transaction'); d.transactions.splice(d.transactions.indexOf(t), 1); txs.delete(id); return record(by, 'purgeTransaction', id, t, null, null); },
+    purgeTransaction(id, opt) { const by = actor(opt), t = need(txs, id, 'transaction'); d.transactions.splice(d.transactions.indexOf(t), 1); txs.delete(id); api._unlinkPaid(id); return record(by, 'purgeTransaction', id, t, null, null); },
 
     // Undo the newest change to a transaction. A change with a later change on top of it must wait: undo the later one first.
     undo(seq, opt) {
@@ -191,7 +192,7 @@ function createLedger({ money, now = () => new Date().toISOString(), newId = () 
       if (!e.undo) throw bad('not_undoable', 'this change cannot be undone'); if (e.undoneBy) throw bad('already_undone', 'already undone');
       for (let i = d.history.length; i > seq; i--) { const l = d.history[i - 1]; if (l.target === e.target && !l.undoneBy && l.op !== 'undo' && l.undo !== undefined) throw bad('conflict', `a later change (${l.seq}) must be undone first`); }
       const u = e.undo; let t = txs.get(e.target);
-      if (u.op === 'remove') { if (!t) throw bad('not_found', 'the transaction is gone'); d.transactions.splice(d.transactions.indexOf(t), 1); txs.delete(t.id); }
+      if (u.op === 'remove') { if (!t) throw bad('not_found', 'the transaction is gone'); d.transactions.splice(d.transactions.indexOf(t), 1); txs.delete(t.id); api._unlinkPaid(t.id); }
       else {
         if (!t) throw bad('not_found', 'the transaction is gone');
         if (u.op === 'unvoid') { if (t.status === 'void') api.unvoidTransactionRaw(t); }
@@ -265,6 +266,7 @@ function createLedger({ money, now = () => new Date().toISOString(), newId = () 
       }
       for (const [acc, n] of openings) if (n > 1) add('dup_opening', acc, 'two opening balances');
       d.history.forEach((e, i) => { if (e.seq !== i + 1) add('history_gap', String(i + 1), 'history numbers are not 1, 2, 3 ...'); if (e.undoneBy && !(d.history[e.undoneBy - 1] && d.history[e.undoneBy - 1].op === 'undo')) add('undone_ref', String(e.seq), 'undone by something that is not an undo'); });
+      api._checkPlans(add);
       return problems;
     },
     snapshot: () => clone(d),
@@ -272,6 +274,7 @@ function createLedger({ money, now = () => new Date().toISOString(), newId = () 
     get revision() { return d.history.length; },
     get id() { return d.id; },
   };
+  require('./plans').attach(api, { d, need, bad, actor, text, isDay, isIntStr, isDec, clone, canon, now, newId, record, accounts, ledgers, categories, users, txs, schedule, money });
   return api;
 }
 
@@ -283,7 +286,8 @@ function fromBytes(bytes, opts = {}) {
   if (!data || data.format !== FORMAT) throw bad('not_ledger', 'not a ledger file');
   if (!Number.isInteger(data.version) || data.version < 1) throw bad('not_ledger', 'bad version');
   if (data.version > VERSION) throw bad('too_new', 'these books were saved by a newer version of the app');
-  for (const k of ['users', 'ledgers', 'accounts', 'categories', 'transactions', 'history']) if (!Array.isArray(data[k])) throw bad('not_ledger', `${k} missing`);
+  if (data.version === 1) Object.assign(data, { version: 2, bills: [], holidays: [], jobs: [], shifts: [] });
+  for (const k of ['users', 'ledgers', 'accounts', 'categories', 'transactions', 'history', 'bills', 'holidays', 'jobs', 'shifts']) if (!Array.isArray(data[k])) throw bad('not_ledger', `${k} missing`);
   if (!data.users.length) throw bad('not_ledger', 'no users');
   const led = createLedger({ ...opts, data }), problems = led.check();
   if (problems.length) throw bad('inconsistent', `the books do not add up (${problems.length} problem(s), first: ${problems[0].message})`, problems);

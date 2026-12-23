@@ -43,9 +43,9 @@ function passphraseProblem(passphrase) {
 const normalizeRecoveryTail = (s) => String(s ?? '').toUpperCase().replace(/[\s-]/g, '').replace(/0/g, 'O').replace(/1/g, 'I').replace(/8/g, 'B');
 
 class Session {
-  constructor({ vault, L, money, fsApi = fs, keychain = null, now = Date.now, wait = (ms) => new Promise((r) => setTimeout(r, ms)), timers = { set: setTimeout, clear: clearTimeout },
+  constructor({ vault, L, money, schedule, fsApi = fs, keychain = null, now = Date.now, wait = (ms) => new Promise((r) => setTimeout(r, ms)), timers = { set: setTimeout, clear: clearTimeout },
     params, onEvent = () => {}, idleMs = DEFAULT_IDLE_MS, saveDelayMs = 250 }) {
-    Object.assign(this, { vault, L, money, fs: fsApi, keychain, now, wait, timers, params: params || vault.DEFAULT_PARAMS, onEvent, idleMs, saveDelayMs });
+    Object.assign(this, { vault, L, money, schedule, fs: fsApi, keychain, now, wait, timers, params: params || vault.DEFAULT_PARAMS, onEvent, idleMs, saveDelayMs });
     this.state = 'locked'; this.path = null; this.file = null; this.dek = null; this.ledger = null; this.pendingRecovery = null;
     this.dirty = false; this.saveTimer = null; this.idleTimer = null; this.failures = new Map(); this.lastSaveError = null; this.lastSaved = null;
   }
@@ -67,7 +67,7 @@ class Session {
     if (this.fs.existsSync(target)) throw new AppError('exists', 'There is already a file there. Choose a new name; RT Abacus never overwrites.');
     const weak = passphraseProblem(passphrase); if (weak) throw new AppError(weak.code, weak.message);
     try { this.money.digits(currency); } catch { throw new AppError('bad_currency', `Not a currency: ${String(currency).slice(0, 10)}`); }
-    const ledger = this.L.createLedger({ money: this.money }); ledger.addLedger({ name: ledgerName, kind, currency });
+    const ledger = this.L.createLedger({ money: this.money, schedule: this.schedule }); ledger.addLedger({ name: ledgerName, kind, currency });
     const sealed = this.vault.seal(ledger.toBytes(), { passphrase, params: this.params }), dek = this.vault.unlock(sealed.file, { recoveryKey: sealed.recoveryKey }); // the recovery key opens it instantly: no second slow key
     try {
       this.vault.unlock(sealed.file, { passphrase }); // a file whose passphrase does not open it is never handed over
@@ -92,7 +92,7 @@ class Session {
       else dek = this.vault.unlock(bytes, { passphrase });
     } catch (e) { if (e && (e.code === 'wrong_secret' || e.code === 'bad_recovery_key')) this.failures.set(target, tries + 1); throw this.friendly(e, { tries: this.failures.get(target) || 0, byRecovery: recoveryKey !== undefined }); }
     let plain, ledger;
-    try { plain = this.vault.readPayload(bytes, dek); ledger = this.L.fromBytes(plain, { money: this.money }); } catch (e) { dek.fill(0); throw this.friendly(e); }
+    try { plain = this.vault.readPayload(bytes, dek); ledger = this.L.fromBytes(plain, { money: this.money, schedule: this.schedule }); } catch (e) { dek.fill(0); throw this.friendly(e); }
     this.failures.delete(target);
     Object.assign(this, { state: 'unlocked', path: target, file: bytes, dek, ledger, pendingRecovery: null, dirty: false, lastSaved: this.now(), lastSaveError: null });
     this.touch(); this.onEvent('opened'); return this.info();

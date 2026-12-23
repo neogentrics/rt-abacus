@@ -6,6 +6,7 @@ const path = require('node:path');
 const vault = require('../src/main/modules/recon-vault/vault.js');
 const money = require('../src/main/modules/recon-money/money.js');
 const L = require('../src/main/modules/recon-ledger/ledger.js');
+const schedule = require('../src/main/modules/recon-schedule/schedule.js');
 const { Session } = require('../src/main/session.js');
 
 const FAST = { logN: 14, r: 8, p: 1 }; // the smallest the limits allow (16 MiB), so the tests run in seconds
@@ -28,7 +29,7 @@ function fakeKeychain({ ok = true } = {}) {
 }
 function makeSession(over = {}) {
   const events = [], timers = over.timers || fakeTimers(), waits = [];
-  const session = new Session({ vault, L, money, params: FAST, timers, wait: async (ms) => { waits.push(ms); }, onEvent: (e) => events.push(e), keychain: over.keychain === undefined ? fakeKeychain() : over.keychain, ...over });
+  const session = new Session({ vault, L, money, schedule, params: FAST, timers, wait: async (ms) => { waits.push(ms); }, onEvent: (e) => events.push(e), keychain: over.keychain === undefined ? fakeKeychain() : over.keychain, ...over });
   return { session, events, timers, waits };
 }
 

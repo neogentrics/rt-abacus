@@ -38,7 +38,7 @@ function onEvent({ name, info, status }) {
   if (name === 'update') { onUpdate(status); return; }
   const was = state.info; state.info = info;
   if (name === 'locked' || name === 'idle-locked') {
-    state.books = null; state.rows = { rows: [], total: 0 }; state.recoveryKey = null; state.ui.screen = 'unlock'; state.ui.accountId = null; state.ui.text = '';
+    state.books = null; state.rows = { rows: [], total: 0 }; state.recoveryKey = null; state.ui.screen = 'unlock'; state.ui.accountId = null; state.ui.text = ''; state.ui.view = 'tx'; state.ui.month = null;
     state.ui.message = name === 'idle-locked' ? `Locked after ${was?.idleMinutes ?? info.idleMinutes} minutes without use.` : '';
     // The lock forgot the file's path on the screen's side; ask the app for the last file again, so the unlock screen knows it and whether a key is remembered.
     loadRecent().then(() => call('file.choose', { recent: 0 })).then((c) => { state.chosen = c; render(); }).catch(() => { state.ui.screen = 'welcome'; render(); });

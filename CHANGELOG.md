@@ -7,6 +7,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 Nothing released yet. The roadmap lists what is planned.
 
+### Added (0.3.0 alpha, in progress)
+- Bills and subscriptions: repeat rules (weekly to yearly, last day of the month, the same weekday each month), a coming-up list and a month calendar, mark paid (adds the transaction), skip or change one date, stop or delete a bill.
+- A warning when an account will not hold a bill, a monthly set-aside figure for the next twelve months, and your own list of holidays for the weekend rules.
+- Fix: the day shown as today is this computer's day, not the day in Greenwich.
+
 ### Added (0.2.0 alpha, in progress)
 - The app window: welcome, make new books, unlock, recovery key screens; accounts, categories, transactions with splits, transfers (also between currencies), void and undo, search; several sets of books in one file (personal and business kept apart); settings with the shared look picker.
 - The locked file (`.rtlg`): scrypt and AES-256-GCM, passphrase and recovery key, safe saves with three backups, idle lock, optional remember-on-this-PC through the OS keychain.

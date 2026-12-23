@@ -14,6 +14,7 @@ const vault = require('./modules/recon-vault/vault.js');
 const money = require('./modules/recon-money/money.js');
 const { MINOR_DIGITS } = require('./modules/recon-money/iso4217.js');
 const L = require('./modules/recon-ledger/ledger.js');
+const schedule = require('./modules/recon-schedule/schedule.js');
 const { Session, AppError, FILE_EXTENSION } = require('./session');
 const { createApi } = require('./api');
 const { makeSettings } = require('./settings');
@@ -59,7 +60,7 @@ function setup() {
   const dir = app.getPath('userData');
   settings = makeSettings({ dir });
   const keychain = makeKeychain({ safeStorage: require('electron').safeStorage, dir });
-  session = new Session({ vault, L, money, keychain, params: TEST && process.env.RTABACUS_FAST === '1' ? { logN: 14, r: 8, p: 1 } : undefined, idleMs: settings.get().idleMinutes * 60000,
+  session = new Session({ vault, L, money, schedule, keychain, params: TEST && process.env.RTABACUS_FAST === '1' ? { logN: 14, r: 8, p: 1 } : undefined, idleMs: settings.get().idleMinutes * 60000,
     wait: TEST && process.env.RTABACUS_FAST === '1' ? async () => {} : undefined, onEvent: (name) => send('rt:event', { name, info: session.info() }) });
   updates = makeUpdates({ settings, Updater, send: (s) => { send('rt:event', { name: 'update', status: { state: s.state, version: s.version } }); menu(); } });
   if (TEST) { globalThis.__rt.updates = updates; globalThis.__rt.session = session; }

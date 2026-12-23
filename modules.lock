@@ -18,12 +18,20 @@
       }
     },
     "recon-ledger": {
-      "tag": "v0.2.0",
-      "commit": "9c947fb236dfbd363a2c830262ec1ab2fe588aad",
+      "tag": "v0.3.0",
+      "commit": "d7f38f9614a139908b513c49638613dc72b0f3fd",
       "files": {
-        "ledger.js": "6d40f4a69d4ca17f2e86821938ee41d9f258caadab1e0f45e2549aef60540975"
+        "ledger.js": "4a03ecb5117ba22d063ca8b744f83aa07d02ebdb1e976b266c8e2d34a1bd6646",
+        "plans.js": "0e5e0ee8940f74dea8017d0e6d1d80829752fa4ad1afddf9b46202b5cde83fe9"
+      }
+    },
+    "recon-schedule": {
+      "tag": "v0.1.0",
+      "commit": "eac0aa96a927bc564b561e86527d19c558f757d1",
+      "files": {
+        "schedule.js": "8799884b5ec712950ac320af8c97c7302a05aff3f4969d76a18addf51a64363b"
       }
     }
   },
-  "hash": "2904ab1d11c4a01eda6951f513c23f54b2c411582499ce809008cc28775ee869"
+  "hash": "5b2557986797761d10988f02c2491d036424c92d06987fc4a9387af64b639976"
 }

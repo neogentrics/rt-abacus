@@ -37,14 +37,14 @@ Goal: Make a ledger file, lock it, open it, and put money in it by hand.
 - [~] Looks from recon-theme, Windows, macOS and Linux builds (the theme picker works; the Windows installer and portable file and the Linux AppImage, .deb and .tar.gz build, and the portable file, the unpacked Windows app and the AppImage start; the Windows installer has been built and checked but not yet run through an install; the Mac package cannot be built here and still needs a Mac)
 
 ## v0.3 | Alpha: bills and the calendar
-Status: planned
+Status: in progress (built and tested in the real window on Windows; not released)
 Goal: Know what is due, and whether the money is there a week early.
 
-- [ ] Bills and subscriptions with a repeat rule (weekly, every two weeks, twice a month, monthly, last day, yearly)
-- [ ] Calendar and upcoming list; mark paid; skip one; change one without changing the rest
-- [ ] Funds-ready warning: tell me when the account will not hold the bill a set number of days before it is due
-- [ ] Yearly bills turned into a monthly set-aside amount
-- [ ] Weekend and holiday move rules (pay before or after)
+- [x] Bills and subscriptions with a repeat rule (weekly, every two weeks, twice a month, monthly, last day, yearly, also every 3 or 6 months and the same weekday each month)
+- [x] Calendar and upcoming list; mark paid; skip one; change one without changing the rest (marking paid adds the transaction)
+- [x] Funds-ready warning: tell me when the account will not hold the bill, with each bill's own number of days before it is due
+- [x] Yearly bills turned into a monthly set-aside amount
+- [x] Weekend and holiday move rules (pay before or after); holidays are the ones you list
 
 ## v0.4 | Alpha: jobs and pay
 Status: planned

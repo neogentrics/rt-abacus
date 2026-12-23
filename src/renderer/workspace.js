@@ -4,6 +4,7 @@ import { money, date, isNegative } from './format.js';
 import { state, hooks } from './state.js';
 import { transactionForm, transferForm, accountForm, categoriesDialog, voidDialog, ledgerForm } from './forms.js';
 import { settingsDialog } from './settings.js';
+import { billsView, calendarView, billForm } from './bills.js';
 
 const typeLabel = { checking: 'Checking', savings: 'Savings', cash: 'Cash', credit: 'Credit card', loan: 'Loan', other: 'Other' };
 export const currentLedger = () => state.books.ledgers.find((l) => l.id === state.ui.ledgerId) || state.books.ledgers[0];
@@ -13,10 +14,13 @@ export function workspaceScreen() {
   const ledger = currentLedger(); state.ui.ledgerId = ledger.id;
   const sideList = h('div', { class: 'acct-list' }), listHost = h('div', { class: 'tx-host' }), title = h('h2', { id: 'list-title', class: 'list-title' }), status = h('span', { id: 'status-save', role: 'status' });
   const search = h('input', { type: 'search', id: 'search', class: 'side-filter', 'aria-label': 'Search transactions', placeholder: 'Search', value: state.ui.text, maxlength: '100', on: { input: (e) => { state.ui.text = e.target.value; state.ui.limit = 200; clearTimeout(search.t); search.t = setTimeout(async () => { await hooks.refreshRows(); fillList(); }, 150); } } });
+  const view = () => state.ui.view || 'tx';
+  const tabs = h('nav', { class: 'views', 'aria-label': 'Views' }, ...[['tx', 'Money', 'view-tx'], ['bills', 'Bills', 'view-bills'], ['calendar', 'Calendar', 'view-calendar']].map(([v, label, id]) => h('button', { type: 'button', class: `tb-btn${view() === v ? ' active' : ''}`, id, 'aria-current': view() === v ? 'page' : undefined, on: { click: () => show(v) }, text: label })));
+  function show(v) { if (view() === v) return; state.ui.view = v; hooks.render(); document.getElementById(`view-${v}`)?.focus(); }
   const ledgerSelect = h('select', { id: 'ledger-select', 'aria-label': 'Set of books', on: { change: async (e) => { if (e.target.value === '__new') { e.target.value = ledger.id; await ledgerForm(); return; } state.ui.ledgerId = e.target.value; state.ui.accountId = null; state.ui.limit = 200; await hooks.refreshRows(); fill(); } } },
     ...state.books.ledgers.map((l) => h('option', { value: l.id, text: `${l.name}${l.kind === 'business' ? ' (business)' : ''}`, selected: l.id === ledger.id })), h('option', { value: '__new', text: 'Add another set of books\u2026' }));
   const btn = (text, id, fn, cls = 'tb-btn') => h('button', { type: 'button', class: cls, id, on: { click: fn }, text });
-  const bar = h('header', { class: 'toolbar' }, h('h1', { translate: 'no', text: 'RT Abacus' }), ledgerSelect, h('span', { class: 'spacer' }), search,
+  const bar = h('header', { class: 'toolbar' }, h('h1', { translate: 'no', text: 'RT Abacus' }), ledgerSelect, tabs, h('span', { class: 'spacer' }), search,
     btn('Add transaction', 'add-tx', () => transactionForm({}), 'tb-btn tb-primary'), btn('Transfer', 'add-transfer', () => transferForm({})), btn('Undo', 'undo', undo), btn('Settings', 'open-settings', () => settingsDialog()), btn('Lock', 'lock', lockNow));
 
   function fillSide() {
@@ -30,6 +34,7 @@ export function workspaceScreen() {
     if (!accts.length) sideList.append(h('p', { class: 'hint', text: 'No accounts yet. Add one to start.' }));
   }
   function fillList() {
+    if (view() !== 'tx') { (view() === 'bills' ? billsView : calendarView)(listHost).catch((e) => flash(e.message)); return; }
     clear(listHost); const a = state.books.accounts.find((x) => x.id === state.ui.accountId); title.textContent = a ? a.name : 'All accounts';
     const { rows, total } = state.rows, showBal = Boolean(a) && !state.ui.showVoid;
     if (!rows.length) { listHost.append(h('p', { class: 'empty', text: state.ui.text ? 'Nothing matches that search.' : ledgerAccounts().length ? 'No transactions yet. Press Add transaction.' : 'Start by adding an account on the left.' })); return; }
@@ -50,7 +55,7 @@ export function workspaceScreen() {
     return h('tr', { class: `${voided ? 'is-void' : ''}`, dataset: { id: r.id } }, cell(date(r.date, state.locale), 'date'), payee, cell(r.category), cell(r.memo, 'memo'),
       h('td', { class: `num amt${neg ? ' out' : ' in'}`, text: amountText + toText }), ...(showBal ? [cell(money(r.balance, r.currency, r.digits, state.locale), 'num bal')] : []), actions);
   }
-  async function pick(id) { state.ui.accountId = id; state.ui.limit = 200; await hooks.refreshRows(); fill(); announce(id ? `Showing ${state.books.accounts.find((a) => a.id === id).name}` : 'Showing all accounts'); }
+  async function pick(id) { if (view() !== 'tx') { state.ui.view = 'tx'; state.ui.accountId = id; state.ui.limit = 200; await hooks.refreshRows(); hooks.render(); return; } state.ui.accountId = id; state.ui.limit = 200; await hooks.refreshRows(); fill(); announce(id ? `Showing ${state.books.accounts.find((a) => a.id === id).name}` : 'Showing all accounts'); }
   const fill = () => { sideTitle.textContent = currentLedger().name; fillSide(); fillList(); };
   async function undo() { try { const r = await call('history.undoLast'); await hooks.refreshBooks(); await hooks.refreshRows(); announce('Undone.'); fill(); } catch (e) { announce(e.message); flash(e.message); } }
   async function lockNow() { // the app's 'locked' event redraws the screen
@@ -61,10 +66,11 @@ export function workspaceScreen() {
 
   const sideTitle = h('h2', { class: 'side-h', id: 'side-title' }), side = h('nav', { class: 'sidebar', 'aria-label': 'Accounts' }, sideTitle, sideList,
     h('div', { class: 'side-foot' }, btn('Add account', 'add-account', () => accountForm()), btn('Categories', 'open-categories', () => categoriesDialog())));
-  const main = h('main', { class: 'page ledger-main', 'aria-labelledby': 'list-title' }, h('div', { class: 'list-head' }, title, h('label', { class: 'check' }, h('input', { type: 'checkbox', id: 'show-void', checked: state.ui.showVoid, on: { change: async (e) => { state.ui.showVoid = e.target.checked; state.ui.limit = 200; await hooks.refreshRows(); fillList(); } } }), ' Show voided')), listHost);
+  const main = h('main', { class: 'page ledger-main', 'aria-label': 'Books' }, view() === 'tx' ? h('div', { class: 'list-head' }, title, h('label', { class: 'check' }, h('input', { type: 'checkbox', id: 'show-void', checked: state.ui.showVoid, on: { change: async (e) => { state.ui.showVoid = e.target.checked; state.ui.limit = 200; await hooks.refreshRows(); fillList(); } } }), ' Show voided')) : null, listHost);
   const foot = h('footer', { class: 'statusbar' }, status, h('span', { id: 'flash', class: 'flash', role: 'status' }), h('span', { class: 'spacer' }), h('span', { class: 'fine', text: 'Records only: not financial advice.' }));
+  if (view() !== 'tx') { search.hidden = true; bar.querySelector('#undo').hidden = true; }
   const node = h('div', { class: 'app' }, bar, h('div', { class: 'body' }, side, main), foot);
   node.refresh = () => { fill(); }; node.status = () => { const i = state.info; status.textContent = !i ? '' : i.saveError ? `Not saved: ${i.saveError}` : i.dirty ? 'Saving\u2026' : 'All changes saved'; status.classList.toggle('bad', Boolean(i?.saveError)); };
-  node.menu = (cmd) => ({ add: () => transactionForm({}), transfer: () => transferForm({}), undo, lock: lockNow, find: () => search.focus(), settings: () => settingsDialog() }[cmd] || (() => {}))();
+  node.menu = (cmd) => ({ add: () => transactionForm({}), transfer: () => transferForm({}), bill: () => billForm(), bills: () => show('bills'), calendar: () => show('calendar'), money: () => show('tx'), undo: () => (view() === 'tx' ? undo() : flash('Undo is for transactions. Go to Money to use it.')), lock: lockNow, find: () => { show('tx'); document.getElementById('search')?.focus(); }, settings: () => settingsDialog() }[cmd] || (() => {}))();
   fill(); node.status(); return node;
 }

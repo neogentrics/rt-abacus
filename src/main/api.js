@@ -8,9 +8,11 @@
 const crypto = require('node:crypto');
 const path = require('node:path');
 const { AppError } = require('./session');
+const { billCommands } = require('./bills-api');
 
 const LIMIT = Object.freeze({ name: 100, payee: 200, memo: 2000, text: 200, ids: 64, rows: 500, splits: 50, secret: 1000 });
 const isDay = (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && new Date(`${s}T00:00:00Z`).toISOString().slice(0, 10) === s && s >= '1901-01-01';
+const localDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 // Reads a command's arguments one by one, then refuses anything left over.
 class Args {
@@ -52,13 +54,14 @@ function createApi({ session, settings, dialogs, money, L, vault, currencies = [
   const wrapLedger = (fn) => { try { return fn(); } catch (e) { if (e instanceof AppError) throw e; if (e && e.name === 'LedgerError') throw new AppError(`ledger_${e.code}`, ledgerMessage(e)); throw e; } };
   const ledgerMessage = (e) => ({ account_closed: e.message, account_has_later_transactions: e.message, split_sum: 'The parts do not add up to the whole amount.', not_found: 'That is no longer in the books.', limit: 'The books have reached a size limit.', conflict: 'A later change depends on this one. Undo that first.', not_undoable: 'That change cannot be undone.', already_undone: 'That change was already undone.' }[e.code] || e.message);
   const commit = (v) => { session.commit(); return v; };
+  const today = () => localDay(now()); // the day on this computer's calendar, not the day in Greenwich
 
   // ----- views -----
   const accountsMap = () => new Map(ledgerOf().accounts().map((a) => [a.id, a])), catsMap = () => new Map(ledgerOf().categories().map((c) => [c.id, c]));
   const catPath = (cats, id) => { if (!id) return ''; const c = cats.get(id); if (!c) return ''; const p = c.parentId ? cats.get(c.parentId) : null; return p ? `${p.name} \u203a ${c.name}` : c.name; };
   function booksView() {
     const ledger = ledgerOf(), bal = ledger.balances();
-    return { users: ledger.users().map((u) => ({ id: u.id, name: u.name })), ledgers: ledger.ledgers(), today: now().toISOString().slice(0, 10),
+    return { users: ledger.users().map((u) => ({ id: u.id, name: u.name })), ledgers: ledger.ledgers(), today: today(),
       accounts: ledger.accounts().map((a) => ({ ...a, digits: money.digits(a.currency), balance: String(bal[a.id] ?? 0n) })), categories: ledger.categories() };
   }
   function rowOf(t, accts, cats, accountId, extra = {}) {
@@ -139,7 +142,7 @@ function createApi({ session, settings, dialogs, money, L, vault, currencies = [
     'recovery.renew': async (a) => { const A = new Args(a, 'recovery.renew'), p = secret(A, 'passphrase'); A.done(); return session.newRecoveryKey({ passphrase: p }); },
     'recovery.saveText': async (a) => {
       new Args(a, 'recovery.saveText').done(); const key = session.recoveryKeyOnce(); if (!key) throw new AppError('bad_request', 'There is no recovery key waiting to be saved.');
-      const text = `RT Abacus recovery key\r\n\r\nFile: ${path.basename(session.path)}\r\nMade: ${now().toISOString().slice(0, 10)}\r\n\r\n${key}\r\n\r\nThis key opens the file if you forget your passphrase. Anyone who has it can open the file. Keep it on paper or on a drive that is not kept with the file.\r\nIf you lose both the passphrase and this key, nobody can open the file, including us.\r\n`;
+      const text = `RT Abacus recovery key\r\n\r\nFile: ${path.basename(session.path)}\r\nMade: ${today()}\r\n\r\n${key}\r\n\r\nThis key opens the file if you forget your passphrase. Anyone who has it can open the file. Keep it on paper or on a drive that is not kept with the file.\r\nIf you lose both the passphrase and this key, nobody can open the file, including us.\r\n`;
       const saved = await dialogs.saveText('RT Abacus recovery key.txt', text); return { saved: Boolean(saved) };
     },
     'remember.set': async (a) => { const A = new Args(a, 'remember.set'), on = A.bool('enabled', { optional: false }); A.done(); return session.remember(on); },
@@ -210,6 +213,7 @@ function createApi({ session, settings, dialogs, money, L, vault, currencies = [
     'update.install': (a) => { new Args(a, 'update.install').done(); return updates ? updates.installNow() : false; },
     'update.openPage': async (a) => { new Args(a, 'update.openPage').done(); if (!updates) return false; await openPage(updates.pageUrl()); return true; },
   };
+  Object.assign(commands, billCommands({ Args, LIMIT, AppError, ledgerOf, wrapLedger, commit, positive, plainText, money, today }));
   const names = Object.freeze(Object.keys(commands));
   async function call(name, args) {
     if (typeof name !== 'string' || !Object.prototype.hasOwnProperty.call(commands, name)) throw new AppError('bad_request', 'Unknown command.');
@@ -219,4 +223,4 @@ function createApi({ session, settings, dialogs, money, L, vault, currencies = [
   return { call, names };
 }
 
-module.exports = { createApi, Args, LIMIT, isDay };
+module.exports = { createApi, Args, LIMIT, isDay, localDay };

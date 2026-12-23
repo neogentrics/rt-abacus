@@ -109,6 +109,24 @@ async function namedControls(where) {
     await win.selectOption('#ledger-select', { label: 'Personal' }); assert.ok((await side()).some((s) => /Checking/.test(s)) && !(await side()).some((s) => /Business checking/.test(s)));
   });
   await step('the sidebar heading follows the set of books that is chosen', async () => { assert.equal(await win.textContent('#side-title'), 'Personal'); await win.selectOption('#ledger-select', { label: 'Press (business)' }); assert.equal(await win.textContent('#side-title'), 'Press'); await win.selectOption('#ledger-select', { label: 'Personal' }); });
+  await step('bills: add them, see what is coming and what will be short, pay, skip, and the calendar', async () => {
+    const pad = (n) => String(n).padStart(2, '0'), iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`, inDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return iso(d); };
+    await win.selectOption('#ledger-select', { label: 'Personal' }); await win.click('#view-bills'); await win.waitForSelector('#add-bill'); assert.match(await win.textContent('.empty'), /No bills yet/); await shot('13-bills-empty');
+    const addBill = async (name, amount, date, repeat) => { await win.click('#add-bill'); await dlg().getByLabel('Name', { exact: true }).fill(name); await dlg().getByLabel('Amount', { exact: true }).fill(amount); await dlg().getByLabel('Paid from').selectOption({ label: 'Checking (USD)' });
+      if (repeat) await dlg().getByLabel('How often').selectOption(repeat); await dlg().getByLabel('First due date').fill(date); await namedControls('add a bill'); await win.click('#form-save'); await win.waitForSelector('dialog[open]', { state: 'detached' }); };
+    await win.click('#add-bill'); await dlg().getByLabel('Amount', { exact: true }).fill('-1'); await dlg().getByLabel('Name', { exact: true }).fill('Bad'); await win.click('#form-save'); await win.waitForFunction(() => /without a sign/.test(document.getElementById('form-error').textContent)); await win.keyboard.press('Escape');
+    await addBill('Rent', '800.00', inDays(10)); await addBill('Big repair plan', '99,000.00', inDays(20), 'yearly');
+    await win.waitForSelector('#due-table'); assert.match(await win.textContent('#warnings'), /Big repair plan/); assert.match(await win.textContent('#warnings'), /short of \$99,000\.00/);
+    assert.match(await win.textContent('#bill-table'), /Every month on the/); assert.match(await win.textContent('.set-aside'), /aside each month/); await shot('14-bills');
+    const rentRow = win.locator('#due-table tr', { hasText: 'Rent' }).first(); await rentRow.getByRole('button', { name: /^Mark paid/ }).click(); await win.click('#form-save'); await win.waitForSelector('dialog[open]', { state: 'detached' });
+    await win.waitForFunction(() => /Paid /.test(document.querySelector('#due-table')?.textContent || ''));
+    const repair = win.locator('#due-table tr', { hasText: 'Big repair' }); await repair.getByRole('button', { name: /^Skip/ }).click(); await win.waitForFunction(() => /Skipped/.test(document.querySelector('#due-table')?.textContent || '')); assert.equal(await win.locator('#warnings', { hasText: 'Big repair' }).count(), 0);
+    await repair.getByRole('button', { name: /^Do not skip/ }).click(); await win.waitForSelector('#warnings');
+    await win.click('#view-calendar'); await win.waitForSelector('#calendar'); if (!(await win.locator('.cal-item').count())) { await win.click('#cal-next'); await win.waitForSelector('.cal-item'); } await shot('15-calendar');
+    await win.locator('.cal-item').first().click(); await dlg().getByRole('button', { name: 'Close' }).waitFor(); await win.click('#item-close'); await win.click('#cal-next'); await win.click('#cal-prev'); await win.click('#cal-today');
+    await win.click('#view-bills'); await win.click('#holidays'); await dlg().getByLabel('Date').fill(inDays(40)); await dlg().getByLabel('Name (optional)').fill('Closed day'); await win.click('#holiday-add'); await win.waitForFunction(() => /Closed day/.test(document.querySelector('.holiday-list').textContent)); await win.click('#holidays-done');
+    await win.click('#view-tx'); await win.waitForSelector('#tx-table'); assert.ok((await rows()).some((r) => /Rent/.test(r.join(' '))), 'the payment is an ordinary transaction');
+  });
   await step('every change ends up saved, and the footer says so', async () => { await win.waitForFunction(() => document.getElementById('status-save').textContent === 'All changes saved'); });
   await step('settings: the look changes at once and is remembered; the quiet time; the notice', async () => {
     await win.click('#open-settings'); await namedControls('settings'); const radios = dlg().getByRole('radio'); await radios.first().waitFor(); const count = await radios.count(); assert.ok(count > 25, `the picker lists the colours, looks and typefaces (${count})`);

@@ -7,10 +7,10 @@ const books = () => state.books;
 const ledger = () => books().ledgers.find((l) => l.id === state.ui.ledgerId) || books().ledgers[0];
 const accountsOf = (ledgerId, { open = true } = {}) => books().accounts.filter((a) => a.ledgerId === ledgerId && (!open || !a.closedOn));
 const refresh = async (said) => { await hooks.refreshBooks(); await hooks.refreshRows(); hooks.render(); if (said) announce(said); };
-const actions = (close, saveText = 'Save', extra = []) => h('div', { class: 'dialog-actions' }, ...extra, h('button', { type: 'button', class: 'tb-btn', on: { click: () => close(undefined) }, text: 'Cancel' }), h('button', { type: 'submit', class: 'big-btn', id: 'form-save', text: saveText }));
+export const actions = (close, saveText = 'Save', extra = []) => h('div', { class: 'dialog-actions' }, ...extra, h('button', { type: 'button', class: 'tb-btn', on: { click: () => close(undefined) }, text: 'Cancel' }), h('button', { type: 'submit', class: 'big-btn', id: 'form-save', text: saveText }));
 
 // Categories as a select: income and expenses in groups, a child shown under its parent.
-function categorySelect(ledgerId, { value = '', blank = 'Uncategorized' } = {}) {
+export function categorySelect(ledgerId, { value = '', blank = 'Uncategorized' } = {}) {
   const cats = books().categories.filter((c) => c.ledgerId === ledgerId && (!c.archived || c.id === value)), sel = h('select', {}, h('option', { value: '', text: blank }));
   for (const [kind, label] of [['expense', 'Spending'], ['income', 'Income']]) {
     const g = h('optgroup', { label }); const tops = cats.filter((c) => c.kind === kind && !c.parentId).sort((a, b) => a.name.localeCompare(b.name));

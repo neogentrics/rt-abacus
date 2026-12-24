@@ -50,7 +50,7 @@ test('the setting is a real boolean and survives a restart; junk is ignored', ()
   fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({ updateChecks: 1 })); assert.equal(makeSettings({ dir }).get().updateChecks, false);
 });
 test('the name rules let in GitHub and nothing else, and the menu offers restart only when ready', () => {
-  assert.match(HOST_RULES, /^MAP \* ~NOTFOUND(, EXCLUDE [a-z.*]+)+$/); assert.ok(HOSTS.test('https://github.com/x'));
+  assert.match(HOST_RULES, /^MAP \* ~NOTFOUND(, EXCLUDE [a-z.*-]+)+$/); assert.ok(HOSTS.test('https://github.com/x'));
   const labels = (update) => menuTemplate({ send() {}, about() {}, update })[3].submenu.map((i) => i.label).filter(Boolean);
   assert.ok(!labels({ state: 'idle' }).some((l) => /Restart/.test(l))); assert.ok(labels({ state: 'ready', version: '0.2.1' }).some((l) => /Restart to Update \(0\.2\.1\)/.test(l))); assert.ok(labels(null).some((l) => /Check for &Updates/.test(l)));
 });

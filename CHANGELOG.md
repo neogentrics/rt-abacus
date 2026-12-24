@@ -7,6 +7,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 Nothing released yet. The roadmap lists what is planned.
 
+### 0.5.0-alpha.1
+- Other currencies: a transaction can keep what was paid or earned in another currency, with the rate of that day and where it came from.
+- Transfers between currencies can take the arriving amount from the day's rate.
+- A total of all accounts in a currency you pick, with each account's own amount, the rate, its date and its source.
+- Exchange rates from the European Central Bank and Rates By Exchange Rate API (fawazahmed0 exchange-api when those cannot answer). Off until you turn them on; "Refresh now" asks once. Saved rates are used offline.
+- A rate you type, or the sum your bank really took, is kept instead of the public rate.
+- Everything in 0.4.0-alpha.3 to 0.4.0-alpha.5 below.
+
 ### 0.4.0-alpha.5
 - Undo takes back the last change whatever it was, and all of it. Undoing after a bill payment was taken back could restore the money and leave the bill due (issue 11).
 - Undo is on every screen. A week of shifts is saved, and undone, as one change.

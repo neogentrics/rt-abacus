@@ -70,15 +70,15 @@ Goal: Type in a week's shifts and see what the pay will be and the day it lands.
 - [x] Pay is gross; take-home is the amount you enter or a percent you set. No tax is worked out here
 
 ## v0.5 | Alpha: other currencies
-Status: planned
+Status: in progress (built and tested; not released)
 Goal: Money in any currency, shown as it was earned.
 
-- [ ] Every amount keeps its own currency and the rate of that day
-- [ ] Daily refresh from the ECB (its 90-day file), a second source for the rest, at most once a day, plus a Refresh button
-- [ ] Every stored rate says which source and which date it came from; the second source's attribution is shown
-- [ ] Works offline from the saved rates; the screen says how old they are
-- [ ] Type a rate by hand when the real one differed
-- [ ] Totals in a currency you pick, with the original amounts one click away
+- [x] Every amount keeps its own currency and the rate of that day
+- [x] Daily refresh from the ECB (its 90-day file for the first run), a second source for the rest, at most once a day, plus a Refresh button
+- [x] Every stored rate says which source and which date it came from; the second source's attribution is shown
+- [x] Works offline from the saved rates; the screen says how old they are
+- [x] Type a rate by hand when the real one differed
+- [x] Totals in a currency you pick, with the original amounts one click away
 
 ## v0.6 | Beta: statement import
 Status: planned
@@ -169,12 +169,12 @@ Goal: Built and tagged first, in this order. Each stands alone and has its own t
 |---|---|---|---|---|
 | 1 | recon-money | Whole-number amounts, currency table, rounding, exact splits, rates as whole numbers, reading and showing amounts | nothing | Built v0.1.0 |
 | 2 | recon-schedule | Repeat rules, pay periods, pay delay, weekend moves, next dates, projection | nothing | Built v0.1.0 |
-| 3 | recon-vault | Locked file: key from passphrase, recovery key, chunked AES-256-GCM, safe save, backups, optional keychain | nothing | Built v0.1.0 |
-| 4 | recon-rates | Daily rates from the ECB and a second source, offline cache, manual rates | 1 | Built v0.1.0 |
-| 5 | recon-ledger | Accounts, ledgers, users, transactions, migrations, stored inside the vault | 1, 3 | Built v0.1.0 |
-| 6 | recon-import | CSV and OFX reading, duplicate check, rules | 1 | Planned |
-| 7 | recon-sheets | Excel writer with live formulas, template import | 1 | Planned |
-| 8 | recon-charts | Bar, line, projection and what-if drawing, theme aware | 1, 2 | Planned |
+| 3 | recon-vault | Locked file: key from passphrase, recovery key, chunked AES-256-GCM, safe save, backups, optional keychain | nothing | Built v0.4.0 (needs a second reader before 1.0) |
+| 4 | recon-rates | Daily rates from the ECB and a second source, offline cache, manual rates | 1 | Built v0.1.0, in the app from 0.5 |
+| 5 | recon-ledger | Accounts, ledgers, users, transactions, migrations, stored inside the vault | 1, 3 | Built v0.4.1 |
+| 6 | recon-import | CSV and OFX reading, duplicate check, rules | 1 | Built v0.1.0, not in the app yet |
+| 7 | recon-sheets | Excel writer with live formulas, template import | 1 | Built v0.1.1, not in the app yet |
+| 8 | recon-charts | Bar, line, projection and what-if drawing, theme aware | 1, 2 | Built v0.1.0, not in the app yet |
 
 ## Later ideas
 Status: ideas
@@ -198,4 +198,5 @@ Status: not planned
 Status: log
 
 - 2026-12-22 First version. Step zero measured; the first five shared modules built.
+- 2026-12-23 0.5 built (not released): other currencies, rates with their source and date, and totals in a currency you pick.
 - 2026-12-23 Personal side first: business features wait until the work reaches them. The first full test of 0.4.0-alpha.2 found eight faults (issues 3 to 10); 0.4.0-alpha.3 fixes them.

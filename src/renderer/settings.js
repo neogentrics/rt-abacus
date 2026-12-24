@@ -1,5 +1,6 @@
 // Settings: the look, how long before it locks, remembering on this PC, the passphrase, the recovery key, and the plain notice.
 import { h, call, field, modal, announce } from './dom.js';
+import { ratesSection, RATES_HINT } from './rates.js';
 import { state, hooks } from './state.js';
 
 export const NOTICE_TITLE = 'Not financial advice';
@@ -7,10 +8,11 @@ export const NOTICE_TEXT = 'RT Abacus keeps your records and does arithmetic wit
 
 export const UPDATE_HINT = 'Looks at the list of RT Abacus releases on github.com about every six hours. It sends only the app\u2019s name and version, nothing about you or your books. Off unless you turn it on.';
 
-export const noticeDialog = (first = false) => { let wantUpdates = false; return modal(first ? 'Before you start' : NOTICE_TITLE, (dlg, close) => {
+export const noticeDialog = (first = false) => { let wantUpdates = false, wantRates = false; return modal(first ? 'Before you start' : NOTICE_TITLE, (dlg, close) => {
   const ask = first ? h('label', { class: 'check' }, h('input', { type: 'checkbox', id: 'update-first', on: { change: (e) => { wantUpdates = e.target.checked; } } }), h('span', {}, h('strong', { text: 'Tell me when a new version is out. ' }), h('span', { class: 'fine', text: UPDATE_HINT }))) : null;
-  dlg.append(h('p', { text: NOTICE_TEXT }), h('p', { text: first ? 'Your books are kept in one file on this computer, locked with your passphrase. Nothing is sent anywhere unless you tick the box below.' : 'Your books are kept in one file on this computer, locked with your passphrase. Nothing is sent anywhere.' }), ask, h('div', { class: 'dialog-actions' }, h('button', { type: 'button', class: 'big-btn', id: 'notice-ok', on: { click: () => close(true) }, text: first ? 'I understand' : 'Close' })));
-}, { guard: false }).then(async (ok) => { if (first && ok) state.settings = await call('notice.accept', { updateChecks: wantUpdates }); }); };
+  const askRates = first ? h('label', { class: 'check' }, h('input', { type: 'checkbox', id: 'rates-first', on: { change: (e) => { wantRates = e.target.checked; } } }), h('span', {}, h('strong', { text: 'Download exchange rates. ' }), h('span', { class: 'fine', text: RATES_HINT }))) : null;
+  dlg.append(h('p', { text: NOTICE_TEXT }), h('p', { text: first ? 'Your books are kept in one file on this computer, locked with your passphrase. Nothing is sent anywhere unless you tick a box below.' : 'Your books are kept in one file on this computer, locked with your passphrase. Nothing is sent anywhere.' }), ask, askRates, h('div', { class: 'dialog-actions' }, h('button', { type: 'button', class: 'big-btn', id: 'notice-ok', on: { click: () => close(true) }, text: first ? 'I understand' : 'Close' })));
+}, { guard: false }).then(async (ok) => { if (first && ok) state.settings = await call('notice.accept', { updateChecks: wantUpdates, rateUpdates: wantRates }); }); };
 
 function passphraseDialog() {
   return modal('Change passphrase', (dlg, close) => {
@@ -67,7 +69,7 @@ export async function settingsDialog() {
     const checkNow = h('button', { type: 'button', class: 'tb-btn', id: 'update-check-now', text: 'Check now', on: { click: async () => { updResult.textContent = 'Looking\u2026'; updResult.textContent = await checkForUpdates(); } } });
     const updates = h('div', { class: 'updates' }, h('label', { class: 'check' }, upd, h('span', {}, h('strong', { text: 'Tell me when a new version is out. ' }), h('span', { class: 'fine', text: UPDATE_HINT }))), h('div', { class: 'actions' }, checkNow), updResult);
     const btn = (text, id, fn) => h('button', { type: 'button', class: 'tb-btn', id, on: { click: fn }, text });
-    dlg.append(h('div', { class: 'prefs' }, h('section', {}, h('h3', { text: 'Look' }), textSizeField(), look), h('div', { class: 'prefs-side' }, h('section', {}, h('h3', { text: 'Privacy' }), idle, remember, rememberNote), h('section', {}, h('h3', { text: 'Updates' }), updates),
+    dlg.append(h('div', { class: 'prefs' }, h('section', {}, h('h3', { text: 'Look' }), textSizeField(), look), h('div', { class: 'prefs-side' }, h('section', {}, h('h3', { text: 'Privacy' }), idle, remember, rememberNote), h('section', {}, h('h3', { text: 'Updates' }), updates), ratesSection(),
       h('section', {}, h('h3', { text: 'Passphrase and recovery key' }), h('div', { class: 'actions' }, btn('Change passphrase\u2026', 'change-pass', () => passphraseDialog()), btn('Check my recovery key\u2026', 'check-recovery', () => checkRecoveryDialog()), btn('Make a new recovery key\u2026', 'renew-recovery', () => { close(); renewRecoveryDialog(); }))),
       h('section', {}, h('h3', { text: NOTICE_TITLE }), h('p', { class: 'fine', text: NOTICE_TEXT }), h('p', { class: 'fine', text: `RT Abacus ${state.version}, by the Recon Towers Dev Department.` })))),
       h('div', { class: 'dialog-actions' }, h('button', { type: 'button', class: 'big-btn', id: 'settings-done', on: { click: () => close() }, text: 'Done' })));

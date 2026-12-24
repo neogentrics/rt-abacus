@@ -100,7 +100,7 @@ async function namedControls(where) {
   await step('transfers, also between currencies', async () => {
     await win.click('#add-transfer'); await pick(dlg().getByLabel('To'), 'Savings (USD, Personal)'); await dlg().getByLabel('Amount', { exact: true }).fill('200.00'); await dlg().getByLabel('Date').fill('2026-03-08'); await win.click('#form-save'); await win.waitForSelector('dialog[open]', { state: 'detached' });
     assert.match((await side()).join('|'), /Savings.*\$200\.00/); assert.match((await rows())[0].join(' '), /Transfer.*-\$200\.00/);
-    await win.click('#add-transfer'); await pick(dlg().getByLabel('To'), 'UK bank (GBP, Personal)'); assert.equal(await dlg().getByLabel('Amount that arrived (GBP)').isVisible(), true, 'across currencies the amount that arrived is asked for'); await dlg().getByLabel('Amount taken out (USD)').fill('100.00'); await win.click('#form-save'); assert.match(await win.locator('.field-error').allTextContents().then((a) => a.join(' ')), /Type an amount|more than zero|not an amount/);
+    await win.click('#add-transfer'); await pick(dlg().getByLabel('To'), 'UK bank (GBP, Personal)'); assert.equal(await dlg().getByLabel('Amount that arrived (GBP)').isVisible(), true, 'across currencies the amount that arrived is asked for'); await dlg().getByLabel('Amount taken out (USD)').fill('100.00'); await win.click('#form-save'); assert.match(await win.locator('.field-error').allTextContents().then((a) => a.join(' ')), /There is no saved rate for that day/);
     await dlg().getByLabel('Amount that arrived (GBP)').fill('79.00'); await win.click('#form-save'); await win.waitForSelector('dialog[open]', { state: 'detached' }); assert.match((await side()).join('|'), /UK bank.*£129\.00/);
   });
   await step('voiding keeps the record out of the numbers; restoring brings it back; undo takes the last change back', async () => {
@@ -235,6 +235,23 @@ async function namedControls(where) {
     await dlg().getByLabel('Passphrase', { exact: true }).fill(PASS); await win.click('#restore-go'); await win.waitForFunction(() => /^Done\./.test(document.getElementById('restore-result').textContent)); await shot('12b-restored');
     assert.ok(fs.readdirSync(os.tmpdir()).some((n) => n.startsWith(`${path.basename(books)}.replaced-`)), 'the damaged file was kept'); await win.click('#restore-close');
     await win.getByLabel('Passphrase').fill(PASS); await win.click('#unlock-go'); await win.waitForSelector('#add-tx'); assert.ok((await side()).some((s) => /Checking/.test(s)), 'the books open with their accounts');
+  });
+  await step('other currencies: nothing is downloaded until asked; then the rate of the day, the total, and where it came from', async () => {
+    const day = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+    await app.evaluate((_, d) => {
+      globalThis.__rt.asked_urls = [];
+      globalThis.__rt.fetch = async (url) => { globalThis.__rt.asked_urls.push(url); const body = url.includes('ecb.europa.eu') ? `<Cube time='${d}'><Cube currency='USD' rate='1.2500'/><Cube currency='GBP' rate='0.8000'/></Cube>` : `{"result":"success","time_last_update_utc":"${new Date(d + 'T12:00:00Z').toUTCString()}","base_code":"EUR","rates":{"EUR":1,"USD":1.25,"GBP":0.8}}`; return { ok: true, status: 200, headers: { get: () => null }, text: async () => body }; };
+    }, day);
+    await win.click('#view-tx'); await win.click('#acct-all'); await win.waitForSelector('#show-totals:not([hidden])'); assert.match(await win.textContent('#show-totals'), /without GBP/, 'no rate yet: left out and said so');
+    assert.equal(await app.evaluate(() => globalThis.__rt.asked_urls.length), 0, 'nothing asked before a yes');
+    await win.click('#open-settings'); await win.check('#rate-setting'); await win.waitForFunction(() => /Newest saved rates/.test(document.getElementById('rate-age').textContent)); await shot('22-rate-settings'); await win.click('#settings-done');
+    await win.waitForFunction(() => !/without/.test(document.getElementById('show-totals').textContent));
+    await win.click('.acct >> text=Checking'); await win.click('#add-tx'); await win.check('#foreign-toggle'); await dlg().getByLabel('Its currency').selectOption('GBP'); await win.waitForFunction(() => /European Central Bank/.test(document.getElementById('rate-note').textContent));
+    await dlg().getByLabel('Amount in that currency').fill('8.00'); await dlg().getByLabel('Payee').fill('London cab'); await namedControls('add transaction in another currency'); await shot('23-foreign'); await win.click('#form-save'); await win.waitForSelector('dialog[open]', { state: 'detached' });
+    const row = win.locator('#tx-table tr', { hasText: 'London cab' }); assert.match(await row.textContent(), /\u00a38\.00/); assert.match(await row.textContent(), /\$12\.50/);
+    await row.getByRole('button', { name: /Edit/ }).click(); assert.equal(await dlg().getByLabel('Amount in that currency').inputValue(), '8.00'); await win.keyboard.press('Escape'); await win.waitForSelector('dialog[open]', { state: 'detached' }); // nothing changed: closes without asking
+    await win.click('#add-transfer'); await dlg().getByLabel('From').selectOption({ label: 'Checking (USD, Personal)' }); await dlg().getByLabel('To').selectOption({ label: 'UK bank (GBP, Personal)' }); await win.waitForFunction(() => /1 USD = 0\.64 GBP/.test(document.getElementById('transfer-rate').textContent)); await win.keyboard.press('Escape'); await win.click('#discard-yes'); await win.waitForSelector('dialog[open]', { state: 'detached' });
+    await win.click('#acct-all'); await win.click('#show-totals'); await win.waitForSelector('#totals-table'); const t = await win.textContent('#totals-window'); assert.match(t, /Rates By Exchange Rate API|1 GBP = 1\.5625 USD/); assert.match(t, /Total: /); await shot('24-totals'); await win.click('#totals-close'); await win.waitForSelector('dialog[open]', { state: 'detached' });
   });
   await step('help pages open from the menu command and read as text', async () => {
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.send('rt:menu', 'help')); await win.waitForSelector('#help-page h3');

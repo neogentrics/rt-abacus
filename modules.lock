@@ -32,7 +32,14 @@
       "files": {
         "schedule.js": "8799884b5ec712950ac320af8c97c7302a05aff3f4969d76a18addf51a64363b"
       }
+    },
+    "recon-rates": {
+      "tag": "v0.1.0",
+      "commit": "b1419659178f401d54e0ffa59dd97bdc046622e8",
+      "files": {
+        "rates.js": "e919014c4ea9ff011f5a84ca88181d333df0e3a273cb169daea83a0a40b0009a"
+      }
     }
   },
-  "hash": "7af1cb71d121d37d9d22f0190ed1e33c29d99236f7a62a6f215d565a93eba408"
+  "hash": "4edee748e0e4f702cc96ece8ffa64e33f43f63382c3e088f9590787a38792fcf"
 }

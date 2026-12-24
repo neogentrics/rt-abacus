@@ -1302,3 +1302,11 @@ COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
 IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
+
+## Exchange rate data
+
+Downloaded only when you turn exchange rates on or press "Refresh now". It is not included with the app.
+
+- European Central Bank euro foreign exchange reference rates. Source: European Central Bank.
+- [Rates By Exchange Rate API](https://www.exchangerate-api.com), open access, for information only; not to be redistributed.
+- [fawazahmed0/exchange-api](https://github.com/fawazahmed0/exchange-api), CC0 1.0.

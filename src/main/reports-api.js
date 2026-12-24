@@ -117,7 +117,15 @@ function reportCommands({ Args, LIMIT, AppError, ledgerOf, wrapLedger, commit, p
     }
     return events;
   }
-  const project = (ledger, book, accountIds, end) => projectBalance({ schedule, from: today(), to: end, startBalance: [...accountIds].reduce((n, id) => n + ledger.balance(id, { asOf: today() }), 0n), events: eventsFrom(ledger, book, accountIds, end) });
+  // `held` is what the accounts hold now. The projection's first point is what is left after what is due today, which is a different number.
+  const project = (ledger, book, accountIds, end) => {
+    const held = [...accountIds].reduce((n, id) => n + ledger.balance(id, { asOf: today() }), 0n);
+    return { ...projectBalance({ schedule, from: today(), to: end, startBalance: held, events: eventsFrom(ledger, book, accountIds, end) }), held };
+  };
+  // the picture and the table start from what is held, so what is due today shows as a step down (or up)
+  const fromHeld = (p) => (p.points[0].balance === p.held ? p : { ...p, points: [{ date: p.points[0].date, balance: p.held }, ...p.points] });
+  // a date written the way the rest of the app writes one
+  const niceDay = (d) => new Date(`${d}T00:00:00Z`).toLocaleDateString(locale, { timeZone: 'UTC', year: 'numeric', month: 'short', day: 'numeric' });
 
   // "What if": the changes are made to a second copy of the books, so bills and pay work exactly as they would, and the real ones are untouched.
   function whatIf(A, book, currency) {
@@ -167,11 +175,13 @@ function reportCommands({ Args, LIMIT, AppError, ledgerOf, wrapLedger, commit, p
         for (const k of ['upcoming', 'transactions', 'amountIn', 'balance']) without[k] = (...args) => changes.copy[k](...args);
         scenario = project(without, view, ids, end);
       }
-      const options = { title: `Balance to ${end}`, currency, money, projection: base, scenario, today: today(), theme, markLowest: true, baseName: 'As planned', scenarioName: 'What if' };
+      const options = { title: `Balance to ${niceDay(end)}`, currency, money, projection: fromHeld(base), scenario: scenario && fromHeld(scenario), today: today(), theme, markLowest: true, baseName: 'As planned', scenarioName: 'What if', formatDate: niceDay };
       const fmt = (v) => money.format(v, currency, locale);
-      let summary = `Today ${fmt(base.points[0].balance)}. On ${end}: ${fmt(base.endBalance)}. Lowest: ${fmt(base.lowest.balance)} on ${base.lowest.date}.`;
-      if (scenario) { const c = compare(base, scenario); summary += ` What if: ${fmt(scenario.endBalance)} on ${end} (${c.endDifference >= 0n ? '+' : ''}${fmt(c.endDifference)}), lowest ${fmt(scenario.lowest.balance)} on ${scenario.lowest.date}.`; }
-      const table = charts.chartTable({ currency, money, projection: scenario || base, locale });
+      const due = base.points[0].balance !== base.held ? ` After what is due today: ${fmt(base.points[0].balance)}.` : '';
+      let summary = `Today ${fmt(base.held)}.${due} On ${niceDay(end)}: ${fmt(base.endBalance)}. Lowest: ${fmt(base.lowest.balance)} on ${niceDay(base.lowest.date)}.`;
+      if (scenario) { const c = compare(base, scenario); summary += ` What if: ${fmt(scenario.endBalance)} on ${niceDay(end)} (${c.endDifference >= 0n ? '+' : ''}${fmt(c.endDifference)}), lowest ${fmt(scenario.lowest.balance)} on ${niceDay(scenario.lowest.date)}.`; }
+      const shown = scenario || base, table = charts.chartTable({ currency, money, projection: fromHeld(shown), locale, formatDate: niceDay });
+      if (shown.points[0].balance !== shown.held) { table.rows[0][0] += ', now'; table.rows[1][0] += ', after what is due'; }
       if (scenario) table.columns = ['Date', 'Balance, what if'];
       return { svg: charts.projectionChart({ ...options, locale }), table, notes, summary };
     });

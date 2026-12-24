@@ -138,23 +138,25 @@ function lineChartCore(o, { step = false, zeroShade = false, today = null, annot
 const lineChart = (o) => lineChartCore(o);
 
 // ---------- the balance projection ----------
-// { title, currency, money, projection: result of projectBalance, scenario?: another result (shown dashed), today: 'YYYY-MM-DD', baseName, scenarioName }
+// { title, currency, money, projection: result of projectBalance, scenario?: another result (shown dashed), today: 'YYYY-MM-DD', baseName, scenarioName,
+//   formatDate?: (day) => text, how the app writes a date; left out, a date is written as 'YYYY-MM-DD' }
+const sayDay = (o) => (typeof o.formatDate === 'function' ? o.formatDate : (d) => d);
 function projectionChart(o) {
   const p = o.projection; if (!p || !p.points) throw fail('bad_input', 'give a projection from projectBalance');
-  const { fmt } = prepare(o), series = [{ name: o.baseName || 'Planned balance', points: p.points.map((x) => [x.date, x.balance]) }];
+  const { fmt } = prepare(o), say = sayDay(o), series = [{ name: o.baseName || 'Planned balance', points: p.points.map((x) => [x.date, x.balance]) }];
   if (o.scenario) series.push({ name: o.scenarioName || 'What if', points: o.scenario.points.map((x) => [x.date, x.balance]) });
-  const note = p.firstBelow ? `Falls below zero on ${p.firstBelow.date}.` : 'Stays at or above zero.';
-  const annotate = p.lowest.balance < 0n || o.markLowest ? { date: p.lowest.date, value: p.lowest.balance, label: `Lowest: ${fmt.full(p.lowest.balance)} on ${p.lowest.date}` } : null;
-  return lineChartCore({ ...o, series, desc: o.desc || `Projected balance from ${p.points[0].date} to ${p.points[p.points.length - 1].date}. Ends at ${fmt.full(p.endBalance)}. ${note}` }, { step: true, zeroShade: true, today: o.today, annotate });
+  const note = p.firstBelow ? `Falls below zero on ${say(p.firstBelow.date)}.` : 'Stays at or above zero.';
+  const annotate = p.lowest.balance < 0n || o.markLowest ? { date: p.lowest.date, value: p.lowest.balance, label: `Lowest: ${fmt.full(p.lowest.balance)} on ${say(p.lowest.date)}` } : null;
+  return lineChartCore({ ...o, series, desc: o.desc || `Projected balance from ${say(p.points[0].date)} to ${say(p.points[p.points.length - 1].date)}. Ends at ${fmt.full(p.endBalance)}. ${note}` }, { step: true, zeroShade: true, today: o.today, annotate });
 }
 
 // The same numbers as rows, for a table beside (or instead of) the picture.
 function chartTable(o) {
   const { fmt } = prepare(o);
   if (o.categories) return { columns: ['', ...(o.series || []).map((s) => clean(s.name, 40))], rows: o.categories.map((c, i) => [clean(c, 40), ...(o.series || []).map((s) => fmt.full(big(s.values[i])))]) };
-  if (o.projection) return { columns: ['Date', 'Balance'], rows: o.projection.points.map((x) => [x.date, fmt.full(x.balance)]) };
+  if (o.projection) return { columns: ['Date', 'Balance'], rows: o.projection.points.map((x) => [sayDay(o)(x.date), fmt.full(x.balance)]) };
   const days = [...new Set((o.series || []).flatMap((s) => s.points.map((p) => p[0])))].sort();
-  return { columns: ['Date', ...(o.series || []).map((s) => clean(s.name, 40))], rows: days.map((d) => [d, ...(o.series || []).map((s) => { const p = s.points.find((x) => x[0] === d); return p ? fmt.full(big(p[1])) : ''; })]) };
+  return { columns: ['Date', ...(o.series || []).map((s) => clean(s.name, 40))], rows: days.map((d) => [sayDay(o)(d), ...(o.series || []).map((s) => { const p = s.points.find((x) => x[0] === d); return p ? fmt.full(big(p[1])) : ''; })]) };
 }
 
 module.exports = { LIMITS, DEFAULT_THEME, ChartError, niceStep, axis, downsample, barChart, lineChart, projectionChart, chartTable };

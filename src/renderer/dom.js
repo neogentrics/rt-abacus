@@ -78,3 +78,6 @@ export function modal(title, build, { wide = false, full = false, id, guard: gua
 export const confirmBox = (title, message, yes = 'Yes', no = 'Cancel') => modal(title, (dlg, close) => {
   dlg.append(h('p', { text: message }), h('div', { class: 'dialog-actions' }, h('button', { type: 'button', class: 'tb-btn', on: { click: () => close(false) }, text: no }), h('button', { type: 'button', class: 'big-btn', autofocus: true, on: { click: () => close(true) }, text: yes })));
 }).then((v) => v === true);
+
+// A message that appears out of sight (under the buttons that stay at the foot of a form) is brought into view.
+new MutationObserver((list) => { for (const m of list) if (m.target.classList?.contains('field-error') && m.target.textContent) m.target.scrollIntoView({ block: 'center' }); }).observe(document.documentElement, { childList: true, subtree: true });

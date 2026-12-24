@@ -1,4 +1,4 @@
-/* Matte (recon-theme): soft paper with no glare, quiet borders, and buttons that press in.
+/* Matte (recon-theme; softened in v0.12.0): felt. Big soft shapes, no lines and no shine.
 
    The look is laid over each theme's own fill (and over a colour chosen in Customize Theme): a veil toward the surface's own
    end (lighter on a light bar, deeper on a dark one), then the texture. buttons.css, loaded after this, gives the buttons their
@@ -10,49 +10,49 @@
    RT Story Tracker's parts are named in the same rules, as in the other looks. */
 
 @media screen and (forced-colors: none) and (prefers-contrast: no-preference) {
-  :root[data-surface="matte"]:not([data-theme="contrast"]) { --k-base: var(--btn-base, var(--desk)); }
-  :root[data-surface="matte"]:not([data-theme="contrast"])[data-theme="obsidian"] { --k-base: var(--btn-base, var(--accent)); }
+  :root[data-surface="matte"]:not([data-theme|="contrast"]) { --k-base: var(--btn-base, var(--desk)); }
+  :root[data-surface="matte"]:not([data-theme|="contrast"])[data-theme="cyber"] { --k-base: var(--btn-base, var(--accent)); }
 
   /* the colours, made where they're used, so each surface gets those of its own light or dark */
-  :root[data-surface="matte"]:not([data-theme="contrast"]) :is(.toolbar, .tabstrip, .sidebar, .speak-bar, .audio-job, dialog.shortcuts, .popover, .find-bar, .palette, .tab.active, .seg, .row-selected, .tb-primary, .big-btn),
-  :root[data-surface="matte"]:not([data-theme="contrast"]):where([data-app="story-tracker"]) :where(.room-header, .library-bar, .format-bar, .page-footer, .column:not(.page-column), .comments, .dialog, .home-card, .popup-menu, .more-menu, .column-menu, .mention-pop, .record-picker, .page-find, button.primary, .row-main.active, .room-header .mode-tabs) {
-    --k-tint: light-dark(oklch(from var(--k-base) 0.932 0.022 h / 0.9), oklch(from var(--k-base) 0.24 0.04 h / 0.85));
-    --k-grain: light-dark(oklch(from var(--k-base) 0.865 0.02 h), oklch(from var(--k-base) 0.32 0.015 h));
+  :root[data-surface="matte"]:not([data-theme|="contrast"]) :is(.toolbar, .tabstrip, .sidebar, .speak-bar, .audio-job, dialog.shortcuts, .popover, .find-bar, .palette, .tab.active, .seg, .row-selected, .tb-primary, .big-btn),
+  :root[data-surface="matte"]:not([data-theme|="contrast"]):where([data-app="story-tracker"]) :where(.room-header, .library-bar, .format-bar, .page-footer, .column:not(.page-column), .comments, .dialog, .home-card, .popup-menu, .more-menu, .column-menu, .mention-pop, .record-picker, .page-find, button.primary, .row-main.active, .room-header .mode-tabs) {
+    --k-tint: light-dark(oklch(from var(--k-base) 0.932 0.022 h / 0.9), oklch(from var(--k-base) 0.33 0.045 h / 0.9));
+    --k-grain: light-dark(oklch(from var(--k-base) 0.865 0.02 h), oklch(from var(--k-base) 0.39 0.02 h));
     --k-edge: light-dark(oklch(from var(--k-base) 0.8 0.025 h), oklch(from var(--k-base) 0.36 0.03 h));
     --k-lip: light-dark(rgb(0 0 0 / 0.14), rgb(0 0 0 / 0.42));
   }
 
-  :root[data-tone="light"][data-surface="matte"]:not([data-theme="contrast"]) :is(.speak-bar, .audio-job) { color-scheme: dark; }
-  :root[data-tone="dark"][data-surface="matte"]:not([data-theme="contrast"]) :is(.speak-bar, .audio-job) { color-scheme: light; }
+  :root[data-tone="light"][data-surface="matte"]:not([data-theme|="contrast"]) :is(.speak-bar, .audio-job) { color-scheme: dark; }
+  :root[data-tone="dark"][data-surface="matte"]:not([data-theme|="contrast"]) :is(.speak-bar, .audio-job) { color-scheme: light; }
 
-  :root[data-surface="matte"]:not([data-theme="contrast"]) {
+  :root[data-surface="matte"]:not([data-theme|="contrast"]) {
     .toolbar,
     &:where([data-app="story-tracker"]) .room-header,
     &:where([data-app="story-tracker"]) .library-bar {
       --matte-finish: on;
       background: radial-gradient(circle, var(--k-grain) 0 0.7px, transparent 1.2px) 0 0 / 5px 5px, radial-gradient(circle, var(--k-grain) 0 0.7px, transparent 1.2px) 2px 3px / 7px 7px, linear-gradient(var(--k-tint), var(--k-tint)), var(--toolbar-fill);
-      border-bottom-color: var(--k-edge);
-      box-shadow: inset 0 -1px 0 var(--k-edge), 0 1px 0 var(--k-lip);
+      border-bottom-color: transparent;
+      box-shadow: 0 5px 11px rgb(0 0 0 / 0.2);
     }
     .tabstrip,
     &:where([data-app="story-tracker"]) .format-bar,
     &:where([data-app="story-tracker"]) .page-footer {
       --matte-finish: on;
       background: radial-gradient(circle, var(--k-grain) 0 0.7px, transparent 1.2px) 0 0 / 5px 5px, radial-gradient(circle, var(--k-grain) 0 0.7px, transparent 1.2px) 2px 3px / 7px 7px, linear-gradient(var(--k-tint), var(--k-tint)), var(--tabstrip-fill);
-      border-bottom-color: var(--k-edge);
-      box-shadow: inset 0 -1px 0 var(--k-edge);
+      border-bottom-color: transparent;
+      box-shadow: 0 5px 11px rgb(0 0 0 / 0.2);
     }
     .sidebar,
     &:where([data-app="story-tracker"]) .column:not(.page-column),
     &:where([data-app="story-tracker"]) .comments {
       --matte-finish: on;
       background: radial-gradient(circle, var(--k-grain) 0 0.7px, transparent 1.2px) 0 0 / 5px 5px, radial-gradient(circle, var(--k-grain) 0 0.7px, transparent 1.2px) 2px 3px / 7px 7px, linear-gradient(var(--k-tint), var(--k-tint)), var(--sidebar-fill);
-      border-right-color: var(--k-edge);
-      box-shadow: inset 0 -1px 0 var(--k-edge);
+      border-right-color: transparent;
+      box-shadow: 0 5px 11px rgb(0 0 0 / 0.2);
     }
     .side-foot,
     &:where([data-app="story-tracker"]) .column-actions {
-      border-top-color: var(--k-edge);
+      border-top-color: transparent;
     }
     :is(.speak-bar, .audio-job) {
       --matte-finish: on;

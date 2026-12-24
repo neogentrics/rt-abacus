@@ -18,14 +18,14 @@
 
 @media screen and (prefers-reduced-transparency: no-preference) and (forced-colors: none) and (prefers-contrast: no-preference) {
   /* ---- which text is on the surface */
-  :root[data-surface="glass"]:not([data-theme="contrast"]) :is(.toolbar, .tabstrip, .sidebar, .speak-bar, .audio-job),
-  :root[data-surface="glass"]:not([data-theme="contrast"]):where([data-app="story-tracker"]) :where(.room-header, .library-bar, .format-bar, .page-footer, .column:not(.page-column), .comments) { --g-ink: var(--text-soft); }
-  :root[data-surface="glass"]:not([data-theme="contrast"]) :is(dialog.shortcuts, .popover, .find-bar, .palette, .tab.active, .seg button.active, input, select, textarea, .seg),
-  :root[data-surface="glass"]:not([data-theme="contrast"]):where([data-app="story-tracker"]) :where(.dialog, .home-card, .popup-menu, .more-menu, .column-menu, .mention-pop, .record-picker, .page-find, .room-header .mode-tabs, .room-header .mode-tab.active) { --g-ink: var(--text); }
+  :root[data-surface="glass"]:not([data-theme|="contrast"]) :is(.toolbar, .tabstrip, .sidebar, .speak-bar, .audio-job),
+  :root[data-surface="glass"]:not([data-theme|="contrast"]):where([data-app="story-tracker"]) :where(.room-header, .library-bar, .format-bar, .page-footer, .column:not(.page-column), .comments) { --g-ink: var(--text-soft); }
+  :root[data-surface="glass"]:not([data-theme|="contrast"]) :is(dialog.shortcuts, .popover, .find-bar, .palette, .tab.active, .seg button.active, input, select, textarea, .seg),
+  :root[data-surface="glass"]:not([data-theme|="contrast"]):where([data-app="story-tracker"]) :where(.dialog, .home-card, .popup-menu, .more-menu, .column-menu, .mention-pop, .record-picker, .page-find, .room-header .mode-tabs, .room-header .mode-tab.active) { --g-ink: var(--text); }
 
   /* ---- the strength of each layer, from --g-ink's lightness (l, from 0 to 1) */
-  :root[data-surface="glass"]:not([data-theme="contrast"]) :is(.toolbar, .tabstrip, .sidebar, .speak-bar, .audio-job, dialog.shortcuts, .popover, .find-bar, .palette, .tab.active, .seg button.active, input, select, textarea, .seg),
-  :root[data-surface="glass"]:not([data-theme="contrast"]):where([data-app="story-tracker"]) :where(.room-header, .library-bar, .format-bar, .page-footer, .column:not(.page-column), .comments, .dialog, .home-card, .popup-menu, .more-menu, .column-menu, .mention-pop, .record-picker, .page-find, .room-header .mode-tabs, .room-header .mode-tab.active) {
+  :root[data-surface="glass"]:not([data-theme|="contrast"]) :is(.toolbar, .tabstrip, .sidebar, .speak-bar, .audio-job, dialog.shortcuts, .popover, .find-bar, .palette, .tab.active, .seg button.active, input, select, textarea, .seg),
+  :root[data-surface="glass"]:not([data-theme|="contrast"]):where([data-app="story-tracker"]) :where(.room-header, .library-bar, .format-bar, .page-footer, .column:not(.page-column), .comments, .dialog, .home-card, .popup-menu, .more-menu, .column-menu, .mention-pop, .record-picker, .page-find, .room-header .mode-tabs, .room-header .mode-tab.active) {
     --g-hi: oklch(from var(--g-ink) 1 0 0 / clamp(.14, calc(.74 - .8 * l), .55));             /* the sheen, where the light falls */
     --g-lo: oklch(from var(--g-ink) 1 0 0 / clamp(.02, calc(.187 - .222 * l), .14));          /* and where it has faded to */
     --g-pane-hi: oklch(from var(--g-ink) 1 0 0 / clamp(.09, calc(.85 - 1.01 * l), .55));    /* the same on a dialog, where there's more small grey text */
@@ -42,10 +42,10 @@
 
   /* how much of a dialog is its own colour: the rest is what's behind it, blurred. A dim backdrop shows through a light
      pane as grey, so light themes keep more of their own. */
-  :root[data-surface="glass"]:not([data-theme="contrast"]) { --g-pane: 89%; }
-  :root[data-surface="glass"][data-tone="dark"]:not([data-theme="contrast"]) { --g-pane: 74%; }
+  :root[data-surface="glass"]:not([data-theme|="contrast"]) { --g-pane: 89%; }
+  :root[data-surface="glass"][data-tone="dark"]:not([data-theme|="contrast"]) { --g-pane: 74%; }
 
-  :root[data-surface="glass"]:not([data-theme="contrast"]) {
+  :root[data-surface="glass"]:not([data-theme|="contrast"]) {
     /* The window: soft glows of the theme's colour over its desk (v0.8.0). Until then most themes had the very same desk here as in Solid. */
     body {
       background:
@@ -72,6 +72,13 @@
     /* RT Story Tracker's two parts at the right of the window sit over the brightest of the desk, where Reader has no small words:
        less see-through, or the Blue theme's can't be read there. */
     &:where([data-app="story-tracker"]) .comments, &:where([data-app="story-tracker"]) .page-footer { background-color: color-mix(in srgb, var(--page) 80%, transparent); }
+
+    /* A dark bar over a light theme's window (v0.12.0): the pale window came through it, and the light words went down to 3.4:1. So where the
+       bar's own colour is dark (l under .85) and the theme light, it keeps 90% of it. A pale bar keeps the 62%. */
+    &[data-tone="light"] :is(.toolbar, .tabstrip, .sidebar),
+    &[data-tone="light"]:where([data-app="story-tracker"]) .room-header, &[data-tone="light"]:where([data-app="story-tracker"]) .library-bar, &[data-tone="light"]:where([data-app="story-tracker"]) .format-bar, &[data-tone="light"]:where([data-app="story-tracker"]) .page-footer, &[data-tone="light"]:where([data-app="story-tracker"]) .column:not(.page-column), &[data-tone="light"]:where([data-app="story-tracker"]) .comments {
+      background-color: oklch(from var(--page) l c h / clamp(.62, calc((.85 - l) * 99), .9));
+    }
 
     /* its buttons: small panes of their own. (No blur of their own: the bar they sit on is already frosted.) */
     .tb-btn:not(.tb-primary, :disabled),
@@ -119,9 +126,16 @@
     }
 
     /* the quieter words on what floats over the window, a shade stronger, as the other looks have them (backdrop.css) */
-    --g-muted: color-mix(in oklab, var(--muted) 55%, var(--text));
-    --g-soft: color-mix(in oklab, var(--text-soft) 70%, var(--text));
-    --g-link: color-mix(in oklab, var(--link, var(--accent)) 78%, var(--text));
+    /* worked out again in each bar, which has colours of its own: up to v0.8.0 a menu inside a dark bar got the page's dark words */
+    &, .toolbar, .tabstrip, .sidebar, &:where([data-app="story-tracker"]) :where(.room-header, .library-bar, .format-bar, .page-footer, .column:not(.page-column), .comments) {
+      --g-muted: color-mix(in oklab, var(--muted) 55%, var(--text));
+      --g-soft: color-mix(in oklab, var(--text-soft) 70%, var(--text));
+      --g-link: color-mix(in oklab, var(--link, var(--accent)) 78%, var(--text));
+      --g-bar-muted: color-mix(in oklab, var(--muted) 25%, var(--text));
+    }
+    /* the quiet words on the bars themselves, which the desk shines through */
+    :where(.toolbar, .tabstrip, .sidebar) > :where(:not(.toolbar, .tabstrip, .sidebar)),
+    &:where([data-app="story-tracker"]) :where(.room-header, .library-bar, .format-bar, .page-footer, .column:not(.page-column), .comments) > :where(:not(.room-header, .library-bar, .format-bar, .page-footer, .column:not(.page-column), .comments)) { --muted: var(--g-bar-muted); }
     dialog.shortcuts, .popover, .find-bar, .palette, .look-card,
     &:where([data-app="story-tracker"]) :where(.dialog, .home-card, .popup-menu, .more-menu, .column-menu, .mention-pop, .record-picker, .page-find) { --muted: var(--g-muted); --text-soft: var(--g-soft); --link: var(--g-link); }
 
@@ -182,5 +196,5 @@
 
   /* Story Tracker's quietest notes (its home cards, dialogs and preferences) sit on bright spots of the finish on Windows and Mac,
      and --muted there measured 4.41 to 4.51:1. They take --text-soft, as Press's hints do. */
-  :root[data-surface="glass"]:where([data-app="story-tracker"]):not([data-theme="contrast"]) :where(.home-card, #story-dlg, .dialog, .prefs, dialog) .quiet-note { color: var(--text-soft); }
+  :root[data-surface="glass"]:where([data-app="story-tracker"]):not([data-theme|="contrast"]) :where(.home-card, #story-dlg, .dialog, .prefs, dialog) .quiet-note { color: var(--text-soft); }
 }

@@ -49,7 +49,7 @@ export function checkLooks(options = {}) {
 
   const missed = new Map();
   try {
-    if (!root.dataset.theme || root.dataset.theme === 'contrast') Object.assign(root.dataset, { theme: 'light', tone: 'light' });     // High Contrast is flat in every look
+    if (!root.dataset.theme || root.dataset.theme.startsWith('contrast')) Object.assign(root.dataset, { theme: 'light', tone: 'light' });     // High Contrast is flat in every look
     root.dataset.surface = 'solid';
     const parts = [...document.body.querySelectorAll('*')].filter((el) => !el.matches(OWN) && !el.matches(WRITTEN)
       && (isDialog(el) || (!clear(el) && area(el) >= smallest && el.checkVisibility({ opacityProperty: true, visibilityProperty: true }))));
@@ -85,7 +85,9 @@ const LOOK_FILES = ['glass.css', 'metallic.css', 'crystal.css', 'neon.css', 'mat
 
 /** @param {string} html the app's index.html @returns {string[]} what is wrong, in words */
 export function checkLinks(html) {
-  const links = [...html.replace(/<!--[\s\S]*?-->/g, '').matchAll(/<link\b[^>]*>/gi)].map(([tag]) => tag)
+  // What is commented out does not count. Cut at the marks, not replaced: code scanning flags a replace here in every app that takes this file in (issue 34).
+  const shown = html.split('<!--').map((part, i) => (i ? part.split('-->').slice(1).join('-->') : part)).join('');
+  const links = [...shown.matchAll(/<link\b[^>]*>/gi)].map(([tag]) => tag)
     .filter((tag) => /\brel\s*=\s*["']?stylesheet/i.test(tag)).map((tag) => /\bhref\s*=\s*["']?([^"'\s>]+)/i.exec(tag)?.[1] ?? '');
   const at = (file) => links.findIndex((href) => href.split(/[?#]/)[0].split('/').pop() === file);
   const wrong = [];
@@ -95,7 +97,7 @@ export function checkLinks(html) {
     if (at('theme.css') > at('looks.css')) wrong.push('theme.css has to come before looks.css');
     return wrong;
   }
-  for (const file of [...LOOK_FILES, 'backdrop.css', 'buttons.css']) if (at(file) < 0) wrong.push(`${file} is not loaded (looks.css loads them all)`);
+  for (const file of [...LOOK_FILES, 'backdrop.css', 'shape.css', 'buttons.css']) if (at(file) < 0) wrong.push(`${file} is not loaded (looks.css loads them all)`);
   if (at('backdrop.css') >= 0 && LOOK_FILES.some((file) => at(file) > at('backdrop.css'))) wrong.push('backdrop.css has to come after the looks');
   if (at('buttons.css') >= 0 && at('buttons.css') !== links.length - 1) wrong.push('buttons.css has to be the last stylesheet');
   return wrong;

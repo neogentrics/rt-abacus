@@ -4,11 +4,14 @@
 //   const picker = mountPicker(element, { themes, looks, fonts, userFonts, choice, onChange });
 //
 // `themes`, `looks` and `fonts` are the parsed themes.json, looks.json and fonts.json. `choice` is
-//   { theme: 'dark', look: 'crystal', crystal: false, font: 'theme' }
+//   { theme: 'dark', mode: 'auto', look: 'crystal', crystal: false, font: 'theme' }
+// Colours come in families, each with a light and a dark theme. `mode` is light, dark or auto (what the system uses); `theme` is the id
+// of the one showing. A choice saved before v0.12.0 has no mode: it gets the one of its theme, and 'auto' or 'system' becomes auto.
 // and onChange(choice) is called with the whole new choice each time a person picks something: save it as your own setting.
-// applyChoice(root, choice, lists) puts a choice on the page (data-theme, data-tone, data-surface, data-crystal, data-font); the
-// picker calls it for you, and your app calls it again at start with what it saved. Colours and looks are separate: every look
-// works over every theme, so picking one never changes the other.
+// applyChoice(root, choice, lists) puts a choice on the page (data-theme, data-tone, data-surface, data-crystal, data-font). The picker
+// does not call it: your app does, in onChange and again at start with what it saved. Colours and looks are separate: every look
+// works over every theme, so picking one never changes the other. For auto to follow the system while the app is open:
+//   followSystem(() => applyChoice(document.documentElement, saved, lists));
 //
 // It draws with the theme's own tokens and the .rt-* classes of picker.css, builds everything with the DOM (no HTML strings, so a
 // font name a person added can never become markup), and uses no network.
@@ -20,8 +23,9 @@ const STACK = /^[\w "',()-]+$/u;     // what may appear in a font stack taken fr
 
 /** The words on the picker. Pass `text` to mountPicker to change any of them (for another language, say). */
 export const PICKER_TEXT = {
+  mode: 'Light, dark or auto', light: 'Light', dark: 'Dark', auto: 'Auto', modeHint: 'Auto follows your device.',
   colours: 'Colours', looks: 'Look', fonts: 'Typeface',
-  coloursHint: 'The colours of the whole app. Any look works over any of them.',
+  coloursHint: 'The colours of the whole app, each with a light and a dark version. Any look works over any of them.',
   looksHint: 'How bars, panels and screens are finished. It does not change the colours.',
   flatHint: 'High Contrast is always flat, whichever look is chosen.',
   fontsHint: 'The typeface for reading. The three first ones are the app\u2019s own.',
@@ -31,18 +35,43 @@ export const PICKER_TEXT = {
 };
 
 const FONT_ONLY_BY_THE_THEME = 'theme';
+const MODES = ['light', 'dark', 'auto'];
+const SYSTEM_DARK = '(prefers-color-scheme: dark)';
+
+/** Whether the system is light or dark now. */
+export const systemTone = () => (globalThis.matchMedia?.(SYSTEM_DARK)?.matches ? 'dark' : 'light');
+
+/** Call `again` each time the system goes from light to dark or back. Returns a function that stops it. */
+export function followSystem(again) {
+  const query = matchMedia(SYSTEM_DARK);
+  const changed = () => again();
+  query.addEventListener('change', changed);
+  return () => query.removeEventListener('change', changed);
+}
+
+const named = (themes, id) => themes.themes.find((t) => t.id === id) || themes.themes.find((t) => t.aliases.includes(id));
+const familyOf = (themes, id) => themes.families.find((f) => f.id === named(themes, id)?.family) || themes.families[0];
+const themeFor = (family, mode) => family[mode === 'auto' ? systemTone() : mode];
+
+/** For a saved theme that a release took out: { from, family }, the family that replaces it, so an app can say so once. Otherwise null. */
+export function replacedTheme(saved, themes) {
+  const now = themes.themes.find((t) => t.replaces?.includes(saved));
+  return now ? { from: saved, family: themes.families.find((f) => f.id === now.family) } : null;
+}
 
 /** What is on the page now, as a choice (for the first time an app has no saved one). */
 export function readChoice(root = document.documentElement) {
   const d = root.dataset;
-  return { theme: d.theme || 'light', look: d.surface || 'solid', crystal: d.crystal === 'sapphire', font: d.font || FONT_ONLY_BY_THE_THEME };
+  return { theme: d.theme || 'light', mode: d.mode, look: d.surface || 'solid', crystal: d.crystal === 'sapphire', font: d.font || FONT_ONLY_BY_THE_THEME };
 }
 
 /** A choice made safe: an unknown theme or look falls back, never to a blank page. */
 export function cleanChoice(choice, { themes, looks }) {
-  const theme = themes.themes.find((t) => t.id === choice?.theme || t.aliases.includes(choice?.theme)) || themes.themes[0];
+  const system = choice?.theme === 'auto' || choice?.theme === 'system';     // an app's own Auto, from before there was a mode
+  const theme = named(themes, choice?.theme) || themes.themes[0];
+  const mode = system ? 'auto' : MODES.includes(choice?.mode) ? choice.mode : theme.tone;
   const look = looks.looks.find((l) => l.id === choice?.look) || looks.looks[0];
-  return { theme: theme.id, look: look.id, crystal: look.id === 'crystal' && !!choice?.crystal, font: typeof choice?.font === 'string' && choice.font ? choice.font : FONT_ONLY_BY_THE_THEME };
+  return { theme: themeFor(familyOf(themes, theme.id), mode), mode, look: look.id, crystal: look.id === 'crystal' && !!choice?.crystal, font: typeof choice?.font === 'string' && choice.font ? choice.font : FONT_ONLY_BY_THE_THEME };
 }
 
 /** Put a choice on the page. A user font (font: 'user:<id>') is switched on by `userFonts`, if the app has one. */
@@ -51,6 +80,7 @@ export function applyChoice(root, choice, lists, userFonts = null) {
   const theme = lists.themes.themes.find((t) => t.id === c.theme);
   root.dataset.theme = theme.id;
   root.dataset.tone = theme.tone;
+  root.dataset.mode = c.mode;
   root.dataset.surface = c.look;
   if (c.crystal) root.dataset.crystal = 'sapphire'; else delete root.dataset.crystal;
   if (c.font.startsWith('user:')) {
@@ -62,7 +92,8 @@ export function applyChoice(root, choice, lists, userFonts = null) {
   return c;
 }
 
-const el = (tag, props = {}, ...kids) => {
+/** Build an element (theme-button.js uses it too). */
+export const el = (tag, props = {}, ...kids) => {
   const node = document.createElement(tag);
   for (const [k, v] of Object.entries(props)) {
     if (v === undefined || v === null || v === false) continue;
@@ -80,14 +111,13 @@ let uid = 0;
 /**
  * Draw the picker into `host`. Returns { update(choice), refreshFonts(), destroy() }.
  * options: themes, looks, fonts (the three lists), userFonts (from createUserFonts, optional), choice, onChange,
- * sections (default all three of 'colours', 'looks', 'fonts'), auto (an app's own first choice, such as Auto), text.
+ * sections (default all three of 'colours', which has light, dark and auto above it, 'looks' and 'fonts'), text.
  */
 export function mountPicker(host, options) {
-  const { themes, looks, fonts, userFonts = null, onChange = () => {}, sections = ['colours', 'looks', 'fonts'], auto = null } = options;
+  const { themes, looks, fonts, userFonts = null, onChange = () => {}, sections = ['colours', 'looks', 'fonts'] } = options;
   const lists = { themes, looks };
   const text = { ...PICKER_TEXT, ...(options.text || {}) };
   let choice = cleanChoice(options.choice || readChoice(), lists);
-  if (auto && options.choice?.theme === auto.id) choice = { ...choice, theme: auto.id };
   const id = `rt-${++uid}`;
   const syncs = [];
   const root = el('div', { class: 'rt-picker' });
@@ -139,21 +169,27 @@ export function mountPicker(host, options) {
   };
 
   if (sections.includes('colours')) {
-    const group = radios(text.colours, (add, container) => {
-      if (auto) {
-        add(container, { value: auto.id, content: [el('span', { class: 'rt-name', text: auto.label }), mark()], on: () => choice.theme === auto.id, pick: () => set({ theme: auto.id }) });
+    const modes = radios(text.mode, (add, container) => {
+      container.classList.add('rt-modes');
+      for (const mode of MODES) {
+        add(container, { value: mode, class: 'rt-mode', content: [el('span', { class: 'rt-name', text: text[mode] }), mark()], on: () => choice.mode === mode, pick: () => set({ mode, theme: themeFor(familyOf(themes, choice.theme), mode) }) });
       }
+    });
+    root.append(section('mode', text.mode, text.modeHint, modes));
+
+    const group = radios(text.colours, (add, container) => {
+      const swatch = (id) => named(themes, id).swatch;
       for (const g of themes.groups) {
-        const members = themes.themes.filter((t) => t.group === g.id);
+        const members = themes.families.filter((f) => f.group === g.id);
         if (!members.length) continue;
         container.append(el('h4', { class: 'rt-group', text: g.label }));
-        const grid = el('div', { class: members.some((t) => t.label.length > 18) ? 'rt-grid rt-grid-long' : 'rt-grid' });
+        const grid = el('div', { class: 'rt-grid' });
         container.append(grid);
-        for (const t of members) {
-          const s = t.swatch || {};
+        for (const f of members) {
           const chip = el('span', { class: 'rt-chip', 'aria-hidden': 'true' });
-          if ([s.desk, s.page, s.accent].every((c) => HEX.test(c || ''))) chip.style.background = `linear-gradient(135deg, ${s.desk} 0 36%, ${s.page} 36% 70%, ${s.accent} 70%)`;
-          add(grid, { value: t.id, class: 'rt-colour', content: [chip, el('span', { class: 'rt-name', text: t.label }), mark()], on: () => choice.theme === t.id, pick: () => set({ theme: t.id }) });
+          const [l, d] = [swatch(f.light), swatch(f.dark)];     // the light version on the left, the dark one on the right
+          if ([l.desk, l.page, d.page, d.accent].every((c) => HEX.test(c || ''))) chip.style.background = `linear-gradient(115deg, ${l.desk} 0 28%, ${l.page} 28% 50%, ${d.page} 50% 72%, ${d.accent} 72%)`;
+          add(grid, { value: f.id, class: 'rt-colour', content: [chip, el('span', { class: 'rt-name', text: f.label }), mark()], on: () => familyOf(themes, choice.theme).id === f.id, pick: () => set({ theme: themeFor(f, choice.mode) }) });
         }
       }
     });
@@ -246,7 +282,7 @@ export function mountPicker(host, options) {
 
   return {
     /** Show a choice the app changed some other way (a saved setting loaded late, say). Does not call onChange. */
-    update(next) { choice = cleanChoice(next, lists); if (auto && next?.theme === auto.id) choice.theme = auto.id; syncs.forEach((fn) => fn()); },
+    update(next) { choice = cleanChoice(next, lists); syncs.forEach((fn) => fn()); },
     /** Re-read the added fonts (after the app loads them at start). */
     async refreshFonts() { await root.__renderUser?.(); },
     destroy() { host.replaceChildren(); },

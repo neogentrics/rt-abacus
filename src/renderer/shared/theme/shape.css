@@ -1,0 +1,28 @@
+/* The corners of every part, for each look (recon-theme v0.12.0). The bars, side panels and status bars were flat strips until now; the owner
+   asked for rounder, deeper ones, as RT Stinger's pads are. Only corners: no size, margin or place changes, so no app's layout moves.
+   Behind a corner is the window's own background. High Contrast, forced colours and a request for more contrast keep square ones. */
+
+@media screen and (forced-colors: none) and (prefers-contrast: no-preference) {
+  :root[data-surface]:not([data-theme|="contrast"]) { --look-bar-r: 12px; --look-btn-r: 9px; --look-box-r: 14px; }
+  :root[data-surface="crystal"]:not([data-theme|="contrast"]) { --look-bar-r: 11px; --look-btn-r: 8px; --look-box-r: 16px; }
+  :root[data-surface="matte"]:not([data-theme|="contrast"]) { --look-bar-r: 20px; --look-btn-r: 99px; --look-box-r: 24px; }
+  :root[data-surface="neon"]:not([data-theme|="contrast"]) { --look-btn-r: 99px; }
+  :root[data-surface="retro"]:not([data-theme|="contrast"]) { --look-bar-r: 5px; --look-btn-r: 2px; --look-box-r: 6px; }
+
+  :root[data-surface]:not([data-theme|="contrast"]) {
+    :is(.toolbar, .tabstrip, .sidebar),
+    &:where([data-app="story-tracker"]) :is(.room-header, .library-bar, .format-bar, .page-footer, .column:not(.page-column), .comments) { border-radius: var(--look-bar-r); }
+    :is(dialog.shortcuts, .popover, .palette),
+    &:where([data-app="story-tracker"]) :is(.dialog, .home-card, .popup-menu, .more-menu, .column-menu, .mention-pop, .record-picker) { border-radius: var(--look-box-r); }
+    .tb-btn:not(.tb-round, .tb-play, .speak-bar *),
+    &:not([data-surface="crystal"]) .speak-bar .tb-btn,
+    .big-btn,
+    &:where([data-app="story-tracker"]) :is(.room-header, .library-bar) :is(.bar-button:not(.in-menu), .bar-primary),
+    &:where([data-app="story-tracker"]) :is(.column-actions, .format-bar, .page-find, .dialog-actions, .prefs-foot) button { border-radius: var(--look-btn-r); }
+  }
+  /* Crystal is cut, not rounded. A browser that does not know corner-shape draws them round. */
+  :root[data-surface="crystal"]:not([data-theme|="contrast"]) {
+    :is(.toolbar, .tabstrip, .sidebar, dialog.shortcuts, .popover, .palette, .tb-btn:not(.tb-round, .tb-play, .speak-bar *), .big-btn),
+    &:where([data-app="story-tracker"]) :is(.room-header, .library-bar, .format-bar, .page-footer, .column:not(.page-column), .comments, .dialog, .home-card, .popup-menu, .more-menu, .column-menu, .mention-pop, .record-picker) { corner-shape: bevel; }
+  }
+}

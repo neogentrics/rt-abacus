@@ -63,6 +63,16 @@ function onEvent({ name, info, status }) {
   if (name === 'idle-lock-blocked') { announce('The books could not lock yet: finish the recovery key or fix the save problem first.'); }
   if (['saved', 'changed', 'save-error'].includes(name)) current?.status?.();
 }
+/** The saved theme on the window, and Auto following the computer from here on. A theme that no longer exists is moved to its new one, and the person is told once. */
+async function dressWindow(lists) {
+  const picker = await import('./shared/theme/picker.js'), root = document.documentElement;
+  const replaced = picker.replacedTheme(state.settings.choice.theme, lists.themes);
+  if (replaced) {
+    try { state.settings = await call('settings.set', { choice: picker.cleanChoice(state.settings.choice, lists) }); notify(`Your colour theme is no longer offered. It is now ${replaced.family.label}. You can change it under Theme.`); } catch { /* still shown in its new colours; asked again next time */ }
+  }
+  picker.applyChoice(root, state.settings.choice, lists);
+  picker.followSystem(() => picker.applyChoice(root, state.settings.choice, lists));
+}
 // The shared card and window are made by recon-core: they are told here to take the look, as the theme asks (recon-theme 0.8.0).
 const dressed = () => { document.querySelector('.rt-update-notice')?.classList.add('look-card'); document.getElementById('whatsNew')?.classList.add('shortcuts'); };
 function onUpdate(status) { notice.update(status); notice.refresh?.(); dressed(); }
@@ -98,7 +108,7 @@ async function boot() {
   const s = await call('state.get'); state.info = s; state.locale = s.locale; state.settings = s.settings; state.version = s.version;
   applyTextSize(state.settings.textSize);
   const [currencies, lists] = await Promise.all([call('currencies.list'), call('theme.lists')]); state.currencies = currencies; state.lists = lists; await loadRecent();
-  if (lists) { const picker = await import('./shared/theme/picker.js'); picker.applyChoice(document.documentElement, state.settings.choice, lists); }
+  if (lists) await dressWindow(lists);
   window.abacus.onEvent(onEvent); window.abacus.onMenu(onMenu); window.abacus.onCloseRequest(beforeClose);
   for (const ev of ['keydown', 'pointerdown', 'wheel']) document.addEventListener(ev, touch, { passive: true, capture: true });
   call('update.get').then((u) => { onUpdate(u); }).catch(() => {});

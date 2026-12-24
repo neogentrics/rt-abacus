@@ -1,7 +1,7 @@
 {
   "version": 2,
   "about": "The Crystal look as numbers. crystal.css says the same, and crystal-colors.json has every colour worked out per theme, for apps that cannot read CSS.",
-  "colourOf": "Each colour is [OKLCH lightness, chroma, degrees added to the base hue, alpha]. The base is the theme's desk colour (its accent for obsidian); in Sapphire it is `sapphire`. `dark` is for a surface with light text, `light` for one with dark text.",
+  "colourOf": "Each colour is [OKLCH lightness, chroma, degrees added to the base hue, alpha]. The base is the theme's desk colour (its accent for cyber); in Sapphire it is `sapphire`. `dark` is for a surface with light text, `light` for one with dark text.",
   "sapphire": "#3b63b5",
   "colors": {
     "tint": {

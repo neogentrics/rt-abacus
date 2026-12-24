@@ -1,8 +1,7 @@
-/* Carbon (recon-theme): a fine carbon weave with dark metal edges.
+/* Carbon (recon-theme): fine black weave under a shiny clear coat, as in RT Stinger.
 
-   The look is laid over each theme's own fill (and over a colour chosen in Customize Theme): a veil toward the surface's own
-   end (lighter on a light bar, deeper on a dark one), then the texture. buttons.css, loaded after this, gives the buttons their
-   colour; this file only gives them their shape and shadow. Nothing is see-through, so there is no blur.
+   buttons.css, loaded after this, gives the buttons their colour, and shape.css every part its corners; this file gives the bars, dialogs and
+   pop-ups their finish. Nothing is see-through, so there is no blur.
 
    What stays flat: the page and the editor, printing and exports, High Contrast, forced colours, and people who've asked
    their computer for more contrast. test/looks/looks.e2e.cjs measures the text on it.
@@ -10,45 +9,73 @@
    RT Story Tracker's parts are named in the same rules, as in the other looks. */
 
 @media screen and (forced-colors: none) and (prefers-contrast: no-preference) {
-  :root[data-surface="carbon"]:not([data-theme="contrast"]) { --k-base: var(--btn-base, var(--desk)); }
-  :root[data-surface="carbon"]:not([data-theme="contrast"])[data-theme="obsidian"] { --k-base: var(--btn-base, var(--accent)); }
+  :root[data-surface="carbon"]:not([data-theme|="contrast"]) { --k-base: var(--btn-base, var(--desk)); }
+  :root[data-surface="carbon"]:not([data-theme|="contrast"])[data-theme="cyber"] { --k-base: var(--btn-base, var(--accent)); }
 
   /* the colours, made where they're used, so each surface gets those of its own light or dark */
-  :root[data-surface="carbon"]:not([data-theme="contrast"]) :is(.toolbar, .tabstrip, .sidebar, .speak-bar, .audio-job, dialog.shortcuts, .popover, .find-bar, .palette, .tab.active, .seg, .row-selected, .tb-primary, .big-btn),
-  :root[data-surface="carbon"]:not([data-theme="contrast"]):where([data-app="story-tracker"]) :where(.room-header, .library-bar, .format-bar, .page-footer, .column:not(.page-column), .comments, .dialog, .home-card, .popup-menu, .more-menu, .column-menu, .mention-pop, .record-picker, .page-find, button.primary, .row-main.active, .room-header .mode-tabs) {
+  :root[data-surface="carbon"]:not([data-theme|="contrast"]) :is(.toolbar, .tabstrip, .sidebar, .speak-bar, .audio-job, dialog.shortcuts, .popover, .find-bar, .palette, .tab.active, .seg, .row-selected, .tb-primary, .big-btn),
+  :root[data-surface="carbon"]:not([data-theme|="contrast"]):where([data-app="story-tracker"]) :where(.room-header, .library-bar, .format-bar, .page-footer, .column:not(.page-column), .comments, .dialog, .home-card, .popup-menu, .more-menu, .column-menu, .mention-pop, .record-picker, .page-find, button.primary, .row-main.active, .room-header .mode-tabs) {
     --k-tint: light-dark(oklch(from var(--k-base) 0.91 0.004 h / 0.85), oklch(from var(--k-base) 0.17 0.004 h / 0.85));
     --k-edge: light-dark(oklch(from var(--k-base) 0.65 0.02 h), oklch(from var(--k-base) 0.42 0.02 h));
     --k-weave-a: light-dark(rgb(0 0 0 / 0.09), rgb(255 255 255 / 0.1));
     --k-weave-b: light-dark(rgb(255 255 255 / 0.4), rgb(0 0 0 / 0.35));
   }
 
-  :root[data-tone="light"][data-surface="carbon"]:not([data-theme="contrast"]) :is(.speak-bar, .audio-job) { color-scheme: dark; }
-  :root[data-tone="dark"][data-surface="carbon"]:not([data-theme="contrast"]) :is(.speak-bar, .audio-job) { color-scheme: light; }
 
-  :root[data-surface="carbon"]:not([data-theme="contrast"]) {
+  /* The weave is black in every theme, so the bars have light words of their own. */
+  :root:root[data-surface="carbon"]:not([data-theme|="contrast"]) :is(.toolbar, .tabstrip, .sidebar, .speak-bar, .audio-job),
+  :root:root[data-surface="carbon"]:not([data-theme|="contrast"]):where([data-app="story-tracker"]) :where(.room-header, .library-bar, .format-bar, .page-footer, .column:not(.page-column), .comments) {
+    color-scheme: dark;
+    --page: oklch(from var(--k-base) 0.2 0.006 h);
+    --chrome: oklch(from var(--k-base) 0.2 0.006 h);
+    --chrome-border: oklch(from var(--k-base) 0.52 0.08 h);
+    --text: #ffffff;
+    --text-soft: oklch(from var(--k-base) 0.94 0.015 h);
+    --muted: oklch(from var(--k-base) 0.88 0.025 h);
+    --heading: #ffffff;
+    --accent: oklch(from var(--k-base) 0.86 0.11 h);
+    --on-accent: oklch(from var(--k-base) 0.18 0.03 h);
+    --accent-soft: oklch(from var(--k-base) 0.32 0.05 h);
+    --link: oklch(from var(--k-base) 0.89 0.09 h);
+    --rule: oklch(from var(--k-base) 0.38 0.04 h);
+    --rule-strong: oklch(from var(--k-base) 0.52 0.06 h);
+    --code-bg: oklch(from var(--k-base) 0.13 0.015 h);
+    --code-border: oklch(from var(--k-base) 0.45 0.05 h);
+    --btn-hover: rgb(255 255 255 / 0.12);
+    --sel: oklch(from var(--k-base) 0.36 0.08 h);
+    --k-bar: linear-gradient(180deg, rgb(255 255 255 / 0.2), rgb(255 255 255 / 0.05) 21px, transparent 22px), repeating-linear-gradient(45deg, rgb(255 255 255 / 0.08) 0 2px, transparent 2px 4px), repeating-linear-gradient(-45deg, rgb(0 0 0 / 0.42) 0 2px, transparent 2px 4px), oklch(from var(--k-base) 0.21 0.008 h);
+    --k-bar-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), inset 0 0 0 1px rgb(255 255 255 / 0.12), inset 0 -2px 0 oklch(from var(--k-base) 0.7 0.14 h), 0 5px 12px rgb(0 0 0 / 0.5);
+    text-shadow: 0 1px 2px #000000;
+  }
+  :root:root[data-surface="carbon"]:not([data-theme|="contrast"]) :is(.speak-bar, .audio-job) { --inverse-bg: var(--page); --inverse-fg: var(--text); color: var(--text); }
+  /* what has a surface of its own takes no glow or engraving from the bar it is in; no weight, so an app's own shadow wins */
+  :where(:root[data-surface="carbon"]:not([data-theme|="contrast"])) :where(.popover, .tab.active),
+  :where(:root[data-surface="carbon"]:not([data-theme|="contrast"])[data-app="story-tracker"]) :where(.popup-menu, .more-menu, .column-menu, .mention-pop) { text-shadow: none; }
+
+  :root[data-surface="carbon"]:not([data-theme|="contrast"]) {
     .toolbar,
     &:where([data-app="story-tracker"]) .room-header,
     &:where([data-app="story-tracker"]) .library-bar {
       --carbon-finish: on;
-      background: repeating-conic-gradient(var(--k-weave-a) 0 25%, var(--k-weave-b) 0 50%) 0 0 / 6px 6px, linear-gradient(var(--k-tint), var(--k-tint)), var(--toolbar-fill);
+      background: var(--k-bar);
       border-bottom-color: var(--k-edge);
-      box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14), inset 0 -1px 0 var(--k-edge), 0 2px 6px rgb(0 0 0 / 0.3);
+      box-shadow: var(--k-bar-shadow);
     }
     .tabstrip,
     &:where([data-app="story-tracker"]) .format-bar,
     &:where([data-app="story-tracker"]) .page-footer {
       --carbon-finish: on;
-      background: repeating-conic-gradient(var(--k-weave-a) 0 25%, var(--k-weave-b) 0 50%) 0 0 / 6px 6px, linear-gradient(var(--k-tint), var(--k-tint)), var(--tabstrip-fill);
+      background: var(--k-bar);
       border-bottom-color: var(--k-edge);
-      box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14), inset 0 -1px 0 var(--k-edge);
+      box-shadow: var(--k-bar-shadow);
     }
     .sidebar,
     &:where([data-app="story-tracker"]) .column:not(.page-column),
     &:where([data-app="story-tracker"]) .comments {
       --carbon-finish: on;
-      background: repeating-conic-gradient(var(--k-weave-a) 0 25%, var(--k-weave-b) 0 50%) 0 0 / 6px 6px, linear-gradient(var(--k-tint), var(--k-tint)), var(--sidebar-fill);
+      background: var(--k-bar);
       border-right-color: var(--k-edge);
-      box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14), inset 0 -1px 0 var(--k-edge);
+      box-shadow: var(--k-bar-shadow);
     }
     .side-foot,
     &:where([data-app="story-tracker"]) .column-actions {
@@ -56,9 +83,9 @@
     }
     :is(.speak-bar, .audio-job) {
       --carbon-finish: on;
-      background: repeating-conic-gradient(var(--k-weave-a) 0 25%, var(--k-weave-b) 0 50%) 0 0 / 6px 6px, linear-gradient(var(--k-tint), var(--k-tint)), var(--inverse-bg);
+      background: var(--k-bar);
       border-color: var(--k-edge);
-      box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14), inset 0 -1px 0 var(--k-edge), 0 2px 6px rgb(0 0 0 / 0.3);
+      box-shadow: var(--k-bar-shadow);
     }
     .tab.active {
       --carbon-finish: on;

@@ -1,8 +1,7 @@
-/* Retro CRT (recon-theme): phosphor edges, fine scanlines and square bevelled buttons.
+/* Retro CRT (recon-theme): an old monitor. Dark glass, letters glowing in one colour, scan lines, a refresh band and a plastic case round the window.
 
-   The look is laid over each theme's own fill (and over a colour chosen in Customize Theme): a veil toward the surface's own
-   end (lighter on a light bar, deeper on a dark one), then the texture. buttons.css, loaded after this, gives the buttons their
-   colour; this file only gives them their shape and shadow. Nothing is see-through, so there is no blur.
+   buttons.css, loaded after this, gives the buttons their colour, and shape.css every part its corners; this file gives the bars, dialogs and
+   pop-ups their finish. Nothing is see-through, so there is no blur.
 
    What stays flat: the page and the editor, printing and exports, High Contrast, forced colours, and people who've asked
    their computer for more contrast. test/looks/looks.e2e.cjs measures the text on it.
@@ -10,45 +9,86 @@
    RT Story Tracker's parts are named in the same rules, as in the other looks. */
 
 @media screen and (forced-colors: none) and (prefers-contrast: no-preference) {
-  :root[data-surface="retro"]:not([data-theme="contrast"]) { --k-base: var(--btn-base, var(--accent)); }
-  :root[data-surface="retro"]:not([data-theme="contrast"])[data-theme="obsidian"] { --k-base: var(--btn-base, var(--accent)); }
+  :root[data-surface="retro"]:not([data-theme|="contrast"]) {
+    --k-base: var(--btn-base, var(--accent));
+  }
+  :root[data-surface="retro"]:not([data-theme|="contrast"])[data-theme="cyber"] { --k-base: var(--btn-base, var(--accent)); }
 
   /* the colours, made where they're used, so each surface gets those of its own light or dark */
-  :root[data-surface="retro"]:not([data-theme="contrast"]) :is(.toolbar, .tabstrip, .sidebar, .speak-bar, .audio-job, dialog.shortcuts, .popover, .find-bar, .palette, .tab.active, .seg, .row-selected, .tb-primary, .big-btn),
-  :root[data-surface="retro"]:not([data-theme="contrast"]):where([data-app="story-tracker"]) :where(.room-header, .library-bar, .format-bar, .page-footer, .column:not(.page-column), .comments, .dialog, .home-card, .popup-menu, .more-menu, .column-menu, .mention-pop, .record-picker, .page-find, button.primary, .row-main.active, .room-header .mode-tabs) {
+  :root[data-surface="retro"]:not([data-theme|="contrast"]) :is(.toolbar, .tabstrip, .sidebar, .speak-bar, .audio-job, dialog.shortcuts, .popover, .find-bar, .palette, .tab.active, .seg, .row-selected, .tb-primary, .big-btn),
+  :root[data-surface="retro"]:not([data-theme|="contrast"]):where([data-app="story-tracker"]) :where(.room-header, .library-bar, .format-bar, .page-footer, .column:not(.page-column), .comments, .dialog, .home-card, .popup-menu, .more-menu, .column-menu, .mention-pop, .record-picker, .page-find, button.primary, .row-main.active, .room-header .mode-tabs) {
     --k-tint: light-dark(oklch(from var(--k-base) 0.95 0.03 h / 0.6), oklch(from var(--k-base) 0.13 0.035 h / 0.6));
     --k-edge: light-dark(oklch(from var(--k-base) 0.48 0.16 h), oklch(from var(--k-base) 0.8 0.18 h));
     --k-scan: light-dark(oklch(from var(--k-base) 0.5 0.13 h / 0.16), oklch(from var(--k-base) 0.8 0.16 h / 0.18));
     --k-glow: light-dark(oklch(from var(--k-base) 0.55 0.16 h / 0.3), oklch(from var(--k-base) 0.78 0.2 h / 0.4));
   }
 
-  :root[data-tone="light"][data-surface="retro"]:not([data-theme="contrast"]) :is(.speak-bar, .audio-job) { color-scheme: dark; }
-  :root[data-tone="dark"][data-surface="retro"]:not([data-theme="contrast"]) :is(.speak-bar, .audio-job) { color-scheme: light; }
 
-  :root[data-surface="retro"]:not([data-theme="contrast"]) {
+  /* The bars are the dark glass of a tube in every theme, and their words one glowing colour, the theme’s own. */
+  :root:root[data-surface="retro"]:not([data-theme|="contrast"]) :is(.toolbar, .tabstrip, .sidebar, .speak-bar, .audio-job),
+  :root:root[data-surface="retro"]:not([data-theme|="contrast"]):where([data-app="story-tracker"]) :where(.room-header, .library-bar, .format-bar, .page-footer, .column:not(.page-column), .comments) {
+    color-scheme: dark;
+    --page: oklch(from var(--k-base) 0.14 0.02 h);
+    --chrome: oklch(from var(--k-base) 0.14 0.02 h);
+    --chrome-border: oklch(from var(--k-base) 0.47 0.1 h);
+    --text: oklch(from var(--k-base) 0.93 0.12 h);
+    --text-soft: oklch(from var(--k-base) 0.91 0.12 h);
+    --muted: oklch(from var(--k-base) 0.88 0.11 h);
+    --heading: oklch(from var(--k-base) 0.95 0.1 h);
+    --accent: oklch(from var(--k-base) 0.92 0.13 h);
+    --on-accent: #050805;
+    --accent-soft: oklch(from var(--k-base) 0.28 0.07 h);
+    --link: oklch(from var(--k-base) 0.92 0.13 h);
+    --rule: oklch(from var(--k-base) 0.38 0.04 h);
+    --rule-strong: oklch(from var(--k-base) 0.52 0.06 h);
+    --code-bg: oklch(from var(--k-base) 0.13 0.015 h);
+    --code-border: oklch(from var(--k-base) 0.45 0.05 h);
+    --btn-hover: rgb(255 255 255 / 0.12);
+    --sel: oklch(from var(--k-base) 0.36 0.08 h);
+    --k-ph: oklch(from var(--k-base) 0.84 0.17 h);
+    --k-bar: repeating-linear-gradient(0deg, rgb(0 0 0 / 0.34) 0 1px, transparent 1px 3px), linear-gradient(180deg, rgb(255 255 255 / 0.1), transparent 45%), radial-gradient(90% 140% at 50% 45%, oklch(from var(--k-base) 0.27 0.07 h), oklch(from var(--k-base) 0.12 0.02 h));
+    --k-bar-shadow: inset 0 0 0 2px var(--k-ph), inset 0 0 18px color-mix(in srgb, var(--k-ph) 32%, transparent), 0 0 8px color-mix(in srgb, var(--k-ph) 45%, transparent);
+    text-shadow: 0 0 7px var(--k-ph);
+  }
+  :root:root[data-surface="retro"]:not([data-theme|="contrast"]) :is(.speak-bar, .audio-job) { --inverse-bg: var(--page); --inverse-fg: var(--text); color: var(--text); }
+  /* what has a surface of its own takes no glow or engraving from the bar it is in; no weight, so an app's own shadow wins */
+  :where(:root[data-surface="retro"]:not([data-theme|="contrast"])) :where(.popover, .tab.active),
+  :where(:root[data-surface="retro"]:not([data-theme|="contrast"])[data-app="story-tracker"]) :where(.popup-menu, .more-menu, .column-menu, .mention-pop) { text-shadow: none; }
+  :root:root[data-surface="retro"]:not([data-theme|="contrast"]) .title b { font-family: "Courier New", ui-monospace, monospace; font-weight: 700; text-shadow: 0 0 8px var(--k-ph), 0.7px 0 rgb(255 43 77 / 0.35), -0.7px 0 rgb(43 213 255 / 0.35); }
+  /* the case and the curve of the glass, round the whole window; nothing can be clicked on it */
+  :root:root[data-surface="retro"]:not([data-theme|="contrast"]) body::after {
+    content: ""; position: fixed; inset: 0; z-index: 2147483000; pointer-events: none;
+    background:
+      radial-gradient(130% 130% at 50% 50%, transparent 72%, rgb(0 0 0 / 0.3)),
+      linear-gradient(180deg, transparent, oklch(from var(--k-base) 0.8 0.15 h / 0.07), transparent) 0 var(--k-band, -30%) / 100% 24% no-repeat;
+    border: 4px solid; border-color: #d3cab3 #aaa18b #8d8571 #bdb49d; border-radius: 10px;
+    box-shadow: 0 0 0 12px #aaa18b, inset 0 0 0 1px #1a1814, inset 0 0 14px rgb(0 0 0 / 0.45);
+  }
+
+  :root[data-surface="retro"]:not([data-theme|="contrast"]) {
     .toolbar,
     &:where([data-app="story-tracker"]) .room-header,
     &:where([data-app="story-tracker"]) .library-bar {
       --retro-finish: on;
-      background: repeating-linear-gradient(0deg, transparent 0 2px, var(--k-scan) 2px 3px), linear-gradient(var(--k-tint), var(--k-tint)), var(--toolbar-fill);
+      background: var(--k-bar);
       border-bottom-color: var(--k-edge);
-      box-shadow: inset 0 0 14px var(--k-glow), 0 1px 0 var(--k-edge);
+      box-shadow: var(--k-bar-shadow);
     }
     .tabstrip,
     &:where([data-app="story-tracker"]) .format-bar,
     &:where([data-app="story-tracker"]) .page-footer {
       --retro-finish: on;
-      background: repeating-linear-gradient(0deg, transparent 0 2px, var(--k-scan) 2px 3px), linear-gradient(var(--k-tint), var(--k-tint)), var(--tabstrip-fill);
+      background: var(--k-bar);
       border-bottom-color: var(--k-edge);
-      box-shadow: inset 0 0 14px var(--k-glow);
+      box-shadow: var(--k-bar-shadow);
     }
     .sidebar,
     &:where([data-app="story-tracker"]) .column:not(.page-column),
     &:where([data-app="story-tracker"]) .comments {
       --retro-finish: on;
-      background: repeating-linear-gradient(0deg, transparent 0 2px, var(--k-scan) 2px 3px), linear-gradient(var(--k-tint), var(--k-tint)), var(--sidebar-fill);
+      background: var(--k-bar);
       border-right-color: var(--k-edge);
-      box-shadow: inset 0 0 14px var(--k-glow);
+      box-shadow: var(--k-bar-shadow);
     }
     .side-foot,
     &:where([data-app="story-tracker"]) .column-actions {
@@ -56,9 +96,9 @@
     }
     :is(.speak-bar, .audio-job) {
       --retro-finish: on;
-      background: repeating-linear-gradient(0deg, transparent 0 2px, var(--k-scan) 2px 3px), linear-gradient(var(--k-tint), var(--k-tint)), var(--inverse-bg);
+      background: var(--k-bar);
       border-color: var(--k-edge);
-      box-shadow: inset 0 0 14px var(--k-glow), 0 1px 0 var(--k-edge);
+      box-shadow: var(--k-bar-shadow);
     }
     .tab.active {
       --retro-finish: on;
@@ -121,4 +161,11 @@
       box-shadow: 2px 2px 0 color-mix(in srgb, var(--k-edge) 60%, transparent);
     }
   }
+}
+
+/* The refresh band. It is off for a person who has asked their device for less movement. */
+@property --k-band { syntax: "<percentage>"; inherits: false; initial-value: -60%; }
+@keyframes rt-crt-band { from { --k-band: -60%; } to { --k-band: 160%; } }
+@media screen and (forced-colors: none) and (prefers-contrast: no-preference) and (prefers-reduced-motion: no-preference) {
+  :root:root[data-surface="retro"]:not([data-theme|="contrast"]) body::after { animation: rt-crt-band 7s linear infinite; }
 }

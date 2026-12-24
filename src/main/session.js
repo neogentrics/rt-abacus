@@ -196,10 +196,12 @@ class Session {
   setIdleMinutes(minutes) { if (!Number.isInteger(minutes) || minutes < 0 || minutes > 240) throw new AppError('bad_value', 'Minutes of quiet before locking: 0 (never) to 240.'); this.idleMs = minutes * 60000; this.touch(); }
 
   // ---------- keys ----------
-  async changePassphrase({ current, next }) {
+  // The current passphrase or the recovery key proves it: a forgotten passphrase must be replaceable.
+  async changePassphrase({ current, recoveryKey, next }) {
     this.need(); const weak = passphraseProblem(next); if (weak) throw new AppError(weak.code, weak.message);
-    let dek; try { dek = this.vault.unlock(this.file, { passphrase: current }); } catch (e) { throw this.friendly(e); } dek.fill(0);
-    const file = this.vault.changePassphrase(this.file, { passphrase: current }, next, this.params);
+    const byRecovery = recoveryKey !== undefined, proof = byRecovery ? { recoveryKey } : { passphrase: current };
+    let dek; try { dek = this.vault.unlock(this.file, proof); } catch (e) { throw this.friendly(e, { byRecovery }); } dek.fill(0);
+    const file = this.vault.changePassphrase(this.file, proof, next, this.params);
     try { this.assertUnchanged(); this.vault.saveAtomic(this.path, file, { fs: this.fs, verify: (b) => { this.vault.unlock(b, { passphrase: next }); } }); } catch (e) { throw this.friendly(e); }
     this.file = file; try { this.keychain?.remove(this.vault.fileId(file)); } catch { /* nothing remembered */ } this.touch(); this.onEvent('saved'); return this.info();
   }

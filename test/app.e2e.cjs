@@ -25,6 +25,12 @@ async function launch() {
 }
 // what a look leaves plain, looked for wherever a picture is taken: every screen and most pop-ups (recon-theme's own check)
 const plain = new Map();
+// in sight: the point at its middle is the thing itself, not something lying over it or beyond the window's edge
+const seen = (sel) => win.$eval(sel, (el) => { const r = el.getBoundingClientRect(), at = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return at === el || el.contains(at); });
+const seenInSmallWindow = async (sel) => {
+  await win.setViewportSize({ width: 900, height: 560 }); const ok = await seen(sel); await win.setViewportSize({ width: 1200, height: 800 });
+  assert.ok(ok, `${sel} is in sight without scrolling`);
+};
 const picture = async (name) => { if (shots) await win.screenshot({ path: path.join(shots, `${name}.png`) }); };
 const shot = async (name) => { await picture(name); const checkLooks = (await import('../src/renderer/shared/theme/look-check.js')).checkLooks; for (const x of await win.evaluate(checkLooks)) if (!plain.has(x.part)) plain.set(x.part, `${x.part} on ${name}: ${x.looks.join(' ')}; ${x.do}`); };
 const next = (p) => app.evaluate((_, x) => { globalThis.__rt.next = x; }, p);
@@ -65,9 +71,10 @@ async function namedControls(where) {
     await win.click('#create-go'); assert.match(await win.textContent('#create-error'), /Choose where/);
     await next(books); await win.click('#choose-place'); await win.waitForFunction(() => document.getElementById('where').textContent.includes('rtlg'));
     assert.match(await win.textContent('#where'), /rtlg, in .+\./, 'the folder is shown'); assert.equal(await win.isChecked('#starter-categories'), true); assert.equal(await win.isChecked('#starter-holidays'), true); await win.uncheck('#starter-categories'); await win.uncheck('#starter-holidays');
+    await win.$eval('main.screen', (el) => { el.scrollTop = 0; }); await seenInSmallWindow('#create-go'); await seenInSmallWindow('.create-form h2');
     await win.getByLabel('Passphrase', { exact: true }).fill('short'); await win.getByLabel('Type it again').fill('short'); await win.click('#create-go');
     assert.match(await win.locator('.field-error').allTextContents().then((a) => a.join(' ')), /at least 12 characters/); await shot('02-create-weak');
-    await win.getByLabel('Passphrase', { exact: true }).fill(PASS); await win.getByLabel('Type it again').fill(PASS + 'x'); await win.click('#create-go'); assert.match(await win.locator('.field-error').allTextContents().then((a) => a.join(' ')), /not the same/);
+    await win.getByLabel('Passphrase', { exact: true }).fill(PASS); await win.getByLabel('Type it again').fill(PASS + 'x'); await win.click('#create-go'); assert.match(await win.locator('.field-error').allTextContents().then((a) => a.join(' ')), /not the same/); assert.ok(await seen('.field-error:not(:empty)'), 'the message is not hidden behind the buttons');
     await win.getByLabel('Type it again').fill(PASS); await win.waitForFunction(() => /Strength: (good|strong)/.test(document.getElementById('strength').textContent)); await shot('03-create');
     await win.click('#create-go'); await win.waitForSelector('.recovery-key');
   });
@@ -87,7 +94,7 @@ async function namedControls(where) {
     await dlg().getByLabel('Kind').selectOption('expense'); await dlg().getByLabel('New category').fill('Groceries'); await pick(dlg().getByLabel('Inside (optional)'), 'Food'); await win.click('#cat-add'); assert.match(await dlg().locator('.cat-list').textContent(), /Food[\s\S]*Groceries/); await shot('06-categories'); await dlg().getByRole('button', { name: 'Done' }).click();
   });
   await step('a transaction: typed amounts are checked in plain words, then it is added with its category', async () => {
-    await win.click('.acct >> text=Checking'); await win.click('#add-tx'); await namedControls('add transaction');
+    await win.click('.acct >> text=Checking'); await win.click('#add-tx'); await namedControls('add transaction'); await seenInSmallWindow('#form-save');
     await win.keyboard.press('Escape'); await win.waitForSelector('dialog[open]', { state: 'detached' }); // nothing typed: Esc just closes
     await win.click('#add-tx'); await dlg().getByLabel('Payee').fill('Half a thought'); await win.keyboard.press('Escape'); await win.click('#discard-no'); assert.equal(await dlg().getByLabel('Payee').inputValue(), 'Half a thought', 'Esc asks, and keep editing keeps it');
     await dlg().getByRole('button', { name: 'Cancel' }).click(); await win.click('#discard-no'); assert.equal(await dlg().count(), 1, 'Cancel asks too');
@@ -134,7 +141,7 @@ async function namedControls(where) {
     const pad = (n) => String(n).padStart(2, '0'), iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`, inDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return iso(d); };
     await win.selectOption('#ledger-select', { label: 'Personal' }); await win.click('#view-bills'); await win.waitForSelector('#add-bill'); assert.match(await win.textContent('.empty'), /No bills yet/); await shot('13-bills-empty');
     const addBill = async (name, amount, date, repeat) => { await win.click('#add-bill'); await dlg().getByLabel('Name', { exact: true }).fill(name); await dlg().getByLabel('Amount', { exact: true }).fill(amount); await dlg().getByLabel('Paid from').selectOption({ label: 'Checking (USD)' });
-      if (repeat) await dlg().getByLabel('How often').selectOption(repeat); await dlg().getByLabel('First due date').fill(date); await namedControls('add a bill'); await win.click('#form-save'); await win.waitForSelector('dialog[open]', { state: 'detached' }); };
+      if (repeat) await dlg().getByLabel('How often').selectOption(repeat); await dlg().getByLabel('First due date').fill(date); await namedControls('add a bill'); await seenInSmallWindow('#form-save'); await win.click('#form-save'); await win.waitForSelector('dialog[open]', { state: 'detached' }); };
     await win.click('#add-bill'); await dlg().getByLabel('Amount', { exact: true }).fill('-1'); await dlg().getByLabel('Name', { exact: true }).fill('Bad'); await win.click('#form-save'); await win.waitForFunction(() => /without a sign/.test(document.getElementById('form-error').textContent)); await win.keyboard.press('Escape'); await win.click('#discard-yes'); await win.waitForSelector('dialog[open]', { state: 'detached' });
     await addBill('Rent', '800.00', inDays(10)); await addBill('Big repair plan', '99,000.00', inDays(20), 'yearly');
     await win.waitForSelector('#due-table'); assert.match(await win.textContent('#warnings'), /Big repair plan/); assert.match(await win.textContent('#warnings'), /short of \$99,000\.00/);
@@ -243,7 +250,7 @@ async function namedControls(where) {
     await win.click('.recent-item'); await win.waitForSelector('#unlock-go'); await win.getByLabel('Passphrase').fill(PASS); await win.click('#unlock-go'); await win.waitForSelector('#tx-table'); await pastChooser();
     const s = await side(); assert.match(s.join('|'), /Checking.*\$/); assert.match(s.join('|'), /UK bank.*£129\.00/); await shot('12-workspace');
     await app.close(); await launch(); await win.click('#open-books'); /* the dialog is stubbed: nothing chosen */ await next(books); await win.click('#open-books'); await win.waitForSelector('#unlock-go');
-    await win.click('#use-key'); await win.getByLabel('Recovery key').fill(recoveryKey.toLowerCase().replace(/-/g, ' ')); await win.click('#unlock-go'); await win.waitForSelector('#add-tx'); await pastChooser(); assert.ok((await side()).length >= 5, 'the recovery key opens the same books');
+    await win.click('#use-key'); await win.getByLabel('Recovery key').fill(recoveryKey.toLowerCase().replace(/-/g, ' ')); await win.click('#unlock-go'); await win.waitForSelector('#add-tx'); await win.click('#passphrase-window #change-later'); await win.waitForSelector('#passphrase-window', { state: 'detached' }); await pastChooser(); assert.ok((await side()).length >= 5, 'the recovery key opens the same books');
   });
   await step('earlier copies: a damaged file is refused in plain words, and an earlier copy is put back with the passphrase; the damaged file is kept', async () => {
     await win.click('#lock'); await win.waitForSelector('#unlock-go'); await app.close();
@@ -287,6 +294,8 @@ async function namedControls(where) {
   });
   await step('graphs draw, a what-if moves the line, and a chart is saved as a picture', async () => {
     await menu('graphs'); await win.waitForSelector('#chart svg'); assert.match(await win.textContent('#chart-summary'), /^Today /); await shot('30-graph-ahead');
+    assert.equal(await win.locator('#chart svg > title').count(), 0, 'no tooltip over the picture'); assert.match(await win.getAttribute('#chart svg', 'aria-label'), /^Balance to /, 'and it still has a name');
+    assert.doesNotMatch(await win.locator('main').textContent(), /\d{4}-\d{2}-\d{2}/, 'dates read like the rest of the app');
     await win.locator('#whatif > summary').click(); await win.fill('#whatif-amount', '2000.00');
     // new exchange rates redraw the view: what is typed must still be there
     await win.evaluate(() => { document.querySelector('#whatif-amount').dataset.old = '1'; }); await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.send('rt:event', { name: 'rates' })); await win.waitForSelector('#whatif-amount:not([data-old])', { timeout: 5000 }); assert.equal(await win.inputValue('#whatif-amount'), '2000.00');
@@ -317,6 +326,17 @@ async function namedControls(where) {
     await menu('export'); await win.waitForSelector('#export-warning'); assert.equal(await win.locator('#export-workbook').inputValue(), 'business'); await shot('37-business-export'); await win.getByRole('button', { name: 'Cancel' }).click();
     await win.click('#lock'); await win.waitForSelector('#unlock-go'); await win.getByLabel('Passphrase').fill(PASS); await win.click('#unlock-go'); await win.waitForSelector('.choose-set'); await shot('38-which-books');
     await win.locator('.choose-set', { hasText: 'Personal' }).click(); await win.waitForSelector('dialog[open]', { state: 'detached' }); await win.waitForSelector('#tx-table');
+  });
+  await step('a forgotten passphrase: after the recovery key a new one can be set, there and then or in Preferences', async () => {
+    const NEW = 'seven quiet herons on the river', box = win.locator('#passphrase-window');
+    const set = async (words) => { await box.getByLabel('New passphrase').fill(words); await box.getByLabel('Type the new one again').fill(words); await win.click('#change-go'); await win.waitForSelector('#passphrase-window', { state: 'detached' }); };
+    const unlock = async (words) => { await win.getByLabel('Passphrase').fill(words); await win.click('#unlock-go'); };
+    await win.click('#lock'); await win.waitForSelector('#unlock-go'); await win.click('#use-key'); await win.getByLabel('Recovery key').fill(recoveryKey); await win.click('#unlock-go'); await box.waitFor(); await shot('39-new-passphrase'); await namedControls('new passphrase');
+    await set(NEW); await pastChooser(); await win.click('#lock'); await win.waitForSelector('#unlock-go');
+    await unlock(PASS); await win.waitForFunction(() => /Wrong passphrase/.test(document.getElementById('unlock-error').textContent)); await unlock(NEW); await win.waitForSelector('#add-tx'); await pastChooser();
+    // Preferences takes the recovery key in place of a current passphrase
+    await win.click('#open-settings'); await win.click('#change-pass'); await box.locator('#change-use-key').click(); await box.getByLabel('Recovery key').fill(recoveryKey); await set(PASS); await win.click('#settings-done');
+    await win.click('#lock'); await win.waitForSelector('#unlock-go'); await unlock(PASS); await win.waitForSelector('#add-tx'); await pastChooser();
   });
   await step('Help, What’s new shows this version in plain points', async () => {
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.send('rt:menu', 'whats-new')); await win.waitForSelector('dialog.wn[open]'); assert.match(await win.textContent('dialog.wn'), /What’s new in RT Abacus 0\.\d+\.\d+[\s\S]*Version 0\.\d+\.\d+/); await shot('28-whats-new'); await win.keyboard.press('Escape'); await win.waitForSelector('dialog.wn[open]', { state: 'detached' }).catch(() => win.waitForFunction(() => !document.querySelector('dialog.wn[open]')));

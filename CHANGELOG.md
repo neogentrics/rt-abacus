@@ -7,6 +7,26 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 Nothing yet. The roadmap lists what is planned.
 
+## [0.12.0] - 2026-12-24
+
+### In short
+
+- Forgot your passphrase? After opening with the recovery key you can now set a new one.
+- Graphs: Today now shows what you hold, with today's bills as their own step.
+- Save and Cancel stay in sight in long forms.
+
+### Fixed
+
+- After opening with the recovery key there was no way to set a new passphrase, because Change passphrase asked for the old one (issue 15).
+- Graphs: with a bill due today and not paid, Today showed less than the accounts held. It now shows what is held, then what is left after what is due today (issue 17).
+- Graphs writes dates the same way as the rest of the app, and no longer pops a label over the picture under the pointer (issue 18).
+- Add transaction, Add a bill and Make new books keep their buttons in sight without scrolling (issue 18).
+- Every button now changes when the pointer is over it.
+
+### Changed
+
+- The books file and its format are written down (docs/FILE-FORMAT.md), and a test opens a file made by every earlier version.
+
 ## [0.11.0] - 2026-12-24
 
 ### In short

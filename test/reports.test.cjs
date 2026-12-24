@@ -98,3 +98,12 @@ test('a person’s own template: a starter is made, filled from the books, offer
   r.box.template = path.join(r.dir, 'gone.xlsx'); assert.equal(await code(r.call('excel.fill', { ledgerId: r.lg })), 'template');
   assert.equal(await code(r.call('excel.fill', { ledgerId: r.lg, template: 9 })), 'not_found');
 });
+
+test('graphs: Today is what is held now, what is due today is its own step, and dates read like the rest of the app', async () => {
+  const r = await rig(), now = (await r.call('books.get')).today;
+  await r.call('bill.add', { ledgerId: r.lg, name: 'Water', kind: 'bill', accountId: r.chk, amountText: '80.00', weekend: 'none', daysBefore: 0, repeat: 'monthly', firstDate: now });
+  const g = await r.call('graphs.projection', { ledgerId: r.lg, months: 3 });
+  assert.match(g.summary, /^Today \$1,000\.00\. After what is due today: \$920\.00\. On [A-Z][a-z]{2} \d{1,2}, \d{4}: /);
+  assert.ok(!/\d{4}-\d{2}-\d{2}/.test(g.summary + g.svg + JSON.stringify(g.table)), 'no date is written as 2027-06-30');
+  assert.deepEqual(g.table.rows.slice(0, 2).map((x) => [x[0].replace(/^.*\d{4}, /, ''), x[1]]), [['now', '$1,000.00'], ['after what is due', '$920.00']]);
+});

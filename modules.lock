@@ -48,10 +48,10 @@
       }
     },
     "recon-charts": {
-      "tag": "v0.1.1",
-      "commit": "492e4a470bfd969237ff7dc02371c2ac4b7096a0",
+      "tag": "v0.2.0",
+      "commit": "ee85c0e84ba3b7e64ffdbbd6716d84899f594205",
       "files": {
-        "charts.js": "0e5e2753f5fd386464d319f7344c86aeedfdabf4f0d6566d93d6e2e09b7b82c1",
+        "charts.js": "c6cf63ce27f62d6656585c9c2ed46bffbb0a8312f2faec74159d043c4db5c285",
         "project.js": "f6ada642a2817ba6aadd8da778c54d040684277be4fd45247f8f04a642ca3d8b"
       }
     },
@@ -66,5 +66,5 @@
       }
     }
   },
-  "hash": "364f1e366f29c240d85b0a66051ff5c55c533d15b0b478f7d8d185b37f3e149c"
+  "hash": "0aa2f95e138650fa7bb7d3e85948d57e0b76d49b0943320e217c7f5ef7ec233e"
 }

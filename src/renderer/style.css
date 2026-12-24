@@ -19,7 +19,8 @@ textarea { width: 100%; resize: vertical; }
 select { max-width: 100%; }
 
 /* ---- the full-window screens ---- */
-.screen { flex: 1; overflow: auto; display: flex; align-items: center; justify-content: center; padding: 24px; }
+/* "safe": a screen taller than the window starts at its top instead of losing it off the upper edge */
+.screen { flex: 1; overflow: auto; display: flex; align-items: safe center; justify-content: center; padding: 24px; }
 .welcome-card { width: min(560px, 100%); background: var(--page); color: var(--text); border: 1px solid var(--rule); border-radius: calc(var(--radius, 8px) * 1.5); padding: 28px 32px; }
 .lead { font-size: 1.1em; color: var(--text-soft); margin-top: 0; }
 .actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0; }
@@ -40,6 +41,12 @@ select { max-width: 100%; }
 dialog.modal { width: min(520px, 94vw); max-height: 92vh; overflow: auto; padding: 22px 26px; background: var(--page); color: var(--text); border: 1px solid var(--rule-strong); border-radius: 12px; }
 dialog.modal.wide { width: min(680px, 94vw); }
 dialog.modal::backdrop { background: rgba(5, 3, 20, .62); }
+/* a long form keeps its Save and Cancel in sight, and a button shows when the pointer is on it */
+dialog.modal > .dialog-actions:last-child, dialog.modal > form > .dialog-actions:last-child { position: sticky; bottom: -22px; background: var(--page); padding: 10px 0; }
+.create-form > .dialog-actions:last-child { position: sticky; bottom: -24px; background: var(--page); padding: 10px 0; }
+/* tabbing or jumping to something never leaves it behind those buttons */
+dialog.modal, .screen.create { scroll-padding-bottom: 80px; }
+button:not(:disabled):hover { filter: brightness(1.15); box-shadow: inset 0 0 0 1px var(--heading); }
 dialog.modal section { border-top: 1px solid var(--rule); padding-top: 12px; margin-top: 14px; }
 .parts { display: grid; gap: 8px; margin: 8px 0; } .part { display: grid; grid-template-columns: 1fr 9em auto; gap: 8px; }
 .seg { display: inline-flex; border: 1px solid var(--rule-strong); border-radius: 8px; overflow: hidden; } .seg button { font: inherit; background: transparent; color: var(--text); border: 0; padding: 6px 14px; cursor: pointer; } .seg button.active { background: var(--accent-fill, var(--accent)); color: var(--on-fill, var(--on-accent)); }

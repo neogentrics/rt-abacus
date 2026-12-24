@@ -1,7 +1,7 @@
 {
   "name": "rt-abacus",
   "productName": "RT Abacus",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "description": "A budget and money tracker kept in one file on your own computer, locked with your own passphrase.",
   "author": "Recon Towers Dev Department <author@neogentrics.com>",
   "license": "SEE LICENSE IN LICENSE",
@@ -20,6 +20,7 @@
     "start": "electron .",
     "test": "node --test \"test/*.test.cjs\"",
     "test:app": "node test/app.e2e.cjs",
+    "test:update": "node test/update.e2e.cjs",
     "theme:check": "node scripts/theme-sync.mjs v0.7.1 --check",
     "modules:check": "node scripts/module-sync.mjs --check",
     "core:check": "node scripts/core-sync.mjs --check",

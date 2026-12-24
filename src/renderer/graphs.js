@@ -8,7 +8,13 @@ const KINDS = [['projection', 'Balance ahead'], ['category', 'Spending by catego
 const select = (id, pairs, value, fn) => { const s = h('select', { id, on: { change: (e) => fn(e.target.value) } }, ...pairs.map(([v, l]) => h('option', { value: v, text: l }))); s.value = value; return s; };
 // field() in dom.js gives the control its own id; these keep theirs
 const labelled = (label, control) => h('div', { class: 'field' }, h('label', { for: control.id, text: label }), control);
-const svgNode = (text) => document.importNode(new DOMParser().parseFromString(text, 'image/svg+xml').documentElement, true);
+// The drawing's own title would pop up over it as a tooltip and hide part of it, so on screen the same words are its aria-label.
+// (A saved picture keeps the title.)
+const svgNode = (text) => {
+  const svg = document.importNode(new DOMParser().parseFromString(text, 'image/svg+xml').documentElement, true), title = svg.querySelector(':scope > title'), desc = svg.querySelector(':scope > desc');
+  if (title) { svg.setAttribute('aria-label', title.textContent); if (desc) svg.setAttribute('aria-describedby', desc.id); svg.removeAttribute('aria-labelledby'); title.remove(); }
+  return svg;
+};
 
 // The chart as a PNG, twice the size it was drawn, on its own white page.
 async function toPng(svg) {

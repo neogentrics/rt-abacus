@@ -2,6 +2,7 @@
 import { h, call, field, announce, notify, modal, guard, ApiError } from './dom.js';
 import { currencyName } from './format.js';
 import { state, hooks } from './state.js';
+import { passphraseDialog } from './settings.js';
 
 const NOTICE = 'RT Abacus keeps your records and does arithmetic with them. It is not financial, tax or legal advice, and an exchange rate it shows is for information only.';
 
@@ -96,6 +97,8 @@ export function unlockScreen() {
     try {
       state.info = await call('file.open', args); if (remember?.querySelector('input')?.checked && !args.remembered && !useKey) call('remember.set', { enabled: true }).then((i) => { state.info = i; }, (e) => notify(e.message)); // the keyring may ask first: the books do not wait
       pass.control.value = key.control.value = ''; state.ui.message = ''; await hooks.refreshBooks(); state.ui.screen = 'workspace'; hooks.render();
+      // the passphrase is what was forgotten: offer a new one there and then (after the set-of-books chooser is up, so this is on top)
+      if (args.recoveryKey !== undefined) queueMicrotask(() => passphraseDialog({ recoveryKey: args.recoveryKey }));
     } catch (ex) {
       go.disabled = false; const slow = ex.tries >= 3 ? ' Waiting a moment between tries.' : '';
       err.textContent = ex.code === 'wrong_secret' ? `${ex.message}${slow}` : ex.message; announce(err.textContent); (useKey ? key : pass).control.select?.();

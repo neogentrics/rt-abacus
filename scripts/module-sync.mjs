@@ -29,7 +29,7 @@ export const MODULES = {
   'recon-schedule': { tag: 'v0.1.0', files: ['schedule.js'] },
   'recon-rates': { tag: 'v0.1.0', files: ['rates.js'] },
   'recon-import': { tag: 'v0.1.0', files: ['import.js'] },
-  'recon-charts': { tag: 'v0.1.1', files: ['charts.js', 'project.js'] },
+  'recon-charts': { tag: 'v0.2.0', files: ['charts.js', 'project.js'] },
   'recon-sheets': { tag: 'v0.3.0', files: ['xlsx.js', 'zip.js', 'presets.js', 'template.js'] },
 };
 

@@ -20,7 +20,7 @@ async function toPng(svg) {
 
 export async function graphsView(host) {
   const ui = state.ui; ui.graph ??= 'projection'; ui.graphMonths ??= 6; ui.graphAccount ??= ''; ui.whatIf ??= { ledgerId: null, jobs: {}, bill: null };
-  if (ui.whatIf.ledgerId !== lg().id) { Object.assign(ui.whatIf, { ledgerId: lg().id, jobs: {}, bill: null }); ui.graphAccount = ''; }
+  if (ui.whatIf.ledgerId !== lg().id) { Object.assign(ui.whatIf, { ledgerId: lg().id, jobs: {}, bill: null, draft: null }); ui.graphAccount = ''; }
   const projecting = ui.graph === 'projection', again = async (focus) => { await graphsView(host); if (focus) document.getElementById(focus)?.focus(); };
   const accounts = state.books.accounts.filter((a) => a.ledgerId === lg().id && !a.closedOn);
   if (ui.graphAccount && !accounts.some((a) => a.id === ui.graphAccount)) ui.graphAccount = '';
@@ -35,6 +35,7 @@ export async function graphsView(host) {
   try { v = await call(command, args()); } catch (e) { problem = e.message; v = { svg: '', table: { columns: [], rows: [] }, notes: [], summary: '' }; }
   const jobs = projecting ? (await call('jobs.view', { ledgerId: lg().id })).jobs.filter((j) => !j.endedOn) : [];
   if (!host.isConnected) return;
+  const focused = host.contains(document.activeElement) ? document.activeElement.id : ''; // new exchange rates redraw the view under the person
 
   const span = (projecting ? [[3, 'Next 3 months'], [6, 'Next 6 months'], [12, 'Next 12 months'], [24, 'Next 2 years']] : [[1, 'This month'], [3, 'Last 3 months'], [6, 'Last 6 months'], [12, 'Last 12 months'], [24, 'Last 2 years']]).map(([n, l]) => [String(n), l]);
   if (!span.some(([n]) => n === String(ui.graphMonths))) ui.graphMonths = 6;
@@ -54,13 +55,15 @@ export async function graphsView(host) {
     h('tbody', {}, ...v.table.rows.map((r) => h('tr', {}, ...r.map((c, i) => h(i ? 'td' : 'th', { class: i ? 'num' : '', ...(i ? {} : { scope: 'row' }), text: c })))))))) : null;
 
   clear(host).append(head, note, v.summary ? h('p', { id: 'chart-summary', text: v.summary }) : '', chart ?? '', v.svg ? h('p', {}, save) : '', ...v.notes.map((t) => h('p', { class: 'hint', text: t })), numbers ?? '', projecting ? whatIfPanel(jobs, accounts, again) : '');
+  if (focused) document.getElementById(focused)?.focus();
 }
 
 // Try a change without making it: a job's rate, a job left out, a new bill.
 function whatIfPanel(jobs, accounts, again) {
-  const ui = state.ui, w = ui.whatIf, bill = w.bill ?? {};
+  // draft: typed into the form and not yet tried. A redraw must not lose it.
+  const ui = state.ui, w = ui.whatIf, bill = { ...w.bill, ...w.draft?.bill };
   const rows = jobs.map((j) => {
-    const set = w.jobs[j.id] ?? {};
+    const set = w.draft?.jobs[j.id] ?? w.jobs[j.id] ?? {};
     const rate = h('input', { type: 'text', inputmode: 'decimal', autocomplete: 'off', value: set.rateText ?? '', 'aria-label': `New rate for ${j.name}`, dataset: { job: j.id, part: 'rate' }, size: '10' });
     const drop = h('input', { type: 'checkbox', checked: Boolean(set.drop), dataset: { job: j.id, part: 'drop' } });
     return h('div', { class: 'whatif-row' }, h('span', { class: 'n', text: j.name }), h('label', {}, 'New rate ', rate), h('label', { class: 'check' }, drop, ' Leave this job out'));
@@ -69,16 +72,18 @@ function whatIfPanel(jobs, accounts, again) {
   const name = input('whatif-name', bill.name, { maxlength: '100' }), amount = input('whatif-amount', bill.amountText, { inputmode: 'decimal' }), first = h('input', { type: 'date', id: 'whatif-date', value: bill.firstDate ?? state.books.today });
   const repeat = select('whatif-repeat', [['once', 'Once'], ['weekly', 'Every week'], ['fortnightly', 'Every two weeks'], ['monthly', 'Every month'], ['quarterly', 'Every three months'], ['yearly', 'Every year']], bill.repeat ?? 'monthly', () => {});
   const account = select('whatif-account', accounts.map((a) => [a.id, `${a.name} (${a.currency})`]), bill.accountId ?? accounts[0]?.id ?? '', () => {});
-  const form = h('form', { id: 'whatif-form', on: { submit: (e) => {
-    e.preventDefault(); w.jobs = {};
-    for (const el of form.querySelectorAll('[data-job]')) { const j = (w.jobs[el.dataset.job] ??= {}); if (el.dataset.part === 'drop') j.drop = el.checked; else j.rateText = el.value.trim(); }
-    w.bill = amount.value.trim() ? { name: name.value.trim() || 'New bill', amountText: amount.value, accountId: account.value, firstDate: first.value, repeat: repeat.value } : null;
+  const typedJobs = () => { const out = {}; for (const el of form.querySelectorAll('[data-job]')) { const j = (out[el.dataset.job] ??= {}); if (el.dataset.part === 'drop') j.drop = el.checked; else j.rateText = el.value.trim(); } return out; };
+  const typedBill = () => ({ name: name.value, amountText: amount.value, accountId: account.value, firstDate: first.value, repeat: repeat.value });
+  const keep = () => { w.draft = { jobs: typedJobs(), bill: typedBill() }; };
+  const form = h('form', { id: 'whatif-form', on: { input: keep, change: keep, submit: (e) => {
+    e.preventDefault(); w.jobs = typedJobs(); w.draft = null;
+    w.bill = amount.value.trim() ? { ...typedBill(), name: name.value.trim() || 'New bill' } : null;
     again('whatif-show');
   } } },
     ...rows,
     h('fieldset', {}, h('legend', { text: 'Add a bill' }), h('div', { class: 'whatif-bill' }, labelled('Name', name), labelled('Amount', amount), labelled('Account', account), labelled('First date', first), labelled('Repeats', repeat))),
     h('div', { class: 'whatif-actions' }, h('button', { type: 'submit', class: 'tb-btn', id: 'whatif-show', text: 'Show what if' }),
-      h('button', { type: 'button', class: 'tb-btn', id: 'whatif-clear', on: { click: () => { w.jobs = {}; w.bill = null; again('whatif-show'); } }, text: 'Back to as planned' })));
+      h('button', { type: 'button', class: 'tb-btn', id: 'whatif-clear', on: { click: () => { w.jobs = {}; w.bill = null; w.draft = null; again('whatif-show'); } }, text: 'Back to as planned' })));
   return h('details', { class: 'whatif', id: 'whatif', open: Boolean(w.bill || Object.values(w.jobs).some((j) => j.drop || j.rateText)) || Boolean(ui.whatIfOpen), on: { toggle: (e) => { ui.whatIfOpen = e.target.open; } } },
     h('summary', { text: 'What if\u2026' }), h('p', { class: 'hint', text: 'Tried on a copy. Nothing in your books changes.' }), form);
 }

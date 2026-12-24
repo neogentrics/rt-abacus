@@ -23,23 +23,28 @@ const { menuTemplate } = require('./menu');
 const { makeUpdates, HOST_RULES } = require('./updates');
 const { Updater } = require('./core/updater/updater');
 const { refusePortable } = require('./core/system-check/system-check');
+const { createCloseGuard } = require('./core/close-guard/close-guard');
+const { helpPages } = require('./help');
+const { defaultFolder } = require('./places');
+const { rememberWindow } = require('./window-state');
 
 const RENDERER = path.join(__dirname, '..', 'renderer'), SHARED = path.join(RENDERER, 'shared', 'theme');
 const TEST = !app.isPackaged && process.env.RTABACUS_TEST === '1';          // test hooks exist only in an unpackaged copy
 const SMOKE = process.argv.includes('--smoke');
 if (TEST && process.env.RTABACUS_USERDATA) app.setPath('userData', process.env.RTABACUS_USERDATA);
 app.commandLine.appendSwitch('host-resolver-rules', HOST_RULES);            // a second lock under the refusal below: no name resolves except GitHub's, which updates.js allows only after a yes
-if (TEST) globalThis.__rt = { next: null, texts: [] };                      // the tests say which path a dialog "chooses"
+if (TEST) globalThis.__rt = { next: null, texts: [], choices: [], asked: [] }; // the tests say which path a dialog "chooses" and which button
 
 let win = null, session = null, api = null, settings = null, updates = null;
 
 const readJson = (f) => JSON.parse(fs.readFileSync(path.join(SHARED, f), 'utf8'));
 const themeLists = () => { try { return { themes: readJson('themes.json'), looks: readJson('looks.json'), fonts: readJson('fonts.json') }; } catch { return null; } };
 
+const booksFolder = () => defaultFolder({ documents: app.getPath('documents'), home: app.getPath('home') });
 const dialogs = {
-  async saveNew() {
+  async saveNew(title = 'Where should the new books be kept?') {
     if (TEST) { const p = globalThis.__rt.next; globalThis.__rt.next = null; return p; }
-    const r = await dialog.showSaveDialog(win, { title: 'Where should the new books be kept?', defaultPath: path.join(app.getPath('documents'), `My books${FILE_EXTENSION}`), filters: [{ name: 'RT Abacus books', extensions: [FILE_EXTENSION.slice(1)] }], properties: ['createDirectory', 'showOverwriteConfirmation'] });
+    const r = await dialog.showSaveDialog(win, { title, defaultPath: path.join(booksFolder(), `My books${FILE_EXTENSION}`), filters: [{ name: 'RT Abacus books', extensions: [FILE_EXTENSION.slice(1)] }], properties: ['createDirectory', 'showOverwriteConfirmation'] });
     return r.canceled || !r.filePath ? null : (r.filePath.toLowerCase().endsWith(FILE_EXTENSION) ? r.filePath : `${r.filePath}${FILE_EXTENSION}`);
   },
   async open() {
@@ -47,9 +52,19 @@ const dialogs = {
     const r = await dialog.showOpenDialog(win, { title: 'Open books', filters: [{ name: 'RT Abacus books', extensions: [FILE_EXTENSION.slice(1)] }], properties: ['openFile'] });
     return r.canceled || !r.filePaths[0] ? null : r.filePaths[0];
   },
+  async closeRecovery() {
+    if (TEST) return true;
+    const r = await dialog.showMessageBox(win, { type: 'warning', buttons: ['Go back', 'Quit anyway'], defaultId: 0, cancelId: 0, title: 'Your recovery key', message: 'You have not confirmed your recovery key.', detail: 'It is shown only once. If you quit now and forget your passphrase, nobody can open your books.' });
+    return r.response === 1;
+  },
+  async saveFailed(why) {
+    if (TEST) { globalThis.__rt.asked.push(why); return globalThis.__rt.choices.shift() || 'back'; }
+    const r = await dialog.showMessageBox(win, { type: 'error', buttons: ['Go back', 'Save a copy somewhere else\u2026'], defaultId: 0, cancelId: 0, title: 'Could not save', message: 'Your latest changes are not saved, so RT Abacus has not closed.', detail: why });
+    return r.response === 1 ? 'copy' : 'back';
+  },
   async saveText(name, text) {
     if (TEST) { globalThis.__rt.texts.push({ name, text }); return true; }
-    const r = await dialog.showSaveDialog(win, { title: 'Save your recovery key', defaultPath: path.join(app.getPath('documents'), name), filters: [{ name: 'Text', extensions: ['txt'] }] });
+    const r = await dialog.showSaveDialog(win, { title: 'Save your recovery key', defaultPath: path.join(booksFolder(), name), filters: [{ name: 'Text', extensions: ['txt'] }] });
     if (r.canceled || !r.filePath) return false; fs.writeFileSync(r.filePath, text, { encoding: 'utf8', flag: 'wx' }); return true;
   },
 };
@@ -65,7 +80,7 @@ function setup() {
     wait: TEST && process.env.RTABACUS_FAST === '1' ? async () => {} : undefined, onEvent: (name) => send('rt:event', { name, info: session.info() }) });
   updates = makeUpdates({ settings, Updater, send: (s) => { send('rt:event', { name: 'update', status: { state: s.state, version: s.version } }); menu(); } });
   if (TEST) { globalThis.__rt.updates = updates; globalThis.__rt.session = session; }
-  api = createApi({ session, settings, dialogs, money, L, vault, currencies: Object.keys(MINOR_DIGITS).sort(), themeLists, locale: app.getLocale() || 'en-US', version: app.getVersion(), updates, openPage: (url) => TEST ? (globalThis.__rt.opened = url, Promise.resolve()) : shell.openExternal(url) });
+  api = createApi({ session, settings, dialogs, money, L, vault, currencies: Object.keys(MINOR_DIGITS).sort(), themeLists, helpPages, locale: app.getLocale() || 'en-US', version: app.getVersion(), updates, openPage: (url) => TEST ? (globalThis.__rt.opened = url, Promise.resolve()) : shell.openExternal(url) });
 
   ipcMain.handle('rt:call', async (event, name, args) => {
     if (!trusted(event)) return { ok: false, code: 'untrusted', message: 'That request did not come from the app.' };
@@ -93,16 +108,18 @@ function open() {
   const ses = electronSession.defaultSession;
   ses.webRequest.onBeforeRequest((details, done) => done({ cancel: !(/^(file|devtools|chrome-extension):/i.test(details.url) || (details.webContentsId == null && updates.allows(details.url))) })); // only the app's own files load; GitHub only for the updater, after a yes, never for the page
   ses.setSpellCheckerEnabled(false); ses.setPermissionRequestHandler((contents, permission, done) => done(false));
-  win = new BrowserWindow({ width: 1180, height: 780, minWidth: 900, minHeight: 600, title: 'RT Abacus', show: !SMOKE, backgroundColor: '#14112b',
+  const place = rememberWindow({ dir: app.getPath('userData'), screen: require('electron').screen, width: 1180, height: 780 });
+  win = new BrowserWindow({ ...place.bounds, minWidth: 900, minHeight: 600, title: 'RT Abacus', show: !SMOKE, backgroundColor: '#14112b',
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false, webSecurity: true } });
+  place.watch(win);
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', (event) => event.preventDefault());
-  win.on('close', (event) => { // never lose a recovery key or a change without saying so
-    const info = session.info(); if (info.state !== 'unlocked' || TEST) return;
-    if (info.recoveryPending) { const choice = dialog.showMessageBoxSync(win, { type: 'warning', buttons: ['Go back', 'Quit anyway'], defaultId: 0, cancelId: 0, title: 'Your recovery key', message: 'You have not confirmed your recovery key.', detail: 'It is shown only once. If you quit now and forget your passphrase, nobody can open your books.' }); if (choice === 0) { event.preventDefault(); return; } }
-    if (info.dirty) { try { session.saveNow(); } catch (e) { const choice = dialog.showMessageBoxSync(win, { type: 'error', buttons: ['Go back', 'Quit and lose the latest changes'], defaultId: 0, cancelId: 0, title: 'Could not save', message: 'Your latest changes could not be saved.', detail: session.info().saveError || '' }); if (choice === 0) event.preventDefault(); } }
+  // Closing never loses work (recon-core close-guard): every way of closing waits until the page has answered close.prepare.
+  createCloseGuard({ app, ipcMain, powerMonitor: require('electron').powerMonitor, onCancel: () => updates.cancelRestart() }).watch(win);
+  win.on('close', (event) => { // only for a page that cannot answer (it crashed or never started): what is waiting is saved here, or the window stays
+    if (event.defaultPrevented || session.state !== 'unlocked' || !session.dirty) return;
+    try { session.saveNow(); } catch { event.preventDefault(); updates.cancelRestart(); api.call('close.prepare').catch(() => {}); }
   });
-  win.on('close', (event) => { if (event.defaultPrevented) updates.cancelRestart(); }); // someone kept a window open: a later quit is an ordinary quit
   win.on('closed', () => { try { session.dek && session.dek.fill(0); } catch { /* already gone */ } win = null; });
   win.loadFile(path.join(RENDERER, 'index.html'));
   if (SMOKE) win.webContents.once('did-finish-load', async () => {

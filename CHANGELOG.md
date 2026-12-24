@@ -7,6 +7,35 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 Nothing released yet. The roadmap lists what is planned.
 
+### 0.4.0-alpha.5
+- Undo takes back the last change whatever it was, and all of it. Undoing after a bill payment was taken back could restore the money and leave the bill due (issue 11).
+- Undo is on every screen. A week of shifts is saved, and undone, as one change.
+- A shift note has its own line (issue 12).
+
+### 0.4.0-alpha.4
+- A pay on the calendar opens its own actions: it arrived, undo, details, open Jobs and pay.
+- The buttons in the Categories list line up in columns.
+
+### 0.4.0-alpha.3
+From the first full test (issues 3 to 10):
+- The list of transactions is loaded as soon as the books open. It could look empty after unlocking.
+- Accounts can be renamed, corrected, closed, reopened and deleted; categories renamed, moved and deleted. New personal books can start with a plain set of categories.
+- The usual bank holidays (United States, England and Wales, euro payment days) can be added when the books are made or later.
+- Preferences and Help use the window. Text size, a Theme button, Preferences under Edit, and File, Close books.
+- Ctrl+= zooms in as well as Ctrl++.
+- A week of shifts can be entered at once, with night hours worked out from the job's night times.
+- On the calendar a day offers to add a bill or a transaction; paid and skipped bills say so.
+- New books are not offered a cloud-synced Documents folder; the chosen folder is shown; the window comes back where it was; All accounts shows the total when there is one currency; moves between your own accounts are not shown as spending; "Check now" no longer says "up to date" when there is nothing to compare with.
+
+### 0.4.0-alpha.2
+- Closing and locking can no longer lose changes. If a save fails, the app says why and stays open, and offers to save a copy somewhere else. "Quit and lose the latest changes" and "Lock and lose them" are gone.
+- A file that another program or computer has changed is no longer written over.
+- Esc, Cancel, Back and closing the window ask before throwing away what was typed in a form.
+- An open form or window is closed when the books lock, so nothing of them stays on the screen.
+- Help pages in the app (F1).
+- The app name is in the title bar only, no longer repeated inside the window.
+- A release workflow for Windows, macOS and Linux builds. It runs only when the owner starts it.
+
 ### Added (0.4.0 alpha, in progress)
 - Jobs and pay: hourly, salary and per-job work, tips, overtime past 40 hours in a week (or your own number), a night extra, pay periods and pay days moved off weekends and holidays, instant pay with its fee.
 - Shifts, what each pay should be and how it was worked out, expected pay on the calendar, and matching it to the deposit that arrived (or adding it). Expected pay counts when bills are checked for enough money.

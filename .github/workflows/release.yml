@@ -1,0 +1,118 @@
+name: Release
+
+# Builds the Windows, macOS and Linux apps and publishes them on GitHub. A version below 1.0.0, or with an early part
+# (0.4.0-alpha.2), is published as a pre-release. Either:
+#   - push a tag like v0.4.0-alpha.2, or
+#   - run this workflow by hand (Actions, Release, Run workflow); it tags the commit it was run on
+#     as v<version from package.json>.
+# Either way the owner starts it, and package.json already has to say the version being published.
+#
+# The installed Windows app and the Linux AppImage can update themselves. They read latest.yml and latest-linux.yml
+# from the release, and the Windows one the installer's .blockmap too, so those are attached.
+# Every outside action is pinned to the full commit it was checked at (the comment names its release).
+
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    name: Check the version
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.tag.outputs.name }}
+      prerelease: ${{ steps.tag.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: tag
+        shell: bash
+        run: node scripts/release-tag.cjs >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Build (${{ matrix.name }})
+    needs: version
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: windows, os: windows-latest, script: dist:win, files: "dist/RT-Abacus-Setup-*.exe\ndist/RT-Abacus-Setup-*.exe.blockmap\ndist/RT-Abacus-*-Portable.exe\ndist/latest.yml" }
+          - { name: macos, os: macos-latest, script: dist:mac, files: 'dist/*.dmg' }
+          - { name: linux, os: ubuntu-latest, script: dist:linux, files: "dist/*.AppImage\ndist/*.rpm\ndist/*.deb\ndist/*.tar.gz\ndist/latest-linux.yml" }
+    env:
+      RECON_SYSTEM_CHECK: skip # the runners are server editions; the built app still checks on people's computers
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+
+      # The tests first: nothing is built for release if one fails.
+      - run: npm test
+      - run: node node_modules/electron/install.js
+      - name: The app's own walkthrough (virtual display)
+        if: runner.os == 'Linux'
+        timeout-minutes: 15
+        run: xvfb-run -a npm run test:app
+      - name: The app's own walkthrough
+        if: runner.os == 'Windows'
+        timeout-minutes: 15
+        run: npm run test:app
+
+      - name: Tool for the Fedora package
+        if: runner.os == 'Linux'
+        run: command -v rpmbuild || (sudo apt-get update && sudo apt-get install -y rpm)
+      - run: npm run ${{ matrix.script }}
+      - name: Nothing unwanted inside the Windows files
+        if: runner.os == 'Windows'
+        run: npm run installer:check
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: release-${{ matrix.name }}
+          path: ${{ matrix.files }}
+          if-no-files-found: error
+
+  publish:
+    name: Publish on GitHub
+    needs: [version, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: Write the release notes
+        run: |
+          cat > release-notes.md <<'NOTES'
+          An early build for testing. Keep a copy of your books file (.rtlg) somewhere else. These builds are unsigned,
+          so your computer will warn you.
+
+          - **Windows** (10 22H2 or later, 64-bit): run the Setup file, or the Portable file, which needs no installing.
+          - **Mac:** take arm64 for Apple silicon, x64 for an Intel Mac. It has not been tried on a Mac yet.
+          - **Linux:** the .rpm for Fedora, the .deb for Debian and Ubuntu, or the AppImage.
+          NOTES
+      - uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3
+        with:
+          tag_name: ${{ needs.version.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: RT Abacus ${{ needs.version.outputs.tag }}
+          prerelease: ${{ needs.version.outputs.prerelease }}
+          files: artifacts/*
+          fail_on_unmatched_files: true
+          body_path: release-notes.md
+          generate_release_notes: true

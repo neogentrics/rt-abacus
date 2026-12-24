@@ -76,3 +76,23 @@ test('matching the pay to a deposit, adding one, undoing, and keeping the record
   const { token } = await r.call('dialog.open'); await r.call('file.choose', { token }); await r.call('file.open', { passphrase: PASS });
   assert.equal((await view(r)).received[0].received, '16100');
 });
+
+test('undo takes back the last change whatever it was, and never only half of one (issue 11)', async () => {
+  const r = await rig(), job = await r.add();
+  const bill = async (name) => (await r.call('bill.add', { ledgerId: r.lg, name, kind: 'bill', accountId: r.acct, amountText: '30.00', weekend: 'none', daysBefore: 0, repeat: 'monthly', firstDate: '2026-12-01' })).id;
+  const rent = await bill('Rent'), water = await bill('Water'), shift = (await r.shift(job, '2026-12-18')).id;
+  const balance = async () => (await r.call('books.get')).accounts[0].balance;
+  const rentDue = async () => (await r.call('bills.range', { ledgerId: r.lg, from: '2026-12-01', to: '2026-12-31' })).items.find((i) => i.billId === rent);
+  await r.call('due.pay', { billId: rent, on: '2026-12-01' }); assert.equal(await balance(), '7000');
+  await r.call('due.unpay', { billId: rent, on: '2026-12-01' });
+  await r.call('bill.edit', { id: water, amountText: '45.00' }); await r.call('shift.remove', { id: shift });
+  assert.equal((await r.call('history.undoLast')).undid, 'shift.remove'); assert.equal((await r.call('shift.get', { id: shift })).minutes, 480);
+  assert.equal((await r.call('history.undoLast')).undid, 'bill.edit'); assert.equal((await r.call('bill.get', { id: water })).amountText, '30.00');
+  assert.equal((await r.call('history.undoLast')).undid, 'due.unpay'); assert.equal((await rentDue()).status, 'paid', 'the money is out AND the bill says so'); assert.equal(await balance(), '7000');
+  assert.equal(r.session.ledger.check().length, 0);
+  const week = [{ date: '2026-12-14', minutes: 60, nightMinutes: 0, gigs: 0, tipsText: '', memo: '' }, { date: '2026-12-15', minutes: 60, nightMinutes: 0, gigs: 0, tipsText: '', memo: '' }];
+  const count = () => r.session.ledger.shifts({}).length, before = count();
+  assert.equal(await code(r.call('shift.addMany', { jobId: job, shifts: [week[0], { ...week[1], minutes: 5000 }] })), 'bad_request'); assert.equal(count(), before, 'all or nothing');
+  await r.call('shift.addMany', { jobId: job, shifts: week }); assert.equal(count(), before + 2); await r.call('history.undoLast'); assert.equal(count(), before, 'a week is one step');
+  await r.call('file.lock'); await r.call('file.choose', { recent: 0 }); await r.call('file.open', { passphrase: PASS }); assert.equal(await code(r.call('history.undoLast')), 'nothing_to_undo');
+});

@@ -1,5 +1,5 @@
 // The screens before the books are open: welcome, making new books, unlocking, and the recovery key.
-import { h, call, field, announce, notify, modal, ApiError } from './dom.js';
+import { h, call, field, announce, notify, modal, guard, ApiError } from './dom.js';
 import { currencyName } from './format.js';
 import { state, hooks } from './state.js';
 
@@ -15,7 +15,7 @@ export function welcomeScreen() {
   const recent = state.recent || [];
   return h('main', { class: 'screen welcome', 'aria-labelledby': 'w-title' },
     h('div', { class: 'welcome-card' },
-      h('h1', { id: 'w-title', translate: 'no', text: 'RT Abacus' }),
+      h('h1', { id: 'w-title', text: 'Your books' }),
       h('p', { class: 'lead', text: 'Your money, kept on your own computer, in one file that only your passphrase opens.' }),
       state.ui.message && h('p', { class: 'notice-line', role: 'alert', text: state.ui.message }),
       h('div', { class: 'actions' },
@@ -36,24 +36,32 @@ export function createScreen() {
   const pass = field('Passphrase', h('input', { type: 'password', autocomplete: 'new-password', spellcheck: 'false', maxlength: '1000' }), { hint: 'At least 12 characters. A few ordinary words in a row, with spaces, is easy to remember and hard to guess.' });
   const again = field('Type it again', h('input', { type: 'password', autocomplete: 'new-password', spellcheck: 'false', maxlength: '1000' }));
   const meter = h('p', { class: 'meter', id: 'strength', 'aria-live': 'polite' });
-  const show = h('label', { class: 'check' }, h('input', { type: 'checkbox', on: { change: (e) => { pass.control.type = again.control.type = e.target.checked ? 'text' : 'password'; } } }), ' Show the passphrase');
+  const show = h('label', { class: 'check', 'data-no-guard': '' }, h('input', { type: 'checkbox', on: { change: (e) => { pass.control.type = again.control.type = e.target.checked ? 'text' : 'password'; } } }), ' Show the passphrase');
   const remember = state.info?.keychain?.ok ? h('label', { class: 'check' }, h('input', { type: 'checkbox', id: 'remember' }), ' Remember on this PC so I do not have to type it. ', h('span', { class: 'fine', text: 'It protects against another person using this computer, not against another program running as you.' })) : h('p', { class: 'fine', text: state.info?.keychain?.reason ? `Remembering the passphrase is not offered here: ${state.info.keychain.reason}` : '' });
   const where = h('p', { class: 'where', id: 'where', text: 'No place chosen yet.' }), chooseBtn = h('button', { type: 'button', class: 'tb-btn', id: 'choose-place', text: 'Choose where to keep the file\u2026' });
+  const back = h('button', { type: 'button', class: 'tb-btn', id: 'create-back', 'data-dismiss': '', on: { click: () => { state.ui.screen = 'welcome'; hooks.render(); } }, text: 'Back' });
   const err = h('p', { class: 'field-error form-error', role: 'alert', id: 'create-error' }), go = h('button', { type: 'submit', class: 'big-btn', id: 'create-go', text: 'Make the books' });
-  chooseBtn.addEventListener('click', async () => { try { const r = await call('dialog.saveNew'); if (r) { token = r.token; fileName = r.name; where.textContent = `The file will be called ${r.name}.`; } } catch (e) { err.textContent = e.message; } });
+  chooseBtn.addEventListener('click', async () => { try { const r = await call('dialog.saveNew'); if (r) { token = r.token; fileName = r.name; where.textContent = `The file will be called ${r.name}, in ${r.folder}.${r.synced ? ' A cloud service copies that folder, so your (locked) books would be copied too.' : ''}`; } } catch (e) { err.textContent = e.message; } });
   pass.control.addEventListener('input', () => { clearTimeout(strengthTimer); strengthTimer = setTimeout(async () => { try { const s = await call('passphrase.strength', { passphrase: pass.control.value }); meter.textContent = pass.control.value ? `Strength: ${s.label}${s.problem ? `. ${s.problem}` : ''}` : ''; meter.dataset.level = s.label; } catch { /* the meter is a nicety */ } }, 150); });
+  // what the new books start with: both can be changed afterwards
+  const AREAS = { USD: 'United States', GBP: 'England and Wales', EUR: 'euro payment days' };
+  const starters = h('input', { type: 'checkbox', id: 'starter-categories', checked: true }), holidays = h('input', { type: 'checkbox', id: 'starter-holidays', checked: true }), holidayWords = h('span', {});
+  const starterRow = h('label', { class: 'check' }, starters, ' Start with a plain set of categories (for personal books)'), holidayRow = h('label', { class: 'check' }, holidays, holidayWords);
+  const areaSync = () => { const where_ = AREAS[currency.control.value]; holidayRow.hidden = !where_; holidayWords.textContent = ` Add the usual bank holidays (${where_ || ''}), so bills are ready before the banks close`; };
+  currency.control.addEventListener('change', areaSync); areaSync();
   const form = h('form', { class: 'create-form', novalidate: true, on: { submit: async (e) => {
     e.preventDefault(); err.textContent = ''; pass.setError(''); again.setError('');
     if (!token) { err.textContent = 'Choose where to keep the file first.'; return; }
     if (pass.control.value !== again.control.value) { again.setError('The two passphrases are not the same.'); again.control.focus(); return; }
     go.disabled = true;
     try {
-      const r = await call('file.create', { token, passphrase: pass.control.value, ledgerName: name.control.value.trim() || 'Personal', kind: kind.control.value, currency: currency.control.value, remember: Boolean(document.getElementById('remember')?.checked) });
+      const r = await call('file.create', { token, passphrase: pass.control.value, ledgerName: name.control.value.trim() || 'Personal', kind: kind.control.value, currency: currency.control.value, remember: Boolean(document.getElementById('remember')?.checked), starterCategories: starters.checked, holidays: !holidayRow.hidden && holidays.checked });
       pass.control.value = again.control.value = ''; state.info = r.info; state.recoveryKey = r.recoveryKey; token = null; await hooks.refreshBooks(); state.ui.screen = 'recovery'; hooks.render();
     } catch (ex) { go.disabled = false; if (ex.code === 'weak_passphrase') { pass.setError(ex.message); pass.control.focus(); } else err.textContent = ex.message; }
   } } },
-    h('h2', { text: 'Make new books' }), name, kind, currency, h('div', { class: 'place' }, chooseBtn, where), pass, show, meter, again, remember, err,
-    h('div', { class: 'dialog-actions' }, h('button', { type: 'button', class: 'tb-btn', on: { click: () => { state.ui.screen = 'welcome'; hooks.render(); } }, text: 'Back' }), go));
+    h('h2', { text: 'Make new books' }), name, kind, currency, h('div', { class: 'place' }, chooseBtn, where), starterRow, holidayRow, pass, show, meter, again, remember, err,
+    h('div', { class: 'dialog-actions' }, back, go));
+  guard(form, { dismiss: '#create-back', isOpen: () => form.isConnected, close: () => back.click(), also: () => Boolean(token) }); // leaving with something typed asks first
   return h('main', { class: 'screen create', 'aria-label': 'Make new books' }, h('div', { class: 'welcome-card' }, form, h('p', { class: 'fine', text: 'Your passphrase is never stored or sent anywhere. If you lose it and the recovery key you will be shown next, nobody can open your books, including us.' })));
 }
 
@@ -69,7 +77,7 @@ async function restoreDialog() {
     const out = h('p', { role: 'status', id: 'restore-result' }), err = h('p', { class: 'field-error form-error', role: 'alert', id: 'restore-error' }), go = h('button', { type: 'submit', class: 'big-btn', id: 'restore-go', text: 'Put this copy back' });
     dlg.append(h('form', { novalidate: true, on: { submit: async (e) => { e.preventDefault(); err.textContent = ''; go.disabled = true; try {
       const args = { index: pick }; if (key.control.value.trim()) args.recoveryKey = key.control.value; else args.passphrase = pass.control.value;
-      const r = await call('backups.restore', args); pass.control.value = key.control.value = ''; out.textContent = `Done. The file you had before was kept as ${r.kept || '(there was none)'}. Now open the books as usual.`; go.hidden = true; announce(out.textContent); state.ui.message = 'An earlier copy was put back. Open the books as usual.';
+      const r = await call('backups.restore', args); pass.control.value = key.control.value = ''; out.textContent = `Done. The file you had before was kept as ${r.kept || '(there was none)'}. Now open the books as usual.`; go.hidden = true; announce(out.textContent); state.ui.message = 'An earlier copy was put back. Open the books as usual.'; dlg.dispatchEvent(new Event('formsaved'));
     } catch (ex) { go.disabled = false; err.textContent = ex.message; announce(ex.message); } } } },
       h('p', { text: 'The safe save keeps the last three versions of your books beside the file. Putting one back replaces the file with it. The file you have now is not deleted: it is kept beside, with a new name.' }), h('fieldset', {}, h('legend', { text: 'Which copy' }), ...radios), pass, key, err, out, h('div', { class: 'dialog-actions' }, done, go)));
   });

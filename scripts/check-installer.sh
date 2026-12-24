@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 # Opens the built Windows files and fails if the WinShell plug-in or elevate.exe is in any of them (see
-# scripts/trim-installer.cjs). Run after npm run dist:win. SEVENZIP names the 7-Zip program (default: 7z).
+# scripts/trim-installer.cjs). Run after npm run dist:win. SEVENZIP names the 7-Zip program (default: 7z), DIST the built folder.
 set -euo pipefail
 zip="${SEVENZIP:-7z}"
+dist="${DIST:-dist}"
 version=$(node -p "require('./package.json').version") # dist may still hold older builds
-setup=$(ls "dist/RT-Abacus-Setup-$version.exe")
-portable=$(ls "dist/RT-Abacus-$version-Portable.exe")
+setup=$(ls "$dist/RT-Abacus-Setup-$version.exe")
+portable=$(ls "$dist/RT-Abacus-$version-Portable.exe")
 look=$(mktemp -d)
+if command -v cygpath > /dev/null; then look=$(cygpath -m "$look"); fi # 7-Zip is a Windows program: give it a Windows path
 trap 'rm -rf "$look"' EXIT
 
 absent() { if grep -iq "$1" "$2"; then echo "$1 is in $3"; exit 1; fi; }
@@ -29,5 +31,5 @@ absent 'winshell' "$look/uninstaller.txt" 'the uninstaller'
 "$zip" l "$appfiles" > "$look/app.txt"
 present 'app.asar' "$look/app.txt" 'the installer'"'"'s app files'
 absent 'elevate' "$look/app.txt" 'the installer'"'"'s app files'
-[ ! -e dist/win-unpacked/resources/elevate.exe ] || { echo 'elevate.exe is in dist/win-unpacked'; exit 1; }
+[ ! -e "$dist/win-unpacked/resources/elevate.exe" ] || { echo 'elevate.exe is in $dist/win-unpacked'; exit 1; }
 echo 'The installer, its uninstaller and the portable file hold no WinShell, and nothing holds elevate.exe.'

@@ -86,7 +86,8 @@ test('saving: a save that fails is reported, keeps the changes, blocks locking, 
   assert.equal(await code(session.lock()), 'save_failed'); assert.equal(session.state, 'unlocked', 'it does not lock and lose the changes');
   failing = false; session.commit(); timers.advance(300); assert.equal(session.info().dirty, false); assert.equal(session.info().saveError, null);
   const re = makeSession(); await re.session.open({ path: file(dir), passphrase: PASS }); assert.equal(re.session.ledger.accounts().length, 1, 'the changes were kept and saved on the retry');
-  failing = true; session.commit(); assert.equal((await session.lock({ force: true })).state, 'locked', 'the person can choose to give the changes up');
+  failing = true; session.commit(); assert.equal(await code(session.lock({ force: true })), 'save_failed'); assert.equal(session.state, 'unlocked', 'there is no way to lock and lose the changes');
+  failing = false; await session.lock(); assert.equal(session.state, 'locked');
 });
 test('idle: locks itself after the quiet time, activity restarts the clock, and a blocked lock says so', async () => {
   const timers = fakeTimers(), ctx = await made({ timers, idleMs: 60000 }); const { session, events } = ctx; confirm(session, ctx.r.recoveryKey);
@@ -173,3 +174,15 @@ test('making books with "remember" does not wait for the keyring, and says if it
   const waiting = await made({ keychain: kc, remember: true }); assert.equal(waiting.session.state, 'unlocked');
 });
 
+
+test('saving: a file something else changed is never written over, and the books can go to a new file', async () => {
+  const dir = tmp(), p = file(dir); const { session, events } = makeSession(); const r = await session.create({ path: p, passphrase: PASS }); confirm(session, r.recoveryKey);
+  const other = Buffer.concat([fs.readFileSync(p), Buffer.from('changed elsewhere')]); fs.writeFileSync(p, other);
+  session.ledger.addAccount({ ledgerId: session.ledger.ledgers()[0].id, name: 'Checking', openedOn: '2026-01-01' }); session.commit();
+  assert.equal(await code(Promise.resolve().then(() => session.saveNow())), 'changed_outside'); assert.ok(events.includes('save-error')); assert.equal(session.dirty, true);
+  assert.equal(await code(session.lock()), 'save_failed'); assert.equal(await code(session.changePassphrase({ current: PASS, next: 'another long passphrase 123' })), 'changed_outside');
+  assert.ok(fs.readFileSync(p).equals(other), 'what the other program wrote is still there');
+  assert.equal(await code(Promise.resolve().then(() => session.saveAs(p))), 'exists', 'a copy never overwrites either');
+  const copy = require('node:path').join(dir, 'copy.rtlg'); session.saveAs(copy); assert.equal(session.dirty, false); assert.equal(session.info().path, copy); assert.equal(session.info().saveError, null);
+  await session.lock(); const re = makeSession(); await re.session.open({ path: copy, passphrase: PASS }); assert.equal(re.session.ledger.accounts().length, 1, 'the changes are in the copy');
+});

@@ -24,6 +24,28 @@ const amountInput = (value, extra = {}) => textInput(value, { inputmode: 'decima
 const select = (pairs, value) => { const s = h('select', {}, ...pairs.map(([v, l]) => h('option', { value: v, text: l }))); if (value !== undefined && value !== null) s.value = String(value); return s; };
 const check = (label, checked, id) => { const box = h('input', { type: 'checkbox', checked, id }); const node = h('label', { class: 'check' }, box, ` ${label}`); node.box = box; return node; };
 
+const undoPay = async (p) => { if (await confirmBox('Undo this?', 'The pay shows as expected again. A deposit this added is voided; one you had entered yourself is left as it is.', 'Undo it', 'Keep it')) await run('pay.undo', { jobId: p.jobId, on: p.on }, 'Undone.'); };
+
+/** A pay pressed on the calendar: what can be done with it. */
+export async function payItemDialog(item) {
+  const v = await call('jobs.view', { ledgerId: lg().id });
+  const p = [...v.due, ...v.received].find((x) => x.jobId === item.jobId && x.on === item.on); // none for a pay far ahead
+  const words = item.status === 'received' ? 'Pay arrived' : item.late ? 'Pay is late' : 'Pay expected';
+  let next = null;
+  await modal(`${item.name}, ${day(item.date)}`, (dlg, close) => {
+    const pick = (id, text, fn) => h('button', { type: 'button', class: 'tb-btn', id, on: { click: () => { next = fn; close(); } }, text });
+    dlg.append(h('p', { text: `${fmt(item, 'amount')}. ${words}.` }),
+      item.status === 'received' ? null : h('p', { class: 'hint', text: 'This figure comes from your shifts and the job’s settings. Change those to change it.' }),
+      h('div', { class: 'dialog-actions' },
+        p && p.status === 'expected' && BigInt(p.expected) > 0n ? pick('pay-arrived', 'It arrived', () => receiveDialog(p)) : null,
+        p && p.status === 'received' ? pick('pay-undo', 'Undo', () => undoPay(p)) : null,
+        p ? pick('pay-how', 'Details', () => detailDialog(p)) : null,
+        pick('pay-open', 'Open jobs and pay', () => { state.ui.view = 'jobs'; hooks.render(); }),
+        h('button', { type: 'button', class: 'big-btn', id: 'pay-item-close', on: { click: () => close() }, text: 'Close' })));
+  }, { guard: false });
+  if (next) await next();
+}
+
 // ---------- the job form ----------
 export async function jobForm({ id } = {}) {
   const ex = id ? await call('job.get', { id }) : null, ledger = lg(), accts = state.books.accounts.filter((a) => a.ledgerId === ledger.id && !a.closedOn);
@@ -46,6 +68,7 @@ export async function jobForm({ id } = {}) {
   const times = field('Overtime pays this many times the rate', textInput(ex?.overtimeMultiplier || '1.5', { inputmode: 'decimal' }));
   const weekStart = field('The work week starts on', select(WEEK.map((w, i) => [String(i), w]), ex?.weekStart ?? 1));
   const night = field('Extra per night hour (optional)', amountInput(ex?.nightExtraText));
+  const nightFrom = field('Night starts', h('input', { type: 'time', value: ex?.nightFrom || '22:00' })), nightTo = field('Night ends', h('input', { type: 'time', value: ex?.nightTo || '06:00' }));
   const tips = check('There are tips', ex?.tips || false, 'job-tips');
   const tipsInPay = check('Tips are part of the pay deposit', ex?.tipsInPay ?? true);
 
@@ -55,7 +78,7 @@ export async function jobForm({ id } = {}) {
   const feeType = field('Instant pay fee', select([['flat', 'A set amount each time'], ['percent', 'A percent']], ex?.feeType || 'flat'));
   const feeText = field('Fee', amountInput(ex?.feeText), { hint: 'Leave empty if there is none.' });
 
-  const hourlyBox = h('div', {}, overtime, after, times, weekStart, night), tipsBox = h('div', {}, tips, tipsInPay), instantBox = h('div', {}, instant, feeType, feeText);
+  const hourlyBox = h('div', {}, overtime, after, times, weekStart, night, nightFrom, nightTo), tipsBox = h('div', {}, tips, tipsInPay), instantBox = h('div', {}, instant, feeType, feeText);
   const sync = () => {
     const k = kind.control.value, f = freq.control.value;
     rate.querySelector('label').textContent = k === 'hourly' ? 'Rate per hour' : k === 'salary' ? 'Gross for one pay period' : 'Rate per job done';
@@ -71,7 +94,7 @@ export async function jobForm({ id } = {}) {
       e.preventDefault(); err.textContent = '';
       const keep = freq.control.value === '';
       const args = { name: name.control.value.trim(), employer: employer.control.value.trim(), kind: kind.control.value, rateText: rate.control.value, accountId: acct.control.value || null, categoryId: cat.control.value || null,
-        lagDays: Number(lag.control.value || 0), weekend: weekend.control.value, weekStart: Number(weekStart.control.value), overtime: overtime.box.checked, overtimeAfter: after.control.value, overtimeMultiplier: times.control.value, nightExtraText: night.control.value,
+        lagDays: Number(lag.control.value || 0), weekend: weekend.control.value, weekStart: Number(weekStart.control.value), overtime: overtime.box.checked, overtimeAfter: after.control.value, overtimeMultiplier: times.control.value, nightExtraText: night.control.value, nightFrom: nightFrom.control.value, nightTo: nightTo.control.value,
         tips: tips.box.checked, tipsInPay: tipsInPay.box.checked, takeHomeType: takeType.control.value, takeHomeText: takeText.control.value, instant: instant.box.checked, feeType: feeType.control.value, feeText: feeText.control.value };
       if (keep) args.keepPeriods = true;
       else Object.assign(args, { frequency: freq.control.value, periodEnd: end.control.value, lastDay: !lastDay.hidden && lastDay.box.checked, ...(freq.control.value === 'twice' ? { secondDay: second.control.value === 'last' ? 'last' : Number(second.control.value) } : {}) });
@@ -103,6 +126,49 @@ export async function shiftForm(jobs, { id, jobId } = {}) {
       try { if (ex) await call('shift.edit', { id: ex.id, ...args }); else await call('shift.add', { jobId: j.id, ...args }); close(true); await redraw(ex ? 'Saved.' : 'Shift added.'); } catch (x) { err.textContent = x.message; }
     } } }, job, when, hrs, mins, nightHrs, gigs, tips, memo, err, actions(close)));
   });
+}
+
+// ---------- a week at once: start and end times, and the night hours are worked out ----------
+const toMinutes = (t) => (/^\d\d:\d\d$/.test(t) ? Number(t.slice(0, 2)) * 60 + Number(t.slice(3)) : null);
+/** Minutes worked and how many of them fall in the night window. An end at or before the start is the next day. A break comes off the total. */
+export function shiftTimes(start, end, breakMinutes, nightFrom, nightTo) {
+  const s = toMinutes(start), e0 = toMinutes(end); if (s === null || e0 === null) return null;
+  const e = e0 <= s ? e0 + 1440 : e0, f = toMinutes(nightFrom), t0 = toMinutes(nightTo), t = t0 <= f ? t0 + 1440 : t0;
+  const inNight = [-1440, 0, 1440].reduce((n, k) => n + Math.max(0, Math.min(e, t + k) - Math.max(s, f + k)), 0);
+  const minutes = Math.max(0, e - s - Math.max(0, breakMinutes || 0));
+  return { minutes, nightMinutes: Math.min(inNight, minutes) };
+}
+const addDays = (iso, n) => new Date(Date.parse(`${iso}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
+export async function weekForm(jobs, worked = []) {
+  const open = jobs.filter((j) => !j.endedOn && j.kind !== 'gig');
+  if (!open.length) { await tell('Add an hourly or salary job first', 'A week of times belongs to such a job. Work paid per job is added with Add a shift.'); return; }
+  const job = field('Job', select(open.map((j) => [j.id, j.name]), open[0].id));
+  let info = await call('job.get', { id: job.control.value });
+  const startOf = (iso) => addDays(iso, -((new Date(`${iso}T00:00:00Z`).getUTCDay() - info.weekStart + 7) % 7));
+  const week = field('Week starting', h('input', { type: 'date', value: startOf(state.books.today) }));
+  const rows = Array.from({ length: 7 }, () => ({ name: h('th', { scope: 'row' }), start: h('input', { type: 'time' }), end: h('input', { type: 'time' }), pause: h('input', { type: 'number', min: '0', max: '600', step: '5' }), out: h('td', { class: 'num' }) }));
+  const total = h('p', { class: 'total-line', role: 'status', id: 'week-total' });
+  const times = (r) => shiftTimes(r.start.value, r.end.value, Number(r.pause.value || 0), info.nightFrom, info.nightTo);
+  const sum = () => { let m = 0, n = 0; rows.forEach((r) => { const x = times(r); r.out.textContent = x ? `${hours(x.minutes)}${x.nightMinutes ? `, ${hours(x.nightMinutes)} at night` : ''}` : ''; if (x) { m += x.minutes; n += x.nightMinutes; } }); total.textContent = `Week: ${hours(m)}${n ? `, of which ${hours(n)} at night (${info.nightFrom} to ${info.nightTo})` : ''}`; };
+  const days = () => rows.forEach((r, i) => { const d = addDays(week.control.value || state.books.today, i), already = worked.some((s) => s.jobId === job.control.value && s.date === d);
+    clear(r.name).append(`${WEEK[new Date(`${d}T00:00:00Z`).getUTCDay()]} `, h('span', { class: 'sub', text: `${day(d)}${already ? ': already has a shift' : ''}` })); r.date = d;
+    r.start.setAttribute('aria-label', `Start on ${d}`); r.end.setAttribute('aria-label', `End on ${d}`); r.pause.setAttribute('aria-label', `Break minutes on ${d}`); });
+  rows.forEach((r) => { for (const el of [r.start, r.end, r.pause]) el.addEventListener('input', sum); });
+  week.control.addEventListener('change', days); job.control.addEventListener('change', async () => { info = await call('job.get', { id: job.control.value }); days(); sum(); });
+  days(); sum();
+  const err = errorLine();
+  await modal('Enter a week', (dlg, close) => {
+    dlg.append(h('form', { novalidate: true, on: { submit: async (e) => {
+      e.preventDefault(); err.textContent = '';
+      const filled = rows.map((r) => ({ r, x: times(r), any: r.start.value || r.end.value })).filter((f) => f.any);
+      if (!filled.length) { err.textContent = 'Type a start and an end time for at least one day.'; return; }
+      const half = filled.find((f) => !f.x || !f.x.minutes); if (half) { err.textContent = `Give both times, longer than the break, for ${day(half.r.date)}.`; return; }
+      const shifts = filled.map((f) => ({ date: f.r.date, minutes: f.x.minutes, nightMinutes: f.x.nightMinutes, gigs: 0, tipsText: '', memo: '' }));
+      try { await call('shift.addMany', { jobId: job.control.value, shifts }); close(true); await redraw(shifts.length === 1 ? 'Shift added.' : `${shifts.length} shifts added.`); }
+      catch (x) { err.textContent = `Nothing was saved: ${x.message}`; sum(); }
+    } } }, job, week, h('p', { class: 'hint', text: 'Leave a day empty if you do not work it. An end earlier than the start means the next morning. Tips are added with Add a shift.' }),
+      h('div', { class: 'table-wrap' }, h('table', { class: 'tx week-grid', id: 'week-grid' }, h('thead', {}, h('tr', {}, ...['Day', 'Start', 'End', 'Break (minutes)', 'Worked'].map((t) => h('th', { scope: 'col', text: t })))), h('tbody', {}, ...rows.map((r) => h('tr', {}, r.name, h('td', {}, r.start), h('td', {}, r.end), h('td', {}, r.pause), r.out))))), total, err, actions(close, 'Add these shifts')));
+  }, { full: true });
 }
 
 // ---------- the money arriving ----------
@@ -149,15 +215,15 @@ export async function jobsView(host) {
   const v = await call('jobs.view', { ledgerId: lg().id });
   const table = (caption, head, rows, id) => h('div', { class: 'table-wrap' }, h('table', { class: 'tx', id }, h('caption', { class: 'sr-only', text: caption }), h('thead', {}, h('tr', {}, ...head.map((t) => h('th', { scope: 'col', class: ['Expected', 'Arrived', 'Rate'].includes(t) ? 'num' : '', text: t })))), h('tbody', {}, ...rows)));
   const parts = [h('div', { class: 'list-head' }, h('h2', { id: 'list-title', class: 'list-title', text: 'Jobs and pay' }), h('span', { class: 'spacer' }),
-    h('button', { type: 'button', class: 'tb-btn tb-primary', id: 'add-job', on: { click: () => jobForm() }, text: 'Add a job' }), v.jobs.length ? h('button', { type: 'button', class: 'tb-btn', id: 'add-shift', on: { click: () => shiftForm(v.jobs) }, text: 'Add a shift' }) : null)];
+    h('button', { type: 'button', class: 'tb-btn tb-primary', id: 'add-job', on: { click: () => jobForm() }, text: 'Add a job' }), v.jobs.length ? h('button', { type: 'button', class: 'tb-btn', id: 'add-shift', on: { click: () => shiftForm(v.jobs) }, text: 'Add a shift' }) : null, v.jobs.length ? h('button', { type: 'button', class: 'tb-btn', id: 'add-week', on: { click: () => weekForm(v.jobs, v.shifts) }, text: 'Enter a week' }) : null)];
   if (!v.jobs.length) { parts.push(h('p', { class: 'empty', text: 'No jobs yet. Add one to see what each pay should be and when it should land.' })); clear(host).append(...parts); return; }
   const what = (p) => (p.minutes ? hours(p.minutes) : p.gigs ? `${p.gigs} job${p.gigs === 1 ? '' : 's'}` : '');
   const due = v.due.map((p) => h('tr', { class: p.late ? 'overdue' : '', dataset: { job: p.jobId, on: p.on } }, h('td', { class: 'date', text: day(p.payDate) }), h('td', { class: 'payee' }, h('span', { text: p.name }), h('span', { class: 'sub', text: p.periodStart === p.periodEnd ? `Worked ${day(p.periodEnd)}` : `${day(p.periodStart)} to ${day(p.periodEnd)}` })), h('td', { text: what(p) }), h('td', { class: 'num amt', text: fmt(p, 'expected') }),
     h('td', { class: 'state', text: p.late ? 'Late' : p.open ? 'Still earning' : 'Due' }), h('td', { class: 'row-actions' }, small('Details', `How the pay from ${p.name} on ${p.payDate} is worked out`, () => detailDialog(p)), BigInt(p.expected) > 0n ? small('It arrived', `The pay from ${p.name} due ${p.payDate} arrived`, () => receiveDialog(p)) : null)));
   parts.push(h('h3', { text: 'Expected pay' }), due.length ? table('Pay expected', ['Pay day', 'Job', 'Worked', 'Expected', 'State', ''], due, 'pay-table') : h('p', { class: 'empty', text: 'Nothing is expected. Add the shifts you have worked or are booked for.' }));
   if (v.received.length) parts.push(h('h3', { text: 'Arrived' }), table('Pay that arrived', ['Date', 'Job', 'Expected', 'Arrived', ''], v.received.map((p) => h('tr', { dataset: { job: p.jobId, on: p.on } }, h('td', { class: 'date', text: day(p.receivedDate) }), h('td', {}, h('span', { text: p.name }), p.difference !== '0' ? h('span', { class: 'sub', text: `${p.difference.startsWith('-') ? 'Short by' : 'Over by'} ${money(p.difference.replace('-', ''), p.currency, p.digits, state.locale)}` }) : null), h('td', { class: 'num', text: fmt(p, 'expected') }), h('td', { class: 'num amt', text: fmt(p, 'received') }),
-    h('td', { class: 'row-actions' }, small('Details', `How the pay from ${p.name} on ${p.payDate} was worked out`, () => detailDialog(p)), small('Undo', `Undo: the pay from ${p.name} did not arrive`, async () => { if (await confirmBox('Undo this?', 'The pay shows as expected again. A deposit this added is voided; one you had entered yourself is left as it is.', 'Undo it', 'Keep it')) await run('pay.undo', { jobId: p.jobId, on: p.on }, 'Undone.'); })))), 'received-table'));
-  parts.push(h('h3', { text: 'Shifts' }), v.shifts.length ? table('Latest shifts', ['Date', 'Job', 'Worked', 'Tips', ''], v.shifts.map((s) => h('tr', { dataset: { id: s.id } }, h('td', { class: 'date', text: day(s.date) }), h('td', {}, h('span', { text: s.jobName }), s.memo ? h('span', { class: 'sub', text: s.memo }) : null), h('td', { text: s.gigs ? `${s.gigs} job${s.gigs === 1 ? '' : 's'}` : s.minutes ? hours(s.minutes) : '' }), h('td', { text: s.tips === '0' ? '' : fmt(s, 'tips') }),
+    h('td', { class: 'row-actions' }, small('Details', `How the pay from ${p.name} on ${p.payDate} was worked out`, () => detailDialog(p)), small('Undo', `Undo: the pay from ${p.name} did not arrive`, () => undoPay(p))))), 'received-table'));
+  parts.push(h('h3', { text: 'Shifts' }), v.shifts.length ? table('Latest shifts', ['Date', 'Job', 'Worked', 'Tips', ''], v.shifts.map((s) => h('tr', { dataset: { id: s.id } }, h('td', { class: 'date', text: day(s.date) }), h('td', { class: 'payee' }, h('span', { text: s.jobName }), s.memo ? h('span', { class: 'sub', text: s.memo }) : null), h('td', { text: s.gigs ? `${s.gigs} job${s.gigs === 1 ? '' : 's'}` : s.minutes ? hours(s.minutes) : '' }), h('td', { text: s.tips === '0' ? '' : fmt(s, 'tips') }),
     h('td', { class: 'row-actions' }, small('Edit', `Edit the shift on ${s.date}`, () => shiftForm(v.jobs, { id: s.id })), small('Delete', `Delete the shift on ${s.date}`, async () => { if (await confirmBox('Delete this shift?', `${s.jobName}, ${day(s.date)}. The expected pay changes with it.`, 'Delete', 'Cancel')) await run('shift.remove', { id: s.id }, 'Deleted.'); })))), 'shift-table') : h('p', { class: 'empty', text: 'No shifts yet.' }));
   parts.push(h('h3', { text: 'All jobs' }), table('All jobs', ['Job', 'Paid', 'Rate', 'Next pay', ''], v.jobs.map((j) => h('tr', { class: j.endedOn ? 'ended' : '', dataset: { id: j.id } }, h('td', { class: 'payee' }, h('span', { text: j.name }), h('span', { class: 'sub', text: `${KIND[j.kind]}${j.employer ? `, ${j.employer}` : ''}` })), h('td', { text: j.instant ? 'each day worked' : j.choices ? EVERY[j.choices.frequency] : 'on its own schedule' }), h('td', { class: 'num', text: fmt(j, 'rate') }), h('td', { class: 'date', text: j.endedOn ? `Ended ${day(j.endedOn)}` : j.next ? `${day(j.next.payDate)}` : '' }),
     h('td', { class: 'row-actions' }, small('Shift', `Add a shift for ${j.name}`, () => shiftForm(v.jobs, { jobId: j.id })), small('Edit', `Edit ${j.name}`, () => jobForm({ id: j.id })), j.endedOn ? small('Start again', `Start ${j.name} again`, () => run('job.end', { id: j.id, on: null }, 'Running again.')) : small(j.hasHistory ? 'End' : 'Delete', `${j.hasHistory ? 'End' : 'Delete'} ${j.name}`, () => removeJob(j))))), 'job-table'));

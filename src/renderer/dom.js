@@ -44,16 +44,33 @@ export function field(label, control, { hint, error = true } = {}) {
   return wrap;
 }
 
+// ---------- closing never loses what was typed (core/close-guard/forms) ----------
+export const formHooks = { changed: () => {} };
+export const forms = window.RTForms.guardForms({ ask: () => throwAway(), onChange: () => formHooks.changed() });
+const TYPED = 'input:not([type=button]):not([type=submit]):not([type=search]):not([type=file]):not([type=hidden]), textarea, select, [role=radio]';
+const typed = (el) => JSON.stringify([...el.querySelectorAll(TYPED)].filter((f) => !f.readOnly && !f.closest('[data-no-guard]'))
+  .map((f) => (f.getAttribute('role') === 'radio' ? f.getAttribute('aria-checked') : f.type === 'checkbox' || f.type === 'radio' ? f.checked : f.value)));
+/** Ask before Esc or Cancel throws away what was changed in `el`. A `formsaved` event on it means "what is there now is kept". */
+export function guard(el, { also = () => false, ...options } = {}) {
+  let before = typed(el); el.addEventListener('formsaved', () => { before = typed(el); });
+  forms.add(el, { changed: () => typed(el) !== before || also(), ...options });
+}
+const throwAway = () => modal('Throw away what you typed?', (dlg, close) => dlg.append(h('p', { text: 'It has not been saved.' }), h('div', { class: 'dialog-actions' },
+  h('button', { type: 'button', class: 'big-btn', id: 'discard-no', on: { click: () => close(false) }, text: 'Keep editing' }), h('button', { type: 'button', class: 'tb-btn', id: 'discard-yes', on: { click: () => close(true) }, text: 'Throw away' }))), { guard: false }).then((v) => v === true);
+const DISMISS = ['Cancel', 'Close', 'Done'];
+
 /** A modal dialog. build(dialog, close) fills it; resolves with whatever close(value) is given (undefined if dismissed). */
-export function modal(title, build, { wide = false, id } = {}) {
+export function modal(title, build, { wide = false, full = false, id, guard: guarded = true } = {}) {
   return new Promise((resolve) => {
-    const dlg = h('dialog', { class: `shortcuts modal${wide ? ' wide' : ''}`, 'aria-labelledby': 'modal-title', id });
+    const dlg = h('dialog', { class: `shortcuts modal${wide ? ' wide' : ''}${full ? ' full' : ''}`, 'aria-labelledby': 'modal-title', id });
     const close = (value) => { dlg.close(); dlg.remove(); resolve(value); };
     dlg.append(h('h2', { id: 'modal-title', text: title }));
     build(dlg, close);
+    for (const b of dlg.querySelectorAll('button')) if (b.type === 'button' && DISMISS.includes(b.textContent)) b.dataset.dismiss = '';
     dlg.addEventListener('cancel', (e) => { e.preventDefault(); close(undefined); });
     document.body.append(dlg); dlg.showModal();
     const first = dlg.querySelector('[autofocus], input:not([type=hidden]), select, textarea, button'); first?.focus();
+    if (guarded) guard(dlg, { close: () => close(undefined) });
   });
 }
 

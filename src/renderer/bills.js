@@ -2,7 +2,8 @@
 import { h, clear, call, field, modal, announce, confirmBox } from './dom.js';
 import { money, date, monthName } from './format.js';
 import { state, hooks } from './state.js';
-import { categorySelect, actions } from './forms.js';
+import { categorySelect, actions, transactionForm } from './forms.js';
+import { payItemDialog } from './jobs.js';
 
 const lg = () => state.books.ledgers.find((l) => l.id === state.ui.ledgerId) || state.books.ledgers[0];
 const fmt = (x, key = 'amount') => money(x[key], x.currency, x.digits, state.locale);
@@ -56,7 +57,7 @@ function changeDialog(i) {
 
 // ---------- adding and editing a bill ----------
 const REPEATS = [['weekly', 'Every week'], ['fortnightly', 'Every two weeks'], ['monthly', 'Every month'], ['twice', 'Twice a month'], ['weekday', 'Every month, on the same weekday'], ['quarterly', 'Every 3 months'], ['halfyearly', 'Every 6 months'], ['yearly', 'Every year']];
-export async function billForm({ id } = {}) {
+export async function billForm({ id, date: startOn } = {}) {
   const ex = id ? await call('bill.get', { id }) : null, ledger = lg(), accts = state.books.accounts.filter((a) => a.ledgerId === ledger.id && !a.closedOn);
   if (!accts.length) { await tell('Add an account first', 'A bill is paid from an account. Add one with the Add account button on the left.'); return; }
   const custom = ex && !ex.choices; // a repeat this form cannot show is left as it is unless a new one is chosen
@@ -66,7 +67,7 @@ export async function billForm({ id } = {}) {
   const acct = field('Paid from', h('select', {}, ...accts.map((a) => h('option', { value: a.id, text: `${a.name} (${a.currency})` })))); acct.control.value = ex?.accountId || (accts.some((a) => a.id === state.ui.accountId) ? state.ui.accountId : accts[0].id);
   const cat = field('Category', categorySelect(ledger.id, { value: ex?.categoryId || '' }));
   const repeat = field('How often', h('select', {}, ...(custom ? [h('option', { value: '', text: 'As it is now' })] : []), ...REPEATS.map(([v, l]) => h('option', { value: v, text: l })))); repeat.control.value = custom ? '' : ex?.choices.repeat || 'monthly';
-  const first = field(ex ? 'Next due date' : 'First due date', h('input', { type: 'date', value: ex?.choices?.firstDate || state.books.today }), { hint: ex ? 'Changing how often or this date starts the repeat again from this date.' : 'Choose the next time it is due.' });
+  const first = field(ex ? 'Next due date' : 'First due date', h('input', { type: 'date', value: ex?.choices?.firstDate || startOn || state.books.today }), { hint: ex ? 'Changing how often or this date starts the repeat again from this date.' : 'Choose the next time it is due.' });
   if (ex) { const upcoming = (await call('bills.view', { ledgerId: ledger.id })).bills.find((b) => b.id === ex.id)?.next; if (upcoming && !custom) first.control.value = upcoming.on; }
   const was = { repeat: repeat.control.value, first: first.control.value };
   const second = field('Second day of the month', h('select', {}, ...Array.from({ length: 31 }, (_, i) => h('option', { value: String(i + 1), text: ordinal(i + 1) })), h('option', { value: 'last', text: 'last day' }))); second.control.value = String(ex?.choices?.secondDay || 'last');
@@ -102,7 +103,9 @@ function holidaysDialog(list) {
     const when = field('Date', h('input', { type: 'date' })), name = field('Name (optional)', h('input', { type: 'text', maxlength: '100', autocomplete: 'off' }));
     let items = list;
     const draw = () => { clear(host); for (const x of items) host.append(h('li', {}, h('span', { text: `${day(x.date)}${x.name ? `: ${x.name}` : ''}` }), small('Remove', `Remove the holiday on ${x.date}`, async () => { await call('holiday.remove', { id: x.id }); items = items.filter((y) => y.id !== x.id); draw(); }))); if (!items.length) host.append(h('li', { class: 'hint', text: 'None listed.' })); };
-    dlg.append(h('p', { text: 'Days when banks are closed. A bill set to pay before or after a weekend moves for these too.' }), host, h('form', { novalidate: true, on: { submit: async (e) => { e.preventDefault(); err.textContent = '';
+    const set = state.books.holidaySets?.includes(lg().currency);
+    const usual = set ? h('button', { type: 'button', class: 'tb-btn', id: 'holiday-usual', text: 'Add the usual bank holidays', on: { click: async () => { err.textContent = ''; try { const r = await call('holiday.addUsual', { ledgerId: lg().id }); items = (await call('bills.view', { ledgerId: lg().id })).holidays; draw(); announce(r.added ? `${r.added} holidays added.` : 'They are all listed already.'); } catch (x) { err.textContent = x.message; } } } }) : null;
+    dlg.append(h('p', { text: 'Days when banks are closed. A bill set to pay before or after a weekend moves for these too.' }), usual, host, h('form', { novalidate: true, on: { submit: async (e) => { e.preventDefault(); err.textContent = '';
       try { const r = await call('holiday.add', { date: when.control.value, name: name.control.value.trim() }); items = [...items, { id: r.id, date: when.control.value, name: name.control.value.trim() }].sort((a, b) => a.date.localeCompare(b.date)); when.control.value = ''; name.control.value = ''; draw(); announce('Holiday added.'); } catch (x) { err.textContent = x.message; } } } },
       when, name, err, h('div', { class: 'dialog-actions' }, h('button', { type: 'submit', class: 'tb-btn', id: 'holiday-add', text: 'Add holiday' }), h('button', { type: 'button', class: 'big-btn', id: 'holidays-done', on: { click: () => close() }, text: 'Done' }))));
     draw();
@@ -143,12 +146,18 @@ export async function calendarView(host) {
   const days = []; for (let d = from; d <= to; d = addDays(d, 1)) days.push(d);
   const cell = (d) => {
     const holiday = v.holidays.find((x) => x.date === d), items = v.items.filter((i) => i.date === d), pay = v.pay.filter((p) => p.date === d);
-    return h('td', { class: `${d.slice(0, 7) === month ? '' : 'other'}${d === today ? ' today' : ''}`, dataset: { day: d } }, h('span', { class: 'n' }, h('span', { 'aria-hidden': 'true', text: String(Number(d.slice(8))) }), h('span', { class: 'sr-only', text: day(d) })), holiday ? h('span', { class: 'sub', text: holiday.name || 'Holiday' }) : null,
-      ...pay.map((p) => { const words = p.status === 'received' ? 'Pay arrived' : p.late ? 'Pay is late' : 'Pay expected'; return h('button', { type: 'button', class: `cal-item cal-pay${p.late ? ' overdue' : ''}`, 'aria-label': `${words}: ${p.name}, ${fmt(p)}. Open jobs and pay.`, on: { click: () => { state.ui.view = 'jobs'; hooks.render(); } } }, h('span', { text: `+ ${p.name}` }), h('span', { class: 'a', text: fmt(p) })); }),
-      ...items.map((i) => h('button', { type: 'button', class: `cal-item due-${i.status}${i.overdue ? ' overdue' : ''}`, 'aria-label': `${i.name}, ${fmt(i)}, ${statusWords(i)}`, on: { click: () => itemDialog(i) } }, h('span', { text: i.name }), h('span', { class: 'a', text: fmt(i) }))));
+    return h('td', { class: `${d.slice(0, 7) === month ? '' : 'other'}${d === today ? ' today' : ''}`, dataset: { day: d }, on: { click: (e) => { if (e.target.tagName === 'TD') dayDialog(d); } } }, h('button', { type: 'button', class: 'n day-num', 'aria-label': `Add on ${day(d)}`, title: 'Add on this day', on: { click: () => dayDialog(d) }, text: String(Number(d.slice(8))) }), holiday ? h('span', { class: 'sub', text: holiday.name || 'Holiday' }) : null,
+      ...pay.map((p) => { const words = p.status === 'received' ? 'Pay arrived' : p.late ? 'Pay is late' : 'Pay expected'; return h('button', { type: 'button', class: `cal-item cal-pay${p.late ? ' overdue' : ''}`, 'aria-label': `${words}: ${p.name}, ${fmt(p)}`, on: { click: () => payItemDialog(p) } }, h('span', { text: `+ ${p.name}` }), h('span', { class: 'a', text: fmt(p) })); }),
+      ...items.map((i) => h('button', { type: 'button', class: `cal-item due-${i.status}${i.overdue ? ' overdue' : ''}`, 'aria-label': `${i.name}, ${fmt(i)}, ${statusWords(i)}`, on: { click: () => itemDialog(i) } }, h('span', { text: i.status === 'skipped' ? `${i.name} (skipped)` : i.status === 'paid' ? `${i.name} (paid)` : i.name }), h('span', { class: 'a', text: fmt(i) }))));
   };
   const rows = []; for (let i = 0; i < days.length; i += 7) rows.push(h('tr', {}, ...days.slice(i, i + 7).map(cell)));
   clear(host).append(head, h('table', { class: 'calendar', id: 'calendar' }, h('caption', { class: 'sr-only', text: 'Pay and bills by day' }), h('thead', {}, h('tr', {}, ...days.slice(0, 7).map((d) => h('th', { scope: 'col', text: weekdayName(d, 'short') })))), h('tbody', {}, ...rows)));
+}
+function dayDialog(d) {
+  return modal(day(d), (dlg, close) => dlg.append(h('div', { class: 'dialog-actions' },
+    h('button', { type: 'button', class: 'tb-btn', id: 'day-bill', text: 'Add a bill due this day', on: { click: () => { close(); billForm({ date: d }); } } }),
+    h('button', { type: 'button', class: 'tb-btn', id: 'day-tx', text: 'Add a transaction on this day', on: { click: () => { close(); transactionForm({ date: d }); } } }),
+    h('button', { type: 'button', class: 'big-btn', id: 'day-close', text: 'Close', on: { click: () => close() } }))), { guard: false });
 }
 function itemDialog(i) {
   return modal(`${i.name}, ${day(i.date)}`, (dlg, close) => {

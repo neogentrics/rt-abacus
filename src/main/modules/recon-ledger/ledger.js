@@ -153,6 +153,46 @@ function createLedger({ money, now = () => new Date().toISOString(), newId = () 
     },
     archiveCategory(id, archived = true, opt) { const by = actor(opt), c = need(categories, id, 'category'); const before = { archived: c.archived }; c.archived = !!archived; record(by, 'archiveCategory', id, before, { archived: c.archived }); },
 
+    // Correcting and removing what was set up. Something in use is never removed: the books must still add up, and the past stays true.
+    accountUse(id) {
+      need(accounts, id, 'account'); const touches = (t) => (t.type === 'entry' ? t.accountId === id : t.legs.some((l) => l.accountId === id));
+      return { transactions: d.transactions.filter((t) => t.kind !== 'opening' && touches(t)).length, opening: d.transactions.some((t) => t.kind === 'opening' && touches(t)), bills: (d.bills || []).filter((b) => b.accountId === id).length, jobs: (d.jobs || []).filter((j) => j.depositAccountId === id).length };
+    },
+    updateAccount(id, patch = {}, opt) {
+      const by = actor(opt), a = need(accounts, id, 'account'), next = { ...a };
+      for (const k of Object.keys(patch)) if (!['name', 'type', 'currency'].includes(k)) throw bad('invalid', `${k} cannot be edited on an account`);
+      if ('name' in patch) next.name = text(patch.name, LIMITS.name, 'name', { required: true });
+      if ('type' in patch) { if (!ACCOUNT_TYPES.includes(patch.type)) throw bad('invalid', `account type must be one of ${ACCOUNT_TYPES.join(', ')}`); next.type = patch.type; }
+      if ('currency' in patch && patch.currency !== a.currency) { const u = api.accountUse(id); if (u.transactions || u.opening || u.bills || u.jobs) throw bad('account_in_use', 'the currency cannot change once the account has a balance, transactions, bills or a job'); next.currency = curOk(patch.currency); }
+      const before = {}, after = {}; for (const k of ['name', 'type', 'currency']) if (a[k] !== next[k]) { before[k] = a[k]; after[k] = next[k]; }
+      if (!Object.keys(after).length) return null; Object.assign(a, after); return record(by, 'updateAccount', id, before, after);
+    },
+    reopenAccount(id, opt) { const by = actor(opt), a = need(accounts, id, 'account'); if (a.closedOn === null) return null; const before = { closedOn: a.closedOn }; a.closedOn = null; return record(by, 'reopenAccount', id, before, { closedOn: null }); },
+    removeAccount(id, opt) {
+      const by = actor(opt), a = need(accounts, id, 'account'), u = api.accountUse(id);
+      if (u.transactions || u.bills || u.jobs) throw bad('account_in_use', `${a.name} has transactions, bills or a job: close it instead`);
+      const gone = d.transactions.filter((t) => t.kind === 'opening' && t.accountId === id);
+      for (const t of gone) { d.transactions.splice(d.transactions.indexOf(t), 1); txs.delete(t.id); }
+      d.accounts.splice(d.accounts.indexOf(a), 1); accounts.delete(id); return record(by, 'removeAccount', id, { account: a, opening: gone }, null);
+    },
+    updateCategory(id, patch = {}, opt) {
+      const by = actor(opt), c = need(categories, id, 'category'), next = { ...c };
+      for (const k of Object.keys(patch)) if (!['name', 'parentId'].includes(k)) throw bad('invalid', `${k} cannot be edited on a category`);
+      if ('name' in patch) next.name = text(patch.name, LIMITS.name, 'name', { required: true });
+      if ('parentId' in patch && patch.parentId !== c.parentId) {
+        if (patch.parentId !== null) { const p = need(categories, patch.parentId, 'category'); if (p.id === id || p.parentId !== null) throw bad('invalid', 'categories nest two levels at most'); if (p.ledgerId !== c.ledgerId || p.kind !== c.kind) throw bad('invalid', 'the new place is in another ledger or of another kind'); if (d.categories.some((x) => x.parentId === id)) throw bad('invalid', 'a category with others inside it stays a main one'); }
+        next.parentId = patch.parentId;
+      }
+      const before = {}, after = {}; for (const k of ['name', 'parentId']) if (c[k] !== next[k]) { before[k] = c[k]; after[k] = next[k]; }
+      if (!Object.keys(after).length) return null; Object.assign(c, after); return record(by, 'updateCategory', id, before, after);
+    },
+    removeCategory(id, opt) {
+      const by = actor(opt), c = need(categories, id, 'category');
+      const used = d.categories.some((x) => x.parentId === id) || d.transactions.some((t) => t.type === 'entry' && t.splits.some((s) => s.categoryId === id)) || (d.bills || []).some((b) => b.categoryId === id) || (d.jobs || []).some((j) => j.categoryId === id);
+      if (used) throw bad('category_in_use', `${c.name} is in use: hide it instead`);
+      d.categories.splice(d.categories.indexOf(c), 1); categories.delete(id); return record(by, 'removeCategory', id, c, null);
+    },
+
     // ---------- transactions ----------
     addTransaction(spec, opt) {
       const by = actor(opt); if (d.transactions.length >= LIMITS.transactions) throw bad('limit');

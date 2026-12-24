@@ -43,7 +43,7 @@ dialog.modal::backdrop { background: rgba(5, 3, 20, .62); }
 dialog.modal section { border-top: 1px solid var(--rule); padding-top: 12px; margin-top: 14px; }
 .parts { display: grid; gap: 8px; margin: 8px 0; } .part { display: grid; grid-template-columns: 1fr 9em auto; gap: 8px; }
 .seg { display: inline-flex; border: 1px solid var(--rule-strong); border-radius: 8px; overflow: hidden; } .seg button { font: inherit; background: transparent; color: var(--text); border: 0; padding: 6px 14px; cursor: pointer; } .seg button.active { background: var(--accent-fill, var(--accent)); color: var(--on-fill, var(--on-accent)); }
-.cat-list ul { list-style: none; margin: 0 0 8px; padding: 0; } .cat-list li { display: flex; justify-content: space-between; align-items: center; padding: 3px 0; } .cat-list li.child { padding-left: 22px; } .archived { color: var(--muted); text-decoration: line-through; }
+.cat-list ul { list-style: none; margin: 0 0 8px; padding: 0; } .cat-list li { display: flex; align-items: center; gap: 6px; padding: 3px 0; } .cat-list li > span { flex: 1; } .cat-list li button:last-child { min-width: 5.5em; } .cat-list li.child { padding-left: 22px; } .archived { color: var(--muted); text-decoration: line-through; }
 .ok { color: var(--good, #7fdc9d); } .bad { color: var(--bad, #ff8080); }
 
 /* ---- the recovery key ---- */
@@ -112,3 +112,30 @@ table.calendar .n { display: block; font-size: .85em; color: var(--text-soft); }
 }
 @media (max-width: 860px) { .sidebar { width: 210px; } .recovery-key { grid-template-columns: repeat(2, 1fr); } .part { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* the help window */
+.help { display: grid; grid-template-columns: 13rem 1fr; gap: 1rem; min-height: 0; }
+.help-nav { display: flex; flex-direction: column; gap: 4px; align-items: stretch; }
+.help-nav .tb-btn { text-align: left; }
+.help-page { max-height: 60vh; overflow: auto; padding-right: .5rem; }
+.help-page h3 { margin-top: 0; }
+.help-nav button.tb-btn.active { background: var(--accent-fill, var(--accent)); color: var(--on-fill, var(--on-accent)); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+#save-copy { flex: none; white-space: nowrap; }
+
+/* preferences and help use the window */
+dialog.modal.full { width: 96vw; max-width: 1400px; height: 92vh; }
+dialog.modal.full[open] { display: flex; flex-direction: column; }
+dialog.modal.full > .dialog-actions { margin-top: auto; padding-top: 12px; }
+.prefs { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 0 2rem; align-items: start; }
+/* the bar stays on one row at the window's usual size: the set of books and the search give way first */
+.toolbar #ledger-select { max-width: 11em; }
+.toolbar .side-filter { flex: 1 1 5em; width: 5em; max-width: 14em; min-width: 5em; }
+.toolbar .tb-btn { white-space: nowrap; padding-left: 9px; padding-right: 9px; }
+.toolbar { column-gap: 6px; }
+dialog.modal.full .help { flex: 1; min-height: 0; }
+dialog.modal.full .help-page { max-height: none; min-height: 0; }
+svg.ico { width: 1.1em; height: 1.1em; fill: none; stroke: currentColor; stroke-width: 1.8; vertical-align: -.2em; }
+button.day-num { font: inherit; font-size: .85em; background: transparent; border: 0; padding: 0 4px; color: var(--text-soft); cursor: pointer; text-align: left; }
+button.day-num:hover { text-decoration: underline; }
+table.calendar td { cursor: pointer; }
+.week-grid th[scope=row] { text-align: left; } .week-grid input[type=number] { width: 7em; }

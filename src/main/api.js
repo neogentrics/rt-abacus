@@ -10,6 +10,11 @@ const path = require('node:path');
 const { AppError } = require('./session');
 const { billCommands } = require('./bills-api');
 const { jobCommands } = require('./jobs-api');
+const { usualHolidays, SETS } = require('./holidays');
+const { isSynced } = require('./places');
+
+// A plain set to start from; every one can be renamed, moved, hidden or deleted.
+const STARTERS = Object.freeze({ expense: ['Housing', 'Utilities', 'Groceries', 'Eating out', 'Transport', 'Health', 'Insurance', 'Phone and internet', 'Subscriptions', 'Shopping', 'Fun', 'Gifts', 'Other spending'], income: ['Pay', 'Other income'] });
 
 const LIMIT = Object.freeze({ name: 100, payee: 200, memo: 2000, text: 200, ids: 64, rows: 500, splits: 50, secret: 1000 });
 const isDay = (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && new Date(`${s}T00:00:00Z`).toISOString().slice(0, 10) === s && s >= '1901-01-01';
@@ -30,7 +35,7 @@ class Args {
   done() { for (const k of Object.keys(this.a)) if (!this.used.has(k)) throw new AppError('bad_request', `${this.c}: unknown argument ${k.slice(0, 30)}.`); }
 }
 
-function createApi({ session, settings, dialogs, money, L, vault, currencies = [], themeLists = () => null, locale = 'en-US', now = () => new Date(), fsApi = require('node:fs'), version = '0.0.0', updates = null, openPage = async () => {} }) {
+function createApi({ session, settings, dialogs, money, L, vault, currencies = [], themeLists = () => null, locale = 'en-US', now = () => new Date(), fsApi = require('node:fs'), version = '0.0.0', updates = null, openPage = async () => {}, helpPages = () => [] }) {
   const grants = new Map(), GRANT_MS = 5 * 60 * 1000; let chosen = null; // the one file the person has chosen to open (a path the screen never sees)
   const grant = (p) => { const token = crypto.randomBytes(16).toString('hex'); grants.set(token, { path: p, until: now().getTime() + GRANT_MS }); for (const [t, g] of grants) if (g.until < now().getTime()) grants.delete(t); return token; };
   const peek = (token) => { const g = grants.get(token); if (!g || g.until < now().getTime()) throw new AppError('bad_request', 'That file choice has expired. Choose it again.'); return g.path; };
@@ -56,7 +61,8 @@ function createApi({ session, settings, dialogs, money, L, vault, currencies = [
   const ledgerOf = () => session.need();
   const wrapLedger = (fn) => { try { return fn(); } catch (e) { if (e instanceof AppError) throw e; if (e && e.name === 'LedgerError') throw new AppError(`ledger_${e.code}`, ledgerMessage(e)); throw e; } };
   const ledgerMessage = (e) => ({ account_closed: e.message, account_has_later_transactions: e.message, split_sum: 'The parts do not add up to the whole amount.', not_found: 'That is no longer in the books.', limit: 'The books have reached a size limit.', conflict: 'A later change depends on this one. Undo that first.', not_undoable: 'That change cannot be undone.', already_undone: 'That change was already undone.' }[e.code] || e.message);
-  const commit = (v) => { session.commit(); return v; };
+  let running = null; // the command being run, to name the change for Undo
+  const commit = (v) => { session.commit(running); return v; };
   const today = () => localDay(now()); // the day on this computer's calendar, not the day in Greenwich
 
   // ----- views -----
@@ -65,7 +71,7 @@ function createApi({ session, settings, dialogs, money, L, vault, currencies = [
   function booksView() {
     const ledger = ledgerOf(), bal = ledger.balances();
     return { users: ledger.users().map((u) => ({ id: u.id, name: u.name })), ledgers: ledger.ledgers(), today: today(),
-      accounts: ledger.accounts().map((a) => ({ ...a, digits: money.digits(a.currency), balance: String(bal[a.id] ?? 0n) })), categories: ledger.categories() };
+      accounts: ledger.accounts().map((a) => { const u = ledger.accountUse(a.id); return { ...a, digits: money.digits(a.currency), balance: String(bal[a.id] ?? 0n), inUse: Boolean(u.transactions || u.bills || u.jobs), hasOpening: u.opening }; }), categories: ledger.categories(), holidaySets: Object.keys(SETS) };
   }
   function rowOf(t, accts, cats, accountId, extra = {}) {
     const base = { id: t.id, type: t.type, date: t.date, payee: t.payee, memo: t.memo, status: t.status, cleared: t.cleared, voidReason: t.voidReason, ...extra };
@@ -102,16 +108,31 @@ function createApi({ session, settings, dialogs, money, L, vault, currencies = [
     return { amount: positive(amountText, currency) * sign, dir };
   }
 
+  // ----- what new books can start with -----
+  function addStarters(ledgerId) {
+    const ledger = ledgerOf(); if (!ledger.ledgers().some((l) => l.id === ledgerId)) throw new AppError('not_found', 'Choose a set of books.');
+    const have = new Set(ledger.categories(ledgerId).map((c) => `${c.kind}:${c.name.toLowerCase()}`)); let added = 0;
+    for (const [kind, names] of Object.entries(STARTERS)) for (const name of names) if (!have.has(`${kind}:${name.toLowerCase()}`)) { wrapLedger(() => ledger.addCategory({ ledgerId, name, kind })); added++; }
+    return added;
+  }
+  function addHolidays(currency) {
+    const ledger = ledgerOf(), have = new Set(ledger.holidays().map((h) => h.date)), from = today(); let added = 0;
+    for (const h of usualHolidays(currency, Number(from.slice(0, 4)))) if (h.date >= from && !have.has(h.date)) { wrapLedger(() => ledger.addHoliday({ date: h.date, name: h.name })); added++; }
+    return added;
+  }
+
   const commands = {
     // ----- state, files -----
     'state.get': (a) => { new Args(a, 'state.get').done(); const { recent, ...safe } = settings.get(); return { ...session.info(), version, settings: safe, locale }; }, // the full paths of recent files stay here
-    'dialog.saveNew': async (a) => { new Args(a, 'dialog.saveNew').done(); const p = await dialogs.saveNew(); return p ? { token: grant(p), name: path.basename(p) } : null; },
+    'dialog.saveNew': async (a) => { new Args(a, 'dialog.saveNew').done(); const p = await dialogs.saveNew(); return p ? { token: grant(p), name: path.basename(p), folder: path.dirname(p), synced: isSynced(p) } : null; },
     'dialog.open': async (a) => { new Args(a, 'dialog.open').done(); const p = await dialogs.open(); return p ? { token: grant(p), name: path.basename(p) } : null; },
     'recent.list': (a) => { new Args(a, 'recent.list').done(); return settings.get().recent.map((p, index) => ({ index, name: path.basename(p), folder: path.basename(path.dirname(p)), missing: !fsApi.existsSync(p) })); },
     'recent.forget': (a) => { const A = new Args(a, 'recent.forget'), i = A.int('index', { min: 0, max: 20 }); A.done(); const p = settings.get().recent[i]; if (p) settings.removeRecent(p); return null; },
     'file.create': async (a) => {
-      const A = new Args(a, 'file.create'), token = A.str('token', { max: 64 }), passphrase = secret(A, 'passphrase'), ledgerName = A.str('ledgerName', { max: LIMIT.name, optional: true }) || 'Personal', kind = A.oneOf('kind', ['personal', 'business'], { optional: true }) || 'personal', currency = A.str('currency', { max: 3, optional: true }) || 'USD', remember = A.bool('remember'); A.done();
-      const p = peek(token); const r = await session.create({ path: p, passphrase, ledgerName, kind, currency, remember }); grants.delete(token); settings.addRecent(p); session.setIdleMinutes(settings.get().idleMinutes); return { info: r.info, recoveryKey: r.recoveryKey };
+      const A = new Args(a, 'file.create'), token = A.str('token', { max: 64 }), passphrase = secret(A, 'passphrase'), ledgerName = A.str('ledgerName', { max: LIMIT.name, optional: true }) || 'Personal', kind = A.oneOf('kind', ['personal', 'business'], { optional: true }) || 'personal', currency = A.str('currency', { max: 3, optional: true }) || 'USD', remember = A.bool('remember'), starters = A.bool('starterCategories'), holidays = A.bool('holidays'); A.done();
+      const p = peek(token); const r = await session.create({ path: p, passphrase, ledgerName, kind, currency, remember }); grants.delete(token); settings.addRecent(p); session.setIdleMinutes(settings.get().idleMinutes);
+      if (starters && kind === 'personal') addStarters(ledgerOf().ledgers()[0].id); if (holidays) addHolidays(currency); if (starters || holidays) session.commit(); // part of making the books, not something to undo
+      return { info: session.info(), recoveryKey: r.recoveryKey };
     },
     // Choosing a file and opening it are two steps, so the unlock screen can say which file and whether a key is remembered for it.
     'file.choose': (a) => {
@@ -132,6 +153,25 @@ function createApi({ session, settings, dialogs, money, L, vault, currencies = [
       if (!chosen) throw new AppError('bad_request', 'Choose a file first.'); return session.restoreBackup({ path: chosen, index, passphrase, recoveryKey });
     },
     'file.lock': async (a) => { const A = new Args(a, 'file.lock'), force = A.bool('force'); A.done(); return session.lock({ force }); },
+    // When the file cannot be written: the books go to a new file.
+    'file.saveCopy': async (a) => {
+      new Args(a, 'file.saveCopy').done(); ledgerOf(); const p = await dialogs.saveNew('Save a copy of these books');
+      if (!p) return { saved: false }; const info = session.saveAs(p); settings.addRecent(p); return { saved: true, info };
+    },
+    // The window or the app is closing (core/close-guard). True only when nothing would be lost; there is no "close anyway".
+    'close.prepare': async (a) => {
+      new Args(a, 'close.prepare').done();
+      if (session.state !== 'unlocked') return { ok: true };
+      if (session.info().recoveryPending && !(await dialogs.closeRecovery())) return { ok: false };
+      if (!session.dirty) return { ok: true };
+      let why; try { session.saveNow(); return { ok: true }; } catch (e) { why = session.friendly(e).message; }
+      for (;;) {
+        if ((await dialogs.saveFailed(why)) !== 'copy') return { ok: false };
+        const p = await dialogs.saveNew('Save a copy of these books'); if (!p) return { ok: false };
+        try { session.saveAs(p); settings.addRecent(p); return { ok: true }; } catch (e) { why = session.friendly(e).message; }
+      }
+    },
+    'help.list': (a) => { new Args(a, 'help.list').done(); return helpPages(); },
     'currencies.list': (a) => { new Args(a, 'currencies.list').done(); return currencies; },
     'theme.lists': (a) => { new Args(a, 'theme.lists').done(); return themeLists(); },
     'activity.touch': (a) => { new Args(a, 'activity.touch').done(); session.touch(); return null; },
@@ -187,9 +227,9 @@ function createApi({ session, settings, dialogs, money, L, vault, currencies = [
     'tx.unvoid': (a) => { const A = new Args(a, 'tx.unvoid'), id = A.id('id'); A.done(); wrapLedger(() => ledgerOf().unvoidTransaction(id)); return commit({ id }); },
     'tx.cleared': (a) => { const A = new Args(a, 'tx.cleared'), id = A.id('id'), value = A.bool('value', { optional: false }); A.done(); wrapLedger(() => ledgerOf().setCleared(id, value)); return commit({ id }); },
     'history.undoLast': (a) => {
-      new Args(a, 'history.undoLast').done(); const ledger = ledgerOf(), h = ledger.history();
-      for (let i = h.length - 1; i >= 0; i--) { const e = h[i]; if (e.undo && !e.undoneBy && e.op !== 'undo') { wrapLedger(() => ledger.undo(e.seq)); return commit({ undid: e.op, target: e.target }); } }
-      throw new AppError('nothing_to_undo', 'There is nothing to undo.');
+      new Args(a, 'history.undoLast').done(); ledgerOf(); const label = session.undo();
+      if (!label) throw new AppError('nothing_to_undo', 'There is nothing to undo. Undo covers the changes made since the books were unlocked.');
+      return { undid: label };
     },
     'account.add': (a) => {
       const A = new Args(a, 'account.add'), ledgerId = A.id('ledgerId'), name = A.str('name', { max: LIMIT.name }), type = A.oneOf('type', L.ACCOUNT_TYPES), openedOn = A.day('openedOn'), ccy = A.str('currency', { max: 3, optional: true }), openingText = A.str('openingText', { max: 40, optional: true, empty: true }); A.done();
@@ -199,14 +239,38 @@ function createApi({ session, settings, dialogs, money, L, vault, currencies = [
       return commit({ id: wrapLedger(() => ledger.addAccount({ ledgerId, name, type, currency, openedOn, openingBalance: opening })) });
     },
     'account.close': (a) => { const A = new Args(a, 'account.close'), id = A.id('id'), on = A.day('on'); A.done(); wrapLedger(() => ledgerOf().closeAccount(id, on)); return commit({ id }); },
+    // Correcting an account: its name and kind, its currency while it is empty, and the balance it started with.
+    'account.update': (a) => {
+      const A = new Args(a, 'account.update'), id = A.id('id'), name = A.str('name', { max: LIMIT.name }), type = A.oneOf('type', L.ACCOUNT_TYPES), ccy = A.str('currency', { max: 3, optional: true }), openingText = A.str('openingText', { max: 40, optional: true, empty: true }); A.done();
+      const ledger = ledgerOf(), acct = accountsMap().get(id); if (!acct) throw new AppError('not_found', 'No such account.');
+      const currency = ccy || acct.currency; try { money.digits(currency); } catch { throw new AppError('bad_currency', `Not a currency: ${currency}`); }
+      const amount = openingText === undefined ? undefined : openingText.trim() ? parse(openingText, currency, { signed: true }) : 0n; // checked before anything changes
+      wrapLedger(() => ledger.updateAccount(id, { name, type, currency }));
+      if (amount !== undefined) {
+        const open = ledger.transactions({ accountId: id, status: 'any' }).find((t) => t.kind === 'opening');
+        if (!open) { if (amount !== 0n) wrapLedger(() => ledger.addTransaction({ type: 'entry', kind: 'opening', accountId: id, date: acct.openedOn, amount, payee: 'Opening balance' })); }
+        else if (amount === 0n) { if (open.status !== 'void') wrapLedger(() => ledger.voidTransaction(open.id, 'Opening balance set to nothing')); }
+        else { if (open.status === 'void') wrapLedger(() => ledger.unvoidTransaction(open.id)); wrapLedger(() => ledger.editTransaction(open.id, { amount })); }
+      }
+      return commit({ id });
+    },
+    'account.reopen': (a) => { const A = new Args(a, 'account.reopen'), id = A.id('id'); A.done(); wrapLedger(() => ledgerOf().reopenAccount(id)); return commit({ id }); },
+    'account.remove': (a) => { const A = new Args(a, 'account.remove'), id = A.id('id'); A.done(); wrapLedger(() => ledgerOf().removeAccount(id)); return commit({ id }); },
+    'category.update': (a) => {
+      const A = new Args(a, 'category.update'), id = A.id('id'), name = A.str('name', { max: LIMIT.name }), parentId = A.id('parentId', { optional: true }) ?? null; A.done();
+      wrapLedger(() => ledgerOf().updateCategory(id, { name, parentId })); return commit({ id });
+    },
+    'category.remove': (a) => { const A = new Args(a, 'category.remove'), id = A.id('id'); A.done(); wrapLedger(() => ledgerOf().removeCategory(id)); return commit({ id }); },
+    'category.addStarters': (a) => { const A = new Args(a, 'category.addStarters'), id = A.id('ledgerId'); A.done(); return commit({ added: addStarters(id) }); },
+    'holiday.addUsual': (a) => { const A = new Args(a, 'holiday.addUsual'), id = A.id('ledgerId'); A.done(); const lg = ledgerOf().ledgers().find((l) => l.id === id); if (!lg) throw new AppError('not_found', 'Choose a set of books.'); return commit({ added: addHolidays(lg.currency) }); },
     'category.add': (a) => { const A = new Args(a, 'category.add'), ledgerId = A.id('ledgerId'), name = A.str('name', { max: LIMIT.name }), kind = A.oneOf('kind', ['income', 'expense']), parentId = A.id('parentId', { optional: true }) ?? null; A.done(); return commit({ id: wrapLedger(() => ledgerOf().addCategory({ ledgerId, name, kind, parentId })) }); },
     'category.archive': (a) => { const A = new Args(a, 'category.archive'), id = A.id('id'), archived = A.bool('archived', { dflt: true }); A.done(); wrapLedger(() => ledgerOf().archiveCategory(id, archived)); return commit({ id }); },
-    'ledger.add': (a) => { const A = new Args(a, 'ledger.add'), name = A.str('name', { max: LIMIT.name }), kind = A.oneOf('kind', ['personal', 'business']), currency = A.str('currency', { max: 3 }), month = A.int('fiscalYearStartMonth', { min: 1, max: 12, optional: true }) ?? 1; A.done(); try { money.digits(currency); } catch { throw new AppError('bad_currency', `Not a currency: ${currency}`); } return commit({ id: wrapLedger(() => ledgerOf().addLedger({ name, kind, currency, fiscalYearStartMonth: month })) }); },
+    'ledger.add': (a) => { const A = new Args(a, 'ledger.add'), name = A.str('name', { max: LIMIT.name }), kind = A.oneOf('kind', ['personal', 'business']), currency = A.str('currency', { max: 3 }), month = A.int('fiscalYearStartMonth', { min: 1, max: 12, optional: true }) ?? 1, starters = A.bool('starterCategories'); A.done(); try { money.digits(currency); } catch { throw new AppError('bad_currency', `Not a currency: ${currency}`); } const id = wrapLedger(() => ledgerOf().addLedger({ name, kind, currency, fiscalYearStartMonth: month })); if (starters && kind === 'personal') addStarters(id); return commit({ id }); },
 
     // ----- settings, notice -----
     'settings.set': (a) => {
-      const A = new Args(a, 'settings.set'), idle = A.int('idleMinutes', { min: 0, max: 240, optional: true }), choice = A.raw('choice'), autoTheme = A.bool('autoTheme', { dflt: undefined }), updateChecks = A.bool('updateChecks', { dflt: undefined }); A.done();
-      const patch = {}; if (idle !== undefined) patch.idleMinutes = idle; if (choice !== undefined) { if (!choice || typeof choice !== 'object' || Array.isArray(choice)) throw new AppError('bad_request', 'settings.set: choice must be an object.'); patch.choice = choice; } if (autoTheme !== undefined) patch.autoTheme = autoTheme; if (updateChecks !== undefined) patch.updateChecks = updateChecks;
+      const A = new Args(a, 'settings.set'), idle = A.int('idleMinutes', { min: 0, max: 240, optional: true }), choice = A.raw('choice'), autoTheme = A.bool('autoTheme', { dflt: undefined }), updateChecks = A.bool('updateChecks', { dflt: undefined }), textSize = A.oneOf('textSize', ['normal', 'large', 'larger'], { optional: true }); A.done();
+      const patch = {}; if (idle !== undefined) patch.idleMinutes = idle; if (choice !== undefined) { if (!choice || typeof choice !== 'object' || Array.isArray(choice)) throw new AppError('bad_request', 'settings.set: choice must be an object.'); patch.choice = choice; } if (autoTheme !== undefined) patch.autoTheme = autoTheme; if (updateChecks !== undefined) patch.updateChecks = updateChecks; if (textSize !== undefined) patch.textSize = textSize;
       const out = settings.set(patch); if (idle !== undefined) session.setIdleMinutes(idle); if (updateChecks && updates) updates.start(); return out;
     },
     'notice.accept': (a) => { const A = new Args(a, 'notice.accept'), updateChecks = A.bool('updateChecks', { dflt: false }); A.done(); const out = settings.set({ noticeAccepted: true, updateChecks }); if (updateChecks && updates) updates.start(); return out; },
@@ -217,12 +281,12 @@ function createApi({ session, settings, dialogs, money, L, vault, currencies = [
     'update.openPage': async (a) => { new Args(a, 'update.openPage').done(); if (!updates) return false; await openPage(updates.pageUrl()); return true; },
   };
   Object.assign(commands, billCommands({ Args, LIMIT, AppError, ledgerOf, wrapLedger, commit, positive, plainText, money, today }));
-  Object.assign(commands, jobCommands({ Args, LIMIT, AppError, ledgerOf, wrapLedger, commit, positive, plainText, money, locale, today }));
+  Object.assign(commands, jobCommands({ Args, LIMIT, AppError, ledgerOf, wrapLedger, commit, rollback: () => session.rollback(), positive, plainText, money, locale, today }));
   const names = Object.freeze(Object.keys(commands));
   async function call(name, args) {
     if (typeof name !== 'string' || !Object.prototype.hasOwnProperty.call(commands, name)) throw new AppError('bad_request', 'Unknown command.');
     let size = 0; try { size = JSON.stringify(args ?? null).length; } catch { throw new AppError('bad_request', 'Arguments must be plain data.'); } if (size > 200 * 1024) throw new AppError('bad_request', 'Arguments are too large.');
-    return commands[name](args);
+    running = name; return commands[name](args);
   }
   return { call, names };
 }

@@ -7,6 +7,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 Nothing yet. The roadmap lists what is planned.
 
+## [0.12.1] - 2026-12-24
+
+### In short
+
+- Saving your recovery key over an earlier copy now works.
+
+### Fixed
+
+- Saving the recovery key to a file that was already there said "Something went wrong" and kept the old file, even after agreeing to replace it (issue 20). A books file is still never written over.
+
 ## [0.12.0] - 2026-12-24
 
 ### In short

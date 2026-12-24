@@ -287,7 +287,10 @@ async function namedControls(where) {
   });
   await step('graphs draw, a what-if moves the line, and a chart is saved as a picture', async () => {
     await menu('graphs'); await win.waitForSelector('#chart svg'); assert.match(await win.textContent('#chart-summary'), /^Today /); await shot('30-graph-ahead');
-    await win.locator('#whatif > summary').click(); await win.fill('#whatif-amount', '2000.00'); await win.click('#whatif-show'); await win.waitForFunction(() => /What if:/.test(document.getElementById('chart-summary')?.textContent ?? '')); await shot('31-graph-whatif');
+    await win.locator('#whatif > summary').click(); await win.fill('#whatif-amount', '2000.00');
+    // new exchange rates redraw the view: what is typed must still be there
+    await win.evaluate(() => { document.querySelector('#whatif-amount').dataset.old = '1'; }); await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.send('rt:event', { name: 'rates' })); await win.waitForSelector('#whatif-amount:not([data-old])', { timeout: 5000 }); assert.equal(await win.inputValue('#whatif-amount'), '2000.00');
+    await win.click('#whatif-show'); await win.waitForFunction(() => /What if:/.test(document.getElementById('chart-summary')?.textContent ?? '')); await shot('31-graph-whatif');
     await win.selectOption('#graph-kind', 'category'); await win.waitForSelector('#chart svg > rect'); await shot('32-graph-category');
     const picture = path.join(path.dirname(books), 'chart.png'); await next(picture); await win.click('#graph-save'); for (let i = 0; i < 50 && !fs.existsSync(picture); i++) await new Promise((r) => setTimeout(r, 100));
     assert.equal(fs.readFileSync(picture).subarray(1, 4).toString(), 'PNG'); fs.copyFileSync(picture, path.join(process.env.RTABACUS_SHOTS || path.dirname(books), '33-saved-chart.png'));

@@ -126,7 +126,7 @@ function setup() {
 
 function menu() {
   Menu.setApplicationMenu(Menu.buildFromTemplate(menuTemplate({ send: (command) => send('rt:menu', command), mac: process.platform === 'darwin', devtools: !app.isPackaged, update: updates ? updates.status() : null,
-    about: () => dialog.showMessageBox(win, { type: 'info', title: 'About RT Abacus', message: `RT Abacus ${app.getVersion()}`, detail: 'A budget and money tracker kept in one file locked with your own passphrase. It sends nothing anywhere.\nIt keeps records and does arithmetic with them: it is not financial advice.\nBy the Recon Towers Dev Department.' }) })));
+    about: () => send('rt:menu', 'about') })));
 }
 
 function open() {

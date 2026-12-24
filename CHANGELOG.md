@@ -13,8 +13,11 @@ Nothing yet. The roadmap lists what is planned.
 
 - A third way back in: five recovery questions with your own answers. If you forget your passphrase, any two of them open your books.
 - They work only on the computer where you set them up, and you can skip them.
+- Help, About has a **Support us on Patreon** button.
 
 ### Added
+
+- **Support us on Patreon** in Help, About. It opens our Patreon page in your web browser; nothing in the app depends on it. About is now a window in the app, the same size as Preferences and Help.
 
 - Recovery questions. Pick five from a list of 31 when you make your books (**Not now** skips it), or later in Preferences. On the unlock screen, **Answer my recovery questions** asks two of the five, and a different pair after a wrong answer. Capitals, spaces and punctuation do not matter. Answers are never stored.
 - After getting in by the questions or by your recovery key, you set a new passphrase and are asked to make your answers again. The old answers keep working until the new ones are saved.

@@ -25,6 +25,13 @@ const save = (session, more = {}) => session.saveQuestions({ picks: PICKS, answe
 // the answers to whatever two questions are being asked
 const reply = (two, answers = ANSWERS, picks = PICKS) => two.map((q) => answers[picks.indexOf(QUESTIONS.indexOf(q))]);
 
+test('the support page: the address is the app\u2019s own, and the screen cannot name another', async () => {
+  const opened = [], { createApi } = require('../src/main/api.js');
+  const api = createApi({ session: makeSession().session, settings: { get: () => ({ recent: [] }) }, dialogs: {}, money: require('./helpers.cjs').money, L: require('./helpers.cjs').L, vault, openPage: async (url) => { opened.push(url); } });
+  assert.equal(await api.call('support.open'), true); assert.deepEqual(opened, ['https://www.patreon.com/ReconTowersSoftware']);
+  await assert.rejects(api.call('support.open', { url: 'https://example.com/' }), /unknown argument/); assert.equal(opened.length, 1);
+});
+
 test('the list: thirty-one different questions', () => { assert.equal(QUESTIONS.length, 31); assert.equal(new Set(QUESTIONS).size, 31); });
 
 test('set up after making the books, then in by two answers, and a new passphrase without the old one', async () => {

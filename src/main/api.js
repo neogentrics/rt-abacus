@@ -9,6 +9,7 @@ const crypto = require('node:crypto');
 const path = require('node:path');
 const { AppError } = require('./session');
 const { QUESTIONS } = require('./questions');
+const SUPPORT_PAGE = 'https://www.patreon.com/ReconTowersSoftware';
 const { currencyCommands } = require('./currency-api');
 const { billCommands } = require('./bills-api');
 const { jobCommands } = require('./jobs-api');
@@ -336,6 +337,8 @@ function createApi({ session, settings, dialogs, money, L, vault, currencies = [
       return notes;
     },
     'whatsNew.openOnline': async (a) => { new Args(a, 'whatsNew.openOnline').done(); await openPage('https://github.com/neogentrics/rt-abacus/blob/main/CHANGELOG.md'); return true; },
+    // Help, About: the support page, in the person's own browser. The address is the app's own; the screen cannot choose it.
+    'support.open': async (a) => { new Args(a, 'support.open').done(); await openPage(SUPPORT_PAGE); return true; },
     'update.openPage': async (a) => { new Args(a, 'update.openPage').done(); if (!updates) return false; await openPage(updates.pageUrl()); return true; },
   };
   const cx = currencyCommands({ Args, AppError, ledgerOf, positive, money, rates, settings, openPage, locale, today });

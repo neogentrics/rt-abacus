@@ -381,6 +381,12 @@ async function namedControls(where) {
     await lock(); assert.equal(await win.locator('#use-questions').count(), 0, 'turned off: not offered');
     await win.getByRole('button', { name: 'Choose another file' }).click(); await win.locator('.recent-item', { hasText: path.basename(books) }).click(); await win.waitForSelector('#unlock-go'); await openWith(PASS); await pastChooser();
   });
+  await step('Help, About: the version, and the support button opens the Patreon page in the browser', async () => {
+    await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].webContents.send('rt:menu', 'about'); BrowserWindow.getAllWindows()[0].webContents.send('rt:menu', 'about'); }); await win.waitForSelector('#about-window[open]');
+    assert.equal(await win.locator('#about-window').count(), 1, 'never two of them'); assert.match(await win.textContent('#about-window'), /RT Abacus 0\.\d+\.\d+[\s\S]*not financial advice/); assert.equal(await win.textContent('#about-support'), 'Support us on Patreon');
+    await app.evaluate(() => { globalThis.__rt.opened = null; }); await win.focus('#about-support'); await win.keyboard.press('Enter'); await win.waitForFunction(() => /Opened in your web browser/.test(document.getElementById('about-said').textContent));
+    assert.equal(await app.evaluate(() => globalThis.__rt.opened), 'https://www.patreon.com/ReconTowersSoftware'); await shot('29-about'); await namedControls('about'); await win.click('#about-close'); await win.waitForSelector('#about-window', { state: 'detached' });
+  });
   await step('Help, What’s new shows this version in plain points', async () => {
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.send('rt:menu', 'whats-new')); await win.waitForSelector('dialog.wn[open]'); assert.match(await win.textContent('dialog.wn'), /What’s new in RT Abacus 0\.\d+\.\d+[\s\S]*Version 0\.\d+\.\d+/); await shot('28-whats-new'); await win.keyboard.press('Escape'); await win.waitForSelector('dialog.wn[open]', { state: 'detached' }).catch(() => win.waitForFunction(() => !document.querySelector('dialog.wn[open]')));
   });

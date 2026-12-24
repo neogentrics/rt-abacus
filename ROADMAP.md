@@ -128,8 +128,8 @@ Goal: Get the numbers out into a spreadsheet.
 Status: planned
 Goal: Safe to trust with real money. Released when it is ready.
 
-- [ ] File format frozen and written down, with a test that opens every older alpha file
-- [ ] Backup and restore, with the last few saves kept
+- [x] File format frozen and written down, with a test that opens every older alpha file
+- [x] Backup and restore, with the last few saves kept
 - [ ] Keyboard use and screen reader check on every screen
 - [ ] Installers and auto-update proven on all three systems
 - [ ] Full break tests on the locked file run again on the final build

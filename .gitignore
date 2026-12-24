@@ -6,3 +6,5 @@ out/
 *.rtlg.tmp*
 .DS_Store
 Thumbs.db
+# Books files made by older versions, for test/oldfiles.test.cjs. Made-up figures only.
+!test/fixtures/old/*.rtlg

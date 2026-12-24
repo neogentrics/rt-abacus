@@ -78,3 +78,11 @@ test('every stylesheet a look needs is linked, in order', async () => {
   const { checkLinks } = await import('../src/renderer/shared/theme/look-check.js');
   assert.deepEqual(checkLinks(require('node:fs').readFileSync(require('node:path').join(__dirname, '../src/renderer/index.html'), 'utf8')), []);
 });
+
+test('the recovery key note replaces an earlier one, and never a books file', () => {
+  const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), { writeKeyNote } = require('../src/main/keynote.js');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rta-note-')), note = path.join(dir, 'key.txt'), books = path.join(dir, 'looks-like-a-note.txt');
+  writeKeyNote(note, 'first'); writeKeyNote(note, 'second'); assert.equal(fs.readFileSync(note, 'utf8'), 'second');
+  fs.writeFileSync(books, 'RTAB\x02locked'); assert.throws(() => writeKeyNote(books, 'third'), (e) => e.code === 'is_books'); assert.equal(fs.readFileSync(books, 'utf8'), 'RTAB\x02locked');
+  assert.throws(() => writeKeyNote(dir, 'x'), 'a folder is refused');
+});

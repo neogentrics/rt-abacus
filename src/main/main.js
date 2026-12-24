@@ -19,6 +19,7 @@ const { Session, AppError, FILE_EXTENSION } = require('./session');
 const { createApi } = require('./api');
 const { makeSettings } = require('./settings');
 const { makeKeychain } = require('./keychain');
+const { writeKeyNote } = require('./keynote');
 const { menuTemplate } = require('./menu');
 const { makeUpdates, HOST_RULES } = require('./updates');
 const { Updater } = require('./core/updater/updater');
@@ -86,7 +87,7 @@ const dialogs = {
   async saveText(name, text) {
     if (TEST) { globalThis.__rt.texts.push({ name, text }); return true; }
     const r = await dialog.showSaveDialog(win, { title: 'Save your recovery key', defaultPath: path.join(booksFolder(), name), filters: [{ name: 'Text', extensions: ['txt'] }] });
-    if (r.canceled || !r.filePath) return false; fs.writeFileSync(r.filePath, text, { encoding: 'utf8', flag: 'wx' }); return true;
+    if (r.canceled || !r.filePath) return false; writeKeyNote(r.filePath, text); return true;
   },
 };
 

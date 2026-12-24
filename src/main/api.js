@@ -198,7 +198,8 @@ function createApi({ session, settings, dialogs, money, L, vault, currencies = [
     'recovery.saveText': async (a) => {
       new Args(a, 'recovery.saveText').done(); const key = session.recoveryKeyOnce(); if (!key) throw new AppError('bad_request', 'There is no recovery key waiting to be saved.');
       const text = `RT Abacus recovery key\r\n\r\nFile: ${path.basename(session.path)}\r\nMade: ${today()}\r\n\r\n${key}\r\n\r\nThis key opens the file if you forget your passphrase. Anyone who has it can open the file. Keep it on paper or on a drive that is not kept with the file.\r\nIf you lose both the passphrase and this key, nobody can open the file, including us.\r\n`;
-      const saved = await dialogs.saveText('RT Abacus recovery key.txt', text); return { saved: Boolean(saved) };
+      let saved; try { saved = await dialogs.saveText('RT Abacus recovery key.txt', text); } catch (e) { throw new AppError('save_failed', e.code === 'is_books' ? e.message : 'The key could not be saved there. Try another folder or name.'); }
+      return { saved: Boolean(saved) };
     },
     'remember.set': async (a) => { const A = new Args(a, 'remember.set'), on = A.bool('enabled', { optional: false }); A.done(); return session.remember(on); },
 

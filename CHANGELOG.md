@@ -7,6 +7,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 Nothing yet. The roadmap lists what is planned.
 
+## [0.12.3] - 2026-12-24
+
+### In short
+
+- The Theme, Preferences and Help windows, and the start screens, now grow with the app's window.
+
+### Changed
+
+- The Theme window is the same size as Preferences and Help, and none of the three stops growing on a large screen.
+- The start, unlock and new-books screens are wider in a large window instead of a narrow column.
+
 ## [0.12.2] - 2026-12-24
 
 ### In short

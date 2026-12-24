@@ -48,6 +48,7 @@ dialog.modal > .dialog-actions:last-child, dialog.modal > form > .dialog-actions
 /* tabbing or jumping to something never leaves it behind those buttons */
 dialog.modal, .screen.create { scroll-padding-bottom: 80px; }
 button:not(:disabled):hover { filter: brightness(1.15); box-shadow: inset 0 0 0 1px var(--heading); }
+button.big-btn:not(:disabled):hover, button.tb-primary:not(:disabled):hover { filter: brightness(1.05); outline-offset: 2px; } /* a main button: brightening it more takes contrast from its words, so its line steps out instead */
 dialog.modal section { border-top: 1px solid var(--rule); padding-top: 12px; margin-top: 14px; }
 .parts { display: grid; gap: 8px; margin: 8px 0; } .part { display: grid; grid-template-columns: 1fr 9em auto; gap: 8px; }
 .seg { display: inline-flex; border: 1px solid var(--rule-strong); border-radius: 8px; overflow: hidden; } .seg button { font: inherit; background: transparent; color: var(--text); border: 0; padding: 6px 14px; cursor: pointer; } .seg button.active { background: var(--accent-fill, var(--accent)); color: var(--on-fill, var(--on-accent)); }
@@ -91,7 +92,7 @@ table.tx tr.is-void td { color: var(--muted); text-decoration: line-through; } t
 .tag { display: inline-block; margin-left: 8px; padding: 0 7px; border: 1px solid var(--rule-strong); border-radius: 99px; font-size: .78em; color: var(--text-soft); } .tag.void { color: color-mix(in srgb, var(--bad, #ff4d4d) 40%, currentColor); border-color: currentColor; }
 .empty { color: var(--text-soft); padding: 28px 4px; } .more { text-align: center; margin: 14px 0; }
 .statusbar { display: flex; gap: 14px; align-items: center; padding: 5px 14px; background: var(--toolbar-fill); color: var(--text-soft); font-size: .88em; border-top: 1px solid var(--chrome-border); }
-.statusbar .bad { color: color-mix(in srgb, var(--bad, #ff4d4d) 40%, currentColor); } .flash { color: var(--heading); }
+.statusbar .bad { color: color-mix(in srgb, var(--bad, #ff4d4d) 22%, currentColor); } .flash { color: var(--heading); }
 
 /* ---- views, bills, the warnings and the calendar ---- */
 .views { display: flex; gap: 4px; } .toolbar .views button.tb-btn.active { font-weight: 700; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; } /* the ring or light round it is the theme's, from aria-pressed */

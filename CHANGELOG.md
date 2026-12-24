@@ -7,6 +7,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 Nothing yet. The roadmap lists what is planned.
 
+## [0.12.2] - 2026-12-24
+
+### In short
+
+- Text that could not be read in some colour themes now can.
+
+### Fixed
+
+- Money in, negative balances, the Void mark, error messages and the passphrase strength were a fixed pale red or green. They are now mixed with the text colour of wherever they sit (issue 22).
+- Days of another month on the calendar are shaded instead of faded.
+- The folder of a recent file, the "Business" tag, the recovery key and the "Today" line's label on the graph can be read.
+
 ## [0.12.1] - 2026-12-24
 
 ### In short

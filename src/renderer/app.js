@@ -24,7 +24,7 @@ async function refreshBooks() {
   const first = !state.books; // just unlocked: the list must be loaded too, or it looks as if the books are empty
   state.books = await call('books.get'); if (!state.books.ledgers.some((l) => l.id === state.ui.ledgerId)) { state.ui.ledgerId = state.books.ledgers[0]?.id || null; state.ui.accountId = null; }
   if (state.ui.accountId && !state.books.accounts.some((a) => a.id === state.ui.accountId)) state.ui.accountId = null;
-  if (first) await refreshRows();
+  if (first) { state.ui.askSet = true; await refreshRows(); }
 }
 async function refreshRows() {
   if (!state.books) return;
@@ -46,6 +46,8 @@ const beforeClose = async () => (await forms.confirmAll()) && (await call('close
 // ---------- events from the app ----------
 function onEvent({ name, info, status }) {
   if (name === 'update') { onUpdate(status); return; }
+  // New rates: the total beside "All accounts" and Settings follow. No state of the books comes with this one, so what is known stays.
+  if (name === 'rates') { current?.refresh?.(); ratesChanged(); return; }
   const was = state.info; state.info = info; reportPending();
   if (name === 'locked' || name === 'idle-locked') {
     const lost = forms.holding(); // only the idle lock can get here with something typed: a lock asked for asks first
@@ -60,9 +62,10 @@ function onEvent({ name, info, status }) {
   if (name === 'remember-failed') notify('The key was not remembered: the keyring did not open. Your books are fine; you will be asked for your passphrase.');
   if (name === 'idle-lock-blocked') { announce('The books could not lock yet: finish the recovery key or fix the save problem first.'); }
   if (['saved', 'changed', 'save-error'].includes(name)) current?.status?.();
-  if (name === 'rates') { current?.refresh?.(); ratesChanged(); } // new rates: the total beside "All accounts" and Settings follow
 }
-function onUpdate(status) { notice.update(status); notice.refresh?.(); }
+// The shared card and window are made by recon-core: they are told here to take the look, as the theme asks (recon-theme 0.8.0).
+const dressed = () => { document.querySelector('.rt-update-notice')?.classList.add('look-card'); document.getElementById('whatsNew')?.classList.add('shortcuts'); };
+function onUpdate(status) { notice.update(status); notice.refresh?.(); dressed(); }
 // The card for a new version (recon-core's update notice). Nothing here asks the network: the app's main process tells it what the updater found.
 const notice = window.RTUpdate.createUpdateNotice({
   text: () => ({ ready: 'Version {version} is ready to install.', available: 'Version {version} is available.', restart: 'Restart to update', download: 'Open the download page', later: 'Later', label: 'Update', dot: 'Update ready' }),
@@ -70,7 +73,15 @@ const notice = window.RTUpdate.createUpdateNotice({
   canRestart: () => (state.info?.recoveryPending ? 'Finish your recovery key first.' : ''),
   dotTarget: () => document.querySelector('#open-settings'),
 });
+// What changed, once after an update; Help, What's new shows this version's notes at any time.
+const whatsNew = window.RTWhatsNew.create({ openOnline: () => call('whatsNew.openOnline').catch(() => {}) });
+async function showWhatsNew(onStart) {
+  const notes = await call('whatsNew.get', { onStart });
+  if (notes || !onStart) whatsNew.show({ heading: `What’s new in RT Abacus ${state.version}`, entries: notes?.entries ?? [] });
+  dressed();
+}
 function onMenu(cmd) {
+  if (cmd === 'whats-new') { showWhatsNew(false).catch(() => {}); return; }
   if (cmd === 'update-restart') { call('update.install').catch(() => {}); return; }
   if (cmd === 'update-check') { checkForUpdates().then((m) => modal('Check for updates', (dlg, close) => { dlg.append(h('p', { role: 'status', text: m }), h('div', { class: 'dialog-actions' }, h('button', { type: 'button', class: 'big-btn', id: 'update-dialog-close', on: { click: () => close() }, text: 'Close' }))); })); return; }
   if (cmd === 'notice') { noticeDialog(false); return; }
@@ -94,5 +105,6 @@ async function boot() {
   if (state.info.state === 'unlocked') await refreshBooks();
   render(); reportPending(); document.documentElement.dataset.ready = '1';
   if (!state.settings.noticeAccepted) await noticeDialog(true);
+  showWhatsNew(true).catch(() => {});
 }
-boot().catch((e) => { clear($('#root')).append(h('main', { class: 'screen' }, h('div', { class: 'welcome-card' }, h('h1', { text: 'RT Abacus could not start' }), h('p', { text: String(e && e.message || e) })))); document.documentElement.dataset.ready = '1'; });
+boot().catch((e) => { clear($('#root')).append(h('main', { class: 'screen' }, h('div', { class: 'welcome-card look-card' }, h('h1', { text: 'RT Abacus could not start' }), h('p', { text: String(e && e.message || e) })))); document.documentElement.dataset.ready = '1'; });

@@ -18,10 +18,10 @@
       }
     },
     "recon-ledger": {
-      "tag": "v0.5.0",
-      "commit": "a09403aecf97597527bf727832fedeb0a22626cd",
+      "tag": "v0.8.0",
+      "commit": "4c9cf931bb268024e2bd08fa38effb690da3ec5f",
       "files": {
-        "ledger.js": "642b3b71159561a341aaf4a20e2f75901b4852517ed6a71181d46280b3ca111a",
+        "ledger.js": "e8f931de154e0b030e6a23ff7c33214c0962ca8ee0958c9b87f8207757aac536",
         "pay.js": "efbaa65a3bdba461b2f241570291fc2f7286b3a1a4a8191ee8f82504263763fd",
         "plans.js": "405d278d4083c5328175cc4cb759ba2843422d9c22d6c12712681e75c684f69c"
       }
@@ -39,7 +39,32 @@
       "files": {
         "rates.js": "e919014c4ea9ff011f5a84ca88181d333df0e3a273cb169daea83a0a40b0009a"
       }
+    },
+    "recon-import": {
+      "tag": "v0.1.0",
+      "commit": "fb3232d8d1bc7c4a08905c568aac7d0ca7e1cbba",
+      "files": {
+        "import.js": "23c110052ea30387e954b1287c48d52a23c647657be2e3fa4f7a3281b93fe742"
+      }
+    },
+    "recon-charts": {
+      "tag": "v0.1.1",
+      "commit": "492e4a470bfd969237ff7dc02371c2ac4b7096a0",
+      "files": {
+        "charts.js": "0e5e2753f5fd386464d319f7344c86aeedfdabf4f0d6566d93d6e2e09b7b82c1",
+        "project.js": "f6ada642a2817ba6aadd8da778c54d040684277be4fd45247f8f04a642ca3d8b"
+      }
+    },
+    "recon-sheets": {
+      "tag": "v0.3.0",
+      "commit": "32f1a5374de2a742f6517229636d7b50a0bd7dfd",
+      "files": {
+        "presets.js": "2190ac58a8abded923543caec3cc463d9480cd2a090071846ee8a9093c2aeccb",
+        "template.js": "cd36e43739063257f9dcc0bc9855e5d5b26e42b1c2decd2028926274a664f072",
+        "xlsx.js": "a1f8d8faffe4b09f3e36d6799ae8b2604a8fc3cc66aea54d93363d303a8e795a",
+        "zip.js": "35f9a7264c82923b60bf84c1a6f405a3f350ddf8591f72136e737e01e514e448"
+      }
     }
   },
-  "hash": "4edee748e0e4f702cc96ece8ffa64e33f43f63382c3e088f9590787a38792fcf"
+  "hash": "364f1e366f29c240d85b0a66051ff5c55c533d15b0b478f7d8d185b37f3e149c"
 }

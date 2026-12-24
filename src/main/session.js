@@ -143,7 +143,7 @@ class Session {
     if (this.pendingRecovery && !force) throw new AppError('recovery_unconfirmed', 'You have not confirmed your recovery key yet. It is shown only once.');
     if (this.dirty) { try { this.saveNow(); } catch (e) { throw new AppError('save_failed', `Your latest changes could not be saved (${this.friendly(e).message}) Fix the problem, or save a copy somewhere else, and then lock.`); } }
     this.timers.clear(this.saveTimer); this.timers.clear(this.idleTimer); this.saveTimer = this.idleTimer = null;
-    this.forgetSteps(); this.dek.fill(0); Object.assign(this, { state: 'locked', path: null, file: null, dek: null, ledger: null, pendingRecovery: null, dirty: false, lastSaveError: null });
+    this.forgetSteps(); this.scratch = null; this.dek.fill(0); Object.assign(this, { state: 'locked', path: null, file: null, dek: null, ledger: null, pendingRecovery: null, dirty: false, lastSaveError: null });
     this.onEvent('locked'); return this.info();
   }
 

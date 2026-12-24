@@ -1,0 +1,56 @@
+name: Mac test build
+
+# A .dmg for someone to try on a real Mac. It is not a release: nothing is tagged or published, and the file is only kept with this
+# run for a while. Push to the branch mac-test (git push origin <branch>:mac-test) to make one.
+# Every outside action is pinned to the full commit it was checked at (the comment names its release).
+
+on:
+  push:
+    branches: [mac-test]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dmg:
+    name: Build the Mac test app
+    runs-on: macos-latest
+    timeout-minutes: 45
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: node node_modules/electron/install.js
+
+      # The walkthrough in a real window on this Mac. A step that fails is shown, but does not hold back the test file.
+      - name: The app's own walkthrough on a Mac
+        id: walk
+        continue-on-error: true
+        timeout-minutes: 15
+        run: npm run test:app
+
+      - run: npm run dist:mac
+      - name: The built app is signed (ad hoc) and starts
+        run: |
+          codesign --verify --deep --strict --verbose=2 "dist/mac-arm64/RT Abacus.app"
+          "dist/mac-arm64/RT Abacus.app/Contents/MacOS/RT Abacus" --smoke --user-data-dir="$RUNNER_TEMP/smoke"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: rt-abacus-mac-test
+          path: dist/*.dmg
+          if-no-files-found: error
+          retention-days: 60
+
+      - name: Say how the walkthrough went
+        if: steps.walk.outcome != 'success'
+        run: echo "::warning::The walkthrough did not pass on macOS. Read its step before handing this build out."

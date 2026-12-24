@@ -81,46 +81,48 @@ Goal: Money in any currency, shown as it was earned.
 - [x] Totals in a currency you pick, with the original amounts one click away
 
 ## v0.6 | Beta: statement import
-Status: planned
+Status: in progress (built and tested; not released, and not yet tried on a real bank file)
 Goal: Bring in what the bank already knows. No bank linking.
 
-- [ ] Import CSV with a column mapping that is saved per bank
-- [ ] Import OFX and QFX
-- [ ] Skip what is already there, and show the near matches for you to decide
-- [ ] Rules that put a payee into a category
-- [ ] Match the two halves of a transfer between your own accounts
-- [ ] Preview before anything is saved; one step to undo the whole import
+- [x] Import CSV with a column mapping that is saved per bank
+- [x] Import OFX and QFX
+- [x] Skip what is already there, and show the near matches for you to decide
+- [x] A payee gets the category you gave it last time
+- [x] Rules you write yourself that put a payee into a category
+- [x] Match the two halves of a transfer between your own accounts
+- [x] Preview before anything is saved; one step to undo the whole import
 
 ## v0.7 | Beta: graphs, budgets and projection
-Status: planned
+Status: in progress (built and tested; not released, and not yet tried by hand)
 Goal: See where the money goes and where it is heading.
 
-- [ ] Bar and line charts by category, account, job and month
-- [ ] Projection of the balance forward from bills and expected pay
-- [ ] What-if: change a rate, add a bill or drop a job on a copy, and see the line move without touching real data
-- [ ] Monthly target per category, actual against target
-- [ ] Charts saved as pictures
+- [x] Bar and line charts by category, account, job and month
+- [x] Projection of the balance forward from bills and expected pay
+- [x] What-if: change a rate, add a bill or drop a job on a copy, and see the line move without touching real data
+- [x] Monthly target per category, actual against target
+- [x] Charts saved as pictures
 
 ## v0.8 | Beta: business mode
-Status: planned; starts when the personal side is finished
+Status: in progress (built and tested; not released, and not yet tried by hand)
 Goal: Run a business next to your personal money, and see both.
 
-- [ ] Asked on open: personal or business (and which business)
-- [ ] More than one business in one file
-- [ ] Income and expense categories for a business; money moved to yourself as a transfer
-- [ ] Self-employed gig income (for example Uber 1099) counted in a business and feeding personal
-- [ ] Split screen: personal on one side, business on the other
-- [ ] Not financial advice notice repeated on business reports
+- [x] Asked on open: personal or business (and which business)
+- [x] More than one business in one file
+- [x] Income and expense categories for a business; money moved to yourself as a transfer
+- [x] Self-employed gig income (for example Uber 1099) counted in a business and feeding personal
+- [x] Split screen: personal on one side, business on the other
+- [x] Not financial advice notice repeated on business reports
 
 ## v0.9 | Beta: Excel
-Status: planned
+Status: in progress (built and tested; not released, and not yet tried by hand)
 Goal: Get the numbers out into a spreadsheet.
 
-- [ ] Preset workbooks: monthly summary, bills, pay by job, net worth; business profit and loss (waits for business mode)
-- [ ] Formulas stay live in the workbook, not pasted numbers, with money rounded to the currency's digits and columns wide enough to read
-- [ ] Custom templates you can import, filled from named tables
-- [ ] Business workbook with one sheet per account and a summary sheet (waits for business mode)
-- [ ] A clear warning that an exported file is not locked
+- [x] Preset workbooks: monthly summary, transactions, bills, pay by job, net worth
+- [x] Business profit and loss workbook
+- [x] Formulas stay live in the workbook, not pasted numbers, with money rounded to the currency's digits and columns wide enough to read
+- [x] Custom templates you can import, filled from named tables
+- [x] Business workbook with one sheet per account and a summary sheet
+- [x] A clear warning that an exported file is not locked
 
 ## v1.0 | Release
 Status: planned
@@ -171,10 +173,10 @@ Goal: Built and tagged first, in this order. Each stands alone and has its own t
 | 2 | recon-schedule | Repeat rules, pay periods, pay delay, weekend moves, next dates, projection | nothing | Built v0.1.0 |
 | 3 | recon-vault | Locked file: key from passphrase, recovery key, chunked AES-256-GCM, safe save, backups, optional keychain | nothing | Built v0.4.0 (needs a second reader before 1.0) |
 | 4 | recon-rates | Daily rates from the ECB and a second source, offline cache, manual rates | 1 | Built v0.1.0, in the app from 0.5 |
-| 5 | recon-ledger | Accounts, ledgers, users, transactions, migrations, stored inside the vault | 1, 3 | Built v0.4.1 |
-| 6 | recon-import | CSV and OFX reading, duplicate check, rules | 1 | Built v0.1.0, not in the app yet |
-| 7 | recon-sheets | Excel writer with live formulas, template import | 1 | Built v0.1.1, not in the app yet |
-| 8 | recon-charts | Bar, line, projection and what-if drawing, theme aware | 1, 2 | Built v0.1.0, not in the app yet |
+| 5 | recon-ledger | Accounts, ledgers, users, transactions, migrations, stored inside the vault | 1, 3 | Built v0.8.0 |
+| 6 | recon-import | CSV and OFX reading, duplicate check, rules | 1 | Built v0.1.0, in the app from 0.6 |
+| 7 | recon-sheets | Excel writer with live formulas, template import | 1 | Built v0.3.0, in the app from 0.9 |
+| 8 | recon-charts | Bar, line, projection and what-if drawing, theme aware | 1, 2 | Built v0.1.1, in the app from 0.7 |
 
 ## Later ideas
 Status: ideas
@@ -200,3 +202,4 @@ Status: log
 - 2026-12-22 First version. Step zero measured; the first five shared modules built.
 - 2026-12-23 0.5 built (not released): other currencies, rates with their source and date, and totals in a currency you pick.
 - 2026-12-23 Personal side first: business features wait until the work reaches them. The first full test of 0.4.0-alpha.2 found eight faults (issues 3 to 10); 0.4.0-alpha.3 fixes them.
+- 2026-12-23 0.9 templates built (not released): Export to Excel fills a workbook of your own through tables with agreed names.

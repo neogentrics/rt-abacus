@@ -14,11 +14,11 @@ A budget and money tracker for Windows, macOS and Linux, with a personal mode an
 
 RT Abacus is one of the **RT Folio** business apps from the Recon Towers Dev Department. It stands on its own: it needs no other Recon Towers app.
 
-> **Status: early alpha. The shared modules are built and the app can make a locked file and keep accounts, transactions, bills and jobs in it, with a calendar, but there is nothing to download yet.** The [roadmap](ROADMAP.md) lists every planned version. Nothing here is a promise of a date.
+> **Status: first release, still below 1.0.** [Download it from the releases page](https://github.com/neogentrics/rt-abacus/releases/latest). The builds are unsigned, so your computer warns you the first time. No person has tried it on a Mac yet. Keep a copy of your books file and recovery key somewhere else. The [roadmap](ROADMAP.md) lists what comes next; nothing there is a promise of a date.
 
 > **Not financial advice.** RT Abacus keeps your records and does arithmetic with them. It does not give financial, tax or investment advice, and an exchange rate it shows is for information only.
 
-## What it will do
+## What it does
 
 - **Personal and business in one app.** You are asked which when you open it, and the two can sit side by side.
 - **Your pay.** Enter a week's shifts and see what the pay will be and the day it lands, including instant-pay fees.

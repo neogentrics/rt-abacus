@@ -7,10 +7,15 @@
 .rt-group { margin: 14px 0 6px; font-size: 12.5px; font-weight: 600; letter-spacing: .02em; color: var(--text-soft); }
 
 .rt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+.rt-grid-long { grid-template-columns: repeat(auto-fill, minmax(min(100%, 225px), 1fr)); }     /* a group with long names (picker.js) */
 .rt-radios { display: grid; gap: 6px; }
+/* Looks and typefaces are cards in a grid too, as the colours are: two or more to a row in a window of any ordinary width. */
+.rt-sec:is([data-sec="looks"], [data-sec="fonts"]) .rt-radios, .rt-grid-fonts { grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); }
+.rt-userfonts { grid-column: 1 / -1; }
+.rt-userfonts:empty { display: none; }
 
 .rt-opt {
-  position: relative; display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 30px 8px 10px; text-align: left;
+  position: relative; display: flex; align-items: center; justify-content: flex-start; gap: 8px; width: 100%; min-width: 0; padding: 8px 30px 8px 10px; text-align: left;
   font: inherit; font-size: 13.5px; color: var(--text); background: var(--page); border: 1px solid var(--rule, var(--chrome-border)); border-radius: 8px; cursor: pointer;
 }
 .rt-opt:hover { border-color: var(--accent); }
@@ -20,9 +25,12 @@
 .rt-opt[aria-checked="true"] .rt-mark { display: inline; }
 
 .rt-chip { flex: none; width: 34px; height: 22px; border-radius: 5px; border: 1px solid var(--rule, var(--chrome-border)); background: var(--page); }
-.rt-name { font-weight: 600; }
+.rt-name { min-width: 0; font-weight: 600; overflow-wrap: break-word; }
+.rt-colour { min-height: 54px; }     /* room for a name on two lines, so every colour's card is the same height */
+.rt-colour .rt-name { line-height: 1.3; text-wrap: balance; }     /* (a typeface keeps its own line height: OpenDyslexic is tall) */
 
-.rt-look, .rt-font { flex-wrap: wrap; row-gap: 2px; }
+.rt-look, .rt-font { flex-wrap: wrap; align-content: flex-start; row-gap: 2px; }
+:is(.rt-look, .rt-font) .rt-mark { top: 8px; translate: none; }
 .rt-blurb { flex-basis: 100%; font-size: 12px; font-weight: 400; color: var(--text-soft); }
 .rt-tag { padding: 0 6px; font-size: 11px; font-weight: 600; border: 1px solid var(--text-soft); border-radius: 999px; color: var(--text); }
 
@@ -32,7 +40,6 @@
 .rt-flat { margin: 8px 0 0; }
 
 .rt-row { display: grid; grid-template-columns: 1fr auto; gap: 6px; }
-.rt-grid-fonts { grid-template-columns: 1fr; }
 .rt-remove, .rt-add {
   padding: 6px 10px; font: inherit; font-size: 13px; color: var(--text); background: var(--page); border: 1px solid var(--rule, var(--chrome-border)); border-radius: 8px; cursor: pointer;
 }

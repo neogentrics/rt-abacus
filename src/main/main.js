@@ -43,6 +43,16 @@ const themeLists = () => { try { return { themes: readJson('themes.json'), looks
 
 const booksFolder = () => defaultFolder({ documents: app.getPath('documents'), home: app.getPath('home') });
 const dialogs = {
+  async saveWorkbook(name) {
+    if (TEST) return globalThis.__rt.next ?? null;
+    const r = await dialog.showSaveDialog(win, { title: 'Export to Excel', defaultPath: path.join(app.getPath('documents'), name), filters: [{ name: 'Excel workbook', extensions: ['xlsx'] }] });
+    return r.canceled ? null : r.filePath;
+  },
+  async savePicture(name) {
+    if (TEST) return globalThis.__rt.next ?? null;
+    const r = await dialog.showSaveDialog(win, { title: 'Save the chart as a picture', defaultPath: path.join(app.getPath('pictures'), name), filters: [{ name: 'Picture', extensions: ['png'] }] });
+    return r.canceled ? null : r.filePath;
+  },
   async saveNew(title = 'Where should the new books be kept?') {
     if (TEST) { const p = globalThis.__rt.next; globalThis.__rt.next = null; return p; }
     const r = await dialog.showSaveDialog(win, { title, defaultPath: path.join(booksFolder(), `My books${FILE_EXTENSION}`), filters: [{ name: 'RT Abacus books', extensions: [FILE_EXTENSION.slice(1)] }], properties: ['createDirectory', 'showOverwriteConfirmation'] });
@@ -51,6 +61,16 @@ const dialogs = {
   async open() {
     if (TEST) { const p = globalThis.__rt.next; globalThis.__rt.next = null; return p; }
     const r = await dialog.showOpenDialog(win, { title: 'Open books', filters: [{ name: 'RT Abacus books', extensions: [FILE_EXTENSION.slice(1)] }], properties: ['openFile'] });
+    return r.canceled || !r.filePaths[0] ? null : r.filePaths[0];
+  },
+  async openStatement() {
+    if (TEST) { const p = globalThis.__rt.next; globalThis.__rt.next = null; return p; }
+    const r = await dialog.showOpenDialog(win, { title: 'Choose a bank statement', filters: [{ name: 'Bank statements (CSV, OFX, QFX)', extensions: ['csv', 'ofx', 'qfx', 'txt'] }], properties: ['openFile'] });
+    return r.canceled || !r.filePaths[0] ? null : r.filePaths[0];
+  },
+  async openTemplate() {
+    if (TEST) { const p = globalThis.__rt.template ?? null; globalThis.__rt.template = null; return p; }
+    const r = await dialog.showOpenDialog(win, { title: 'Choose your template', filters: [{ name: 'Excel workbook', extensions: ['xlsx'] }], properties: ['openFile'] });
     return r.canceled || !r.filePaths[0] ? null : r.filePaths[0];
   },
   async closeRecovery() {
@@ -83,7 +103,7 @@ function setup() {
   rates = makeRates({ dir, settings, fetch: get, codes: Object.keys(MINOR_DIGITS), onChange: () => send('rt:event', { name: 'rates' }) });
   updates = makeUpdates({ settings, Updater, send: (s) => { send('rt:event', { name: 'update', status: { state: s.state, version: s.version } }); menu(); } });
   if (TEST) { globalThis.__rt.updates = updates; globalThis.__rt.session = session; }
-  api = createApi({ rates, session, settings, dialogs, money, L, vault, currencies: Object.keys(MINOR_DIGITS).sort(), themeLists, helpPages, locale: app.getLocale() || 'en-US', version: app.getVersion(), updates, openPage: (url) => TEST ? (globalThis.__rt.opened = url, Promise.resolve()) : shell.openExternal(url) });
+  api = createApi({ rates, session, settings, dialogs, money, L, vault, currencies: Object.keys(MINOR_DIGITS).sort(), themeLists, helpPages, locale: app.getLocale() || 'en-US', version: app.getVersion(), changelog: () => fs.readFileSync(path.join(app.getAppPath(), 'CHANGELOG.md'), 'utf8'), updates, openPage: (url) => TEST ? (globalThis.__rt.opened = url, Promise.resolve()) : shell.openExternal(url) });
 
   ipcMain.handle('rt:call', async (event, name, args) => {
     if (!trusted(event)) return { ok: false, code: 'untrusted', message: 'That request did not come from the app.' };

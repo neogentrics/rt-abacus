@@ -46,7 +46,14 @@
   :root[data-surface="glass"][data-tone="dark"]:not([data-theme="contrast"]) { --g-pane: 74%; }
 
   :root[data-surface="glass"]:not([data-theme="contrast"]) {
-    body { background: var(--glass-desk); }
+    /* The window: soft glows of the theme's colour over its desk (v0.8.0). Until then most themes had the very same desk here as in Solid. */
+    body {
+      background:
+        radial-gradient(95% 85% at 85% 100%, oklch(from var(--accent) l c h / .34), transparent 74%),
+        radial-gradient(60% 75% at 45% -5%, oklch(from var(--accent) l c calc(h + 60) / .28), transparent 72%),
+        radial-gradient(48% 70% at 22% 62%, oklch(from var(--accent) l c calc(h - 60) / .32), transparent 76%),
+        var(--glass-desk);
+    }
 
     :is(.toolbar, .tabstrip, .sidebar),
     &:where([data-app="story-tracker"]) .room-header, &:where([data-app="story-tracker"]) .library-bar, &:where([data-app="story-tracker"]) .format-bar, &:where([data-app="story-tracker"]) .page-footer, &:where([data-app="story-tracker"]) .column:not(.page-column), &:where([data-app="story-tracker"]) .comments {
@@ -109,6 +116,20 @@
       background: color-mix(in srgb, var(--page) 93%, transparent);
       backdrop-filter: blur(26px) saturate(1.4);
       box-shadow: inset 0 0 0 1px color-mix(in srgb, #fff 30%, transparent), 0 16px 48px -12px rgba(0, 0, 0, .35);
+    }
+
+    /* the quieter words on what floats over the window, a shade stronger, as the other looks have them (backdrop.css) */
+    --g-muted: color-mix(in oklab, var(--muted) 55%, var(--text));
+    --g-soft: color-mix(in oklab, var(--text-soft) 70%, var(--text));
+    --g-link: color-mix(in oklab, var(--link, var(--accent)) 78%, var(--text));
+    dialog.shortcuts, .popover, .find-bar, .palette, .look-card,
+    &:where([data-app="story-tracker"]) :where(.dialog, .home-card, .popup-menu, .more-menu, .column-menu, .mention-pop, .record-picker, .page-find) { --muted: var(--g-muted); --text-soft: var(--g-soft); --link: var(--g-link); }
+
+    /* a card, a tile or a pad on the window (v0.8.0): frosted, with a rim */
+    .look-card {
+      background: color-mix(in srgb, var(--page) 90%, transparent);
+      backdrop-filter: blur(18px) saturate(1.4);
+      box-shadow: inset 0 0 0 1px color-mix(in srgb, #fff 30%, transparent), 0 6px 18px -8px rgba(0, 0, 0, .35);
     }
 
     :is(dialog, .popover),

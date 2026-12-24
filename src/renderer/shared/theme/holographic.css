@@ -17,9 +17,9 @@
   :root[data-surface="holographic"]:not([data-theme="contrast"]) :is(.toolbar, .tabstrip, .sidebar, .speak-bar, .audio-job, dialog.shortcuts, .popover, .find-bar, .palette, .tab.active, .seg, .row-selected, .tb-primary, .big-btn),
   :root[data-surface="holographic"]:not([data-theme="contrast"]):where([data-app="story-tracker"]) :where(.room-header, .library-bar, .format-bar, .page-footer, .column:not(.page-column), .comments, .dialog, .home-card, .popup-menu, .more-menu, .column-menu, .mention-pop, .record-picker, .page-find, button.primary, .row-main.active, .room-header .mode-tabs) {
     --k-tint: light-dark(oklch(from var(--k-base) 0.96 0.03 h / 0.5), oklch(from var(--k-base) 0.17 0.05 h / 0.5));
-    --k-a: light-dark(oklch(from var(--k-base) 0.88 0.14 calc(h - 55) / 0.24), oklch(from var(--k-base) 0.42 0.18 calc(h - 55) / 0.24));
-    --k-b: light-dark(oklch(from var(--k-base) 0.88 0.14 calc(h + 65) / 0.22), oklch(from var(--k-base) 0.42 0.18 calc(h + 65) / 0.24));
-    --k-c: light-dark(oklch(from var(--k-base) 0.9 0.12 calc(h + 170) / 0.2), oklch(from var(--k-base) 0.45 0.14 calc(h + 170) / 0.22));
+    --k-a: light-dark(oklch(from var(--k-base) 0.88 0.14 calc(h - 55) / 0.42), oklch(from var(--k-base) 0.42 0.18 calc(h - 55) / 0.42));
+    --k-b: light-dark(oklch(from var(--k-base) 0.88 0.14 calc(h + 65) / 0.4), oklch(from var(--k-base) 0.42 0.18 calc(h + 65) / 0.42));
+    --k-c: light-dark(oklch(from var(--k-base) 0.9 0.12 calc(h + 170) / 0.36), oklch(from var(--k-base) 0.45 0.14 calc(h + 170) / 0.4));
     --k-edge: light-dark(oklch(from var(--k-base) 0.65 0.16 calc(h + 40) / 0.65), oklch(from var(--k-base) 0.8 0.16 calc(h + 40) / 0.6));
   }
 

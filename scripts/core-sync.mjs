@@ -13,7 +13,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-export const REPO = 'neogentrics/recon-core', TAG = 'v0.9.0', LOCK = 'core.lock';
+export const REPO = 'neogentrics/recon-core', TAG = 'v0.10.0', LOCK = 'core.lock';
 // piece: where it is in recon-core, where it goes here, and which files.
 export const PIECES = {
   updater: { from: 'updater', into: 'src/main/core/updater', files: ['safe-logger.js', 'updater.js', 'version.js'] },
@@ -21,6 +21,8 @@ export const PIECES = {
   'close-guard': { from: 'close-guard', into: 'src/main/core/close-guard', files: ['close-guard.js'] },
   'forms-guard': { from: 'close-guard', into: 'src/renderer/core/close-guard', files: ['forms.js'] },
   'update-notice': { from: 'update-notice', into: 'src/renderer/core/update-notice', files: ['update-notice.css', 'update-notice.js'] },
+  'whats-new': { from: 'whats-new', into: 'src/renderer/core/whats-new', files: ['whats-new.css', 'whats-new.js'] },
+  'whats-new-notes': { from: 'whats-new-notes', into: 'src/main/core/whats-new-notes', files: ['notes.js'] },
 };
 const sha256 = (b) => crypto.createHash('sha256').update(b).digest('hex');
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');

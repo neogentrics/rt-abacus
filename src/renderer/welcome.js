@@ -14,7 +14,7 @@ async function pickOpen() { const r = await call('dialog.open'); if (r) await ch
 export function welcomeScreen() {
   const recent = state.recent || [];
   return h('main', { class: 'screen welcome', 'aria-labelledby': 'w-title' },
-    h('div', { class: 'welcome-card' },
+    h('div', { class: 'welcome-card look-card' },
       h('h1', { id: 'w-title', text: 'Your books' }),
       h('p', { class: 'lead', text: 'Your money, kept on your own computer, in one file that only your passphrase opens.' }),
       state.ui.message && h('p', { class: 'notice-line', role: 'alert', text: state.ui.message }),
@@ -46,7 +46,7 @@ export function createScreen() {
   // what the new books start with: both can be changed afterwards
   const AREAS = { USD: 'United States', GBP: 'England and Wales', EUR: 'euro payment days' };
   const starters = h('input', { type: 'checkbox', id: 'starter-categories', checked: true }), holidays = h('input', { type: 'checkbox', id: 'starter-holidays', checked: true }), holidayWords = h('span', {});
-  const starterRow = h('label', { class: 'check' }, starters, ' Start with a plain set of categories (for personal books)'), holidayRow = h('label', { class: 'check' }, holidays, holidayWords);
+  const starterRow = h('label', { class: 'check' }, starters, ' Start with a plain set of categories'), holidayRow = h('label', { class: 'check' }, holidays, holidayWords);
   const areaSync = () => { const where_ = AREAS[currency.control.value]; holidayRow.hidden = !where_; holidayWords.textContent = ` Add the usual bank holidays (${where_ || ''}), so bills are ready before the banks close`; };
   currency.control.addEventListener('change', areaSync); areaSync();
   const form = h('form', { class: 'create-form', novalidate: true, on: { submit: async (e) => {
@@ -62,7 +62,7 @@ export function createScreen() {
     h('h2', { text: 'Make new books' }), name, kind, currency, h('div', { class: 'place' }, chooseBtn, where), starterRow, holidayRow, pass, show, meter, again, remember, err,
     h('div', { class: 'dialog-actions' }, back, go));
   guard(form, { dismiss: '#create-back', isOpen: () => form.isConnected, close: () => back.click(), also: () => Boolean(token) }); // leaving with something typed asks first
-  return h('main', { class: 'screen create', 'aria-label': 'Make new books' }, h('div', { class: 'welcome-card' }, form, h('p', { class: 'fine', text: 'Your passphrase is never stored or sent anywhere. If you lose it and the recovery key you will be shown next, nobody can open your books, including us.' })));
+  return h('main', { class: 'screen create', 'aria-label': 'Make new books' }, h('div', { class: 'welcome-card look-card' }, form, h('p', { class: 'fine', text: 'Your passphrase is never stored or sent anywhere. If you lose it and the recovery key you will be shown next, nobody can open your books, including us.' })));
 }
 
 // ---------- unlocking ----------
@@ -107,7 +107,7 @@ export function unlockScreen() {
     h('p', {}, toggle), h('p', {}, h('button', { type: 'button', class: 'link-btn', id: 'restore-copy', on: { click: () => restoreDialog().then(() => { err.textContent = ''; }).catch((e) => { err.textContent = e.message; }) }, text: 'Something wrong with this file? Open an earlier copy\u2026' })));
   if (chosen.remembered) form.querySelector('.dialog-actions').before(h('button', { type: 'button', class: 'tb-btn', id: 'open-remembered', on: { click: () => open({ remembered: true }) }, text: 'Open without a passphrase (remembered on this PC)' }));
   setTimeout(() => pass.control.focus(), 0);
-  return h('main', { class: 'screen unlock', 'aria-label': 'Open your books' }, h('div', { class: 'welcome-card' }, form, h('p', { class: 'fine', text: NOTICE })));
+  return h('main', { class: 'screen unlock', 'aria-label': 'Open your books' }, h('div', { class: 'welcome-card look-card' }, form, h('p', { class: 'fine', text: NOTICE })));
 }
 
 // ---------- the recovery key: shown once, then confirmed ----------
@@ -119,7 +119,7 @@ export function recoveryScreen() {
   const act = (text, id, fn) => h('button', { type: 'button', class: 'tb-btn', id, on: { click: async () => { try { await fn(); } catch (e) { saved.textContent = e.message; } } }, text });
   const form = h('form', { novalidate: true, on: { submit: async (e) => { e.preventDefault(); tail.setError(''); try { state.info = await call('recovery.confirm', { tail: tail.control.value }); state.recoveryKey = null; state.ui.screen = 'workspace'; hooks.render(); announce('Recovery key confirmed.'); } catch (ex) { tail.setError(ex.message); tail.control.focus(); } } } }, tail, confirm);
   return h('main', { class: 'screen recovery', 'aria-labelledby': 'r-title' },
-    h('div', { class: 'welcome-card' },
+    h('div', { class: 'welcome-card look-card' },
       h('h1', { id: 'r-title', text: 'Keep your recovery key' }),
       h('p', { text: 'If you ever forget your passphrase, this key is the only other way to open your books. It is shown once and RT Abacus cannot show it again. Anyone who has it can open your books, so keep it on paper or on a drive that is not kept with the file.' }),
       h('div', { class: 'recovery-key', role: 'group', 'aria-label': 'Your recovery key, in eight groups of four' }, ...groupsOf.map((g, i) => h('span', { class: 'rk-group', text: g, 'aria-label': `group ${i + 1}: ${g.split('').join(' ')}` }))),

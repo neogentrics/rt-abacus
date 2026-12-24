@@ -31,7 +31,7 @@ Rates are downloaded only if you turn on **Download exchange rates** in **Prefer
 
 ## Finding things
 
-Type in the search box, or pick an account on the left to see it with a running balance. **Clear** marks a line as checked against your bank statement.
+Type in the search box above the list, or pick an account on the left to see it with a running balance. **Clear** marks a line as checked against your bank statement.
 
 ## Changing what you set up
 
@@ -39,3 +39,13 @@ Type in the search box, or pick an account on the left to see it with a running 
 - **Categories** renames, moves, hides or deletes them. Only an unused one can be deleted.
 - **File, Close books** saves, locks and goes back to the start screen.
 - **Theme** changes the colours; **Preferences** also has **Text size**.
+
+## Importing a bank statement
+
+Download a statement from your bank as CSV, OFX or QFX, then press **Import a statement** (Ctrl+I). RT Abacus reads it on your computer; nothing is sent anywhere and it never signs in to your bank.
+
+- For a CSV, check which column is which. It is remembered for the next statement with the same headings.
+- You see every row before anything is added. Rows already in your books are left unticked.
+- A payee gets the category you gave it last time. Change any of them before adding.
+- When a row matches an entry in another of your accounts, you can add the two as one transfer.
+- One **Undo** takes the whole import back.

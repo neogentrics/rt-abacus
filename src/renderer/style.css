@@ -21,7 +21,7 @@ select { max-width: 100%; }
 /* ---- the full-window screens ---- */
 /* "safe": a screen taller than the window starts at its top instead of losing it off the upper edge */
 .screen { flex: 1; overflow: auto; display: flex; align-items: safe center; justify-content: center; padding: 24px; }
-.welcome-card { width: min(560px, 100%); background: var(--page); color: var(--text); border: 1px solid var(--rule); border-radius: calc(var(--radius, 8px) * 1.5); padding: 28px 32px; }
+.welcome-card { width: min(clamp(560px, 46vw, 880px), 100%); background: var(--page); color: var(--text); border: 1px solid var(--rule); border-radius: calc(var(--radius, 8px) * 1.5); padding: 28px 32px; }
 .lead { font-size: 1.1em; color: var(--text-soft); margin-top: 0; }
 .actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0; }
 .recent h2 { margin-top: 18px; } .recent ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
@@ -135,7 +135,7 @@ table.calendar .n { display: block; font-size: .85em; color: var(--text-soft); }
 .linkish { font: inherit; background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; cursor: pointer; }
 .total-line { text-align: right; font-size: 1.1em; }
 /* preferences and help use the window */
-dialog.modal.full { width: 96vw; max-width: 1400px; height: 92vh; }
+dialog.modal.full { width: 96vw; max-width: none; height: 92vh; } /* from the app's window, maximised too: Preferences, Theme and Help all match */
 dialog.modal.full[open] { display: flex; flex-direction: column; }
 dialog.modal.full > .dialog-actions { margin-top: auto; padding-top: 12px; }
 .prefs { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 0 2rem; align-items: start; }

@@ -68,7 +68,7 @@ function textSizeField() {
 /** The Theme button: the same choices as in Preferences, on their own. */
 export async function themeDialog() {
   const look = await lookHost();
-  await modal('Theme', (dlg, close) => dlg.append(textSizeField(), look, h('div', { class: 'dialog-actions' }, h('button', { type: 'button', class: 'big-btn', id: 'theme-done', on: { click: () => close() }, text: 'Done' }))), { wide: true, id: 'theme-window', guard: false });
+  await modal('Theme', (dlg, close) => dlg.append(textSizeField(), look, h('div', { class: 'dialog-actions' }, h('button', { type: 'button', class: 'big-btn', id: 'theme-done', on: { click: () => close() }, text: 'Done' }))), { full: true, id: 'theme-window', guard: false });
 }
 
 export async function settingsDialog() {

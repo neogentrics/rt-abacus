@@ -52,6 +52,7 @@ function onEvent({ name, info, status }) {
   if (name === 'locked' || name === 'idle-locked') {
     const lost = forms.holding(); // only the idle lock can get here with something typed: a lock asked for asks first
     for (const d of document.querySelectorAll('dialog[open]')) d.dispatchEvent(new Event('cancel', { cancelable: true })); // nothing of the books stays on the page
+    document.getElementById('notify').hidden = true; /* a notice about the books does not stay over the lock screen */
     state.books = null; state.rows = { rows: [], total: 0 }; state.recoveryKey = null; state.ui.screen = 'unlock'; state.ui.accountId = null; state.ui.text = ''; state.ui.view = 'tx'; state.ui.month = null;
     state.ui.message = name === 'idle-locked' ? `Locked after ${was?.idleMinutes ?? info.idleMinutes} minutes without use.${lost ? ' What was typed in an open form was not kept.' : ''}` : '';
     // The lock forgot the file's path on the screen's side; ask the app for the last file again, so the unlock screen knows it and whether a key is remembered.

@@ -34,7 +34,7 @@ first. Saving takes a few seconds. **Not now** skips it.
 **Using them.** On the unlock screen, choose **Answer my recovery questions**. Two of your five are asked. Capitals, spaces and punctuation in an answer do
 not matter. After a wrong answer two others are asked. When the books open, set a new passphrase.
 
-**Afterwards.** Once you have got in by the questions or the recovery key, you are asked to make your answers again: the same questions or new ones. Your
+**Afterwards.** Once you have got in by the questions or the recovery key, you are asked to make your answers again. Your five questions are filled in; keep them or pick others. Your
 old answers keep working until the new ones are saved.
 
 **What they cannot do.** They work only on the computer where you set them up, under your own sign-in. On a new or wiped computer, or with a copy of your

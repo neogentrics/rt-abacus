@@ -11,11 +11,12 @@ export const QUESTIONS_HINT = 'Five questions with your own answers. If you forg
 export async function questionsDialog({ mode = 'change' } = {}) {
   const info = state.info?.questions; if (!info || !state.info.keychain?.ok) return undefined;
   const list = (await call('questions.list')).questions;
+  const now = info.set ? (await call('questions.current')).questions.map((text) => list.indexOf(text)) : []; // filled in, so "the same five" needs no remembering
   const title = mode === 'redo' ? 'Answer your recovery questions again' : info.set ? 'Change your recovery questions' : 'Set up recovery questions';
   const lead = mode === 'redo' ? 'You got back in, so make your answers again: new answers to the same five, or five new questions. Until you save, the old answers still work.'
     : `${QUESTIONS_HINT} Capitals, spaces and punctuation do not matter. They do not work on a new or wiped computer: your recovery key still does.`;
   return modal(title, (dlg, close) => {
-    const pass = info.proved ? null : field('Your passphrase', h('input', { type: 'password', autocomplete: 'current-password', maxlength: '1000', id: 'q-pass' }), { hint: 'To show it is you.' });
+    const pass = info.proved ? null : field('Your passphrase', h('input', { type: 'password', autocomplete: 'current-password', maxlength: '1000' }), { hint: 'To show it is you.' });
     const rows = [0, 1, 2, 3, 4].map((n) => ({
       q: field(`Question ${n + 1}`, h('select', { class: 'q-pick' }, h('option', { value: '', text: 'Choose a question\u2026' }), ...list.map((text, i) => h('option', { value: String(i), text }))), { error: false }),
       a: field(`Your answer ${n + 1}`, h('input', { type: 'text', class: 'q-answer', autocomplete: 'off', spellcheck: 'false', maxlength: '200' }), { error: false }),
@@ -23,6 +24,7 @@ export async function questionsDialog({ mode = 'change' } = {}) {
     // a question already chosen in one row cannot be chosen in another
     const sync = () => { const taken = new Set(rows.map((r) => r.q.control.value).filter(Boolean)); for (const r of rows) for (const o of r.q.control.options) o.disabled = o.value !== '' && o.value !== r.q.control.value && taken.has(o.value); };
     for (const r of rows) r.q.control.addEventListener('change', sync);
+    rows.forEach((r, n) => { if (now[n] >= 0) r.q.control.value = String(now[n]); }); sync();
     const err = h('p', { class: 'field-error form-error', role: 'alert', id: 'q-error' }), busy = h('p', { class: 'fine', role: 'status', id: 'q-busy' });
     const later = h('button', { type: 'button', class: 'tb-btn', id: 'q-later', 'data-dismiss': '', on: { click: () => close() }, text: mode === 'new' ? 'Not now' : mode === 'redo' ? 'Ask me next time' : 'Cancel' });
     const save = h('button', { type: 'submit', class: 'big-btn', id: 'q-save', text: 'Save the questions' });

@@ -35,7 +35,7 @@ test('set up after making the books, then in by two answers, and a new passphras
   await session.lock();
   const { questions } = await session.askQuestions(target); assert.equal(questions.length, 2); assert.deepEqual((await session.askQuestions(target)).questions, questions, 'the same two until answered');
   await session.openByQuestions({ path: target, answers: reply(questions).map((a) => ` ${a.toUpperCase()}! `) });
-  assert.equal(session.state, 'unlocked'); assert.equal(session.info().forgot, true); assert.deepEqual(session.info().questions, { set: true, redo: true, proved: true });
+  assert.equal(session.state, 'unlocked'); assert.equal(session.info().forgot, true); assert.deepEqual(await session.currentQuestions(), PICKS.map((i) => QUESTIONS[i])); assert.deepEqual(session.info().questions, { set: true, redo: true, proved: true });
   await session.changePassphrase({ recovered: true, next: NEW }); assert.equal(session.info().forgot, false);
   assert.equal(await code(session.changePassphrase({ recovered: true, next: `${NEW}!` })), 'need_passphrase', 'only once');
   await session.lock();

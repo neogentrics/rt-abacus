@@ -167,6 +167,11 @@ class Session {
     this.asking.delete(id);
     return this.enter(target, bytes, dek, 'questions');
   }
+  // The five now set up, so that answering again can start from them. An empty list if they cannot be read: they are only a convenience.
+  async currentQuestions() {
+    this.need(); if (!this.questions) return [];
+    try { return (await this.questions.load(this.vault.fileId(this.file)))?.questions || []; } catch { return []; }
+  }
   markRedo() { try { this.questions?.markRedo(this.vault.fileId(this.file)); } catch { /* the answers that are there still work */ } }
   // Changing or removing the questions needs the passphrase, unless the person has just shown who they are (new books, a recovery).
   proveFor(passphrase) {

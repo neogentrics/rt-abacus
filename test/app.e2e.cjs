@@ -356,7 +356,7 @@ async function namedControls(where) {
     await win.getByLabel('Passphrase', { exact: true }).fill(PASS); await win.getByLabel('Type it again').fill(PASS); await win.click('#create-go'); await win.waitForSelector('.recovery-key');
     const groups = await win.$$eval('.rk-group', (g) => g.map((x) => x.textContent)); await win.getByLabel('Last group of the recovery key').fill(groups[groups.length - 1]); await win.click('#recovery-confirm');
 
-    await box.waitFor(); assert.match(await box.textContent(), /Set up recovery questions/); assert.equal(await win.locator('#q-pass').count(), 0, 'the passphrase was just chosen: it is not asked for');
+    await box.waitFor(); assert.match(await box.textContent(), /Set up recovery questions/); assert.equal(await box.getByLabel('Your passphrase').count(), 0, 'the passphrase was just chosen: it is not asked for');
     assert.equal(await win.textContent('#q-later'), 'Not now'); await shot('40-questions-setup'); await namedControls('recovery questions'); await seenInSmallWindow('#q-save');
     await win.click('#q-save'); await win.waitForFunction(() => /Choose all five/.test(document.getElementById('q-error').textContent));
     await choose({ ...first, answers: ['same', 'same', 'other', 'words', 'here'] }); assert.equal(await box.locator('.q-pick').nth(1).locator('option[value="0"]').isDisabled(), true, 'a question cannot be chosen twice');
@@ -369,14 +369,15 @@ async function namedControls(where) {
     await answer(two.map((q) => ` ${first.answers[first.picks.indexOf(QUESTIONS.indexOf(q))].toUpperCase()}. `));
     const pass = win.locator('#passphrase-window'); await pass.waitFor(); assert.match(await pass.textContent(), /Set a new passphrase[\s\S]*recovery questions/); await shot('42-new-passphrase-after-questions');
     await pass.getByLabel('New passphrase').fill(NEW); await pass.getByLabel('Type the new one again').fill(NEW); await win.click('#change-go'); await win.waitForSelector('#passphrase-window', { state: 'detached' });
-    await box.waitFor(); assert.match(await box.textContent(), /again[\s\S]*old answers still work/); await shot('43-questions-again'); await win.click('#q-later'); await gone();
+    await box.waitFor(); assert.match(await box.textContent(), /again[\s\S]*old answers still work/);
+    assert.deepEqual(await box.locator('.q-pick').evaluateAll((all) => all.map((s) => Number(s.value))), first.picks, 'the five now set up are filled in'); assert.equal(await box.locator('.q-answer').first().inputValue(), '', 'never the answers'); await shot('43-questions-again'); await win.click('#q-later'); await gone();
 
     await lock(); await openWith(NEW); await box.waitFor(); await choose(then); await win.click('#q-save'); await gone(); // left for later, so asked at the next opening
     await lock(); await openWith(NEW); await win.waitForTimeout(600); assert.equal(await box.count(), 0, 'answered: not asked again');
 
     await win.click('#open-settings'); assert.match(await win.textContent('#questions-setup'), /^Change recovery questions/); await win.locator('#questions-setup').scrollIntoViewIfNeeded(); await shot('44-preferences-questions'); await win.click('#questions-setup');
-    await box.waitFor(); await win.fill('#q-pass', 'not the passphrase at all'); await win.click('#q-off'); await win.waitForFunction(() => /Wrong passphrase/.test(document.getElementById('q-error').textContent));
-    await win.fill('#q-pass', NEW); await win.click('#q-off'); await gone();
+    await box.waitFor(); await box.getByLabel('Your passphrase').fill('not the passphrase at all'); await win.click('#q-off'); await win.waitForFunction(() => /Wrong passphrase/.test(document.getElementById('q-error').textContent));
+    await box.getByLabel('Your passphrase').fill(NEW); await win.click('#q-off'); await gone();
     await lock(); assert.equal(await win.locator('#use-questions').count(), 0, 'turned off: not offered');
     await win.getByRole('button', { name: 'Choose another file' }).click(); await win.locator('.recent-item', { hasText: path.basename(books) }).click(); await win.waitForSelector('#unlock-go'); await openWith(PASS); await pastChooser();
   });

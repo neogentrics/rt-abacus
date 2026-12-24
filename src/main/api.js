@@ -165,6 +165,7 @@ function createApi({ session, settings, dialogs, money, L, vault, currencies = [
     },
     // ----- recovery questions -----
     'questions.list': (a) => { new Args(a, 'questions.list').done(); return { questions: QUESTIONS }; },
+    'questions.current': async (a) => { new Args(a, 'questions.current').done(); return { questions: await session.currentQuestions() }; },
     'questions.ask': (a) => { new Args(a, 'questions.ask').done(); if (!chosen) throw new AppError('bad_request', 'Choose a file first.'); return session.askQuestions(chosen); },
     'questions.save': (a) => {
       const A = new Args(a, 'questions.save'), passphrase = secret(A, 'passphrase', { optional: true, empty: true }), picks = A.list('picks', 5), answers = A.list('answers', 5); A.done();

@@ -1,5 +1,6 @@
 // RT Abacus: starting up, choosing which screen to show, and keeping what is on it fresh.
 import { h, clear, call, $, announce, modal, notify, forms, formHooks } from './dom.js';
+import { aboutDialog } from './about.js';
 import { state, hooks } from './state.js';
 import { welcomeScreen, createScreen, unlockScreen, recoveryScreen } from './welcome.js';
 import { workspaceScreen } from './workspace.js';
@@ -52,6 +53,7 @@ function onEvent({ name, info, status }) {
   if (name === 'locked' || name === 'idle-locked') {
     const lost = forms.holding(); // only the idle lock can get here with something typed: a lock asked for asks first
     for (const d of document.querySelectorAll('dialog[open]')) d.dispatchEvent(new Event('cancel', { cancelable: true })); // nothing of the books stays on the page
+    document.getElementById('notify').hidden = true; /* a notice about the books does not stay over the lock screen */
     state.books = null; state.rows = { rows: [], total: 0 }; state.recoveryKey = null; state.ui.screen = 'unlock'; state.ui.accountId = null; state.ui.text = ''; state.ui.view = 'tx'; state.ui.month = null;
     state.ui.message = name === 'idle-locked' ? `Locked after ${was?.idleMinutes ?? info.idleMinutes} minutes without use.${lost ? ' What was typed in an open form was not kept.' : ''}` : '';
     // The lock forgot the file's path on the screen's side; ask the app for the last file again, so the unlock screen knows it and whether a key is remembered.
@@ -96,6 +98,7 @@ function onMenu(cmd) {
   if (cmd === 'update-check') { checkForUpdates().then((m) => modal('Check for updates', (dlg, close) => { dlg.append(h('p', { role: 'status', text: m }), h('div', { class: 'dialog-actions' }, h('button', { type: 'button', class: 'big-btn', id: 'update-dialog-close', on: { click: () => close() }, text: 'Close' }))); })); return; }
   if (cmd === 'notice') { noticeDialog(false); return; }
   if (cmd === 'help') { helpDialog(); return; }
+  if (cmd === 'about') { aboutDialog(); return; }
   if (state.info?.state === 'unlocked' && !state.info.recoveryPending) { current?.menu?.(cmd); return; }
   if (state.info?.state !== 'unlocked') { if (cmd === 'new') { state.ui.screen = 'create'; render(); } else if (cmd === 'open') $('#open-books')?.click(); }
 }

@@ -1,6 +1,6 @@
 # Getting started
 
-RT Abacus keeps your money records in one file on your own computer. Only your passphrase, or your recovery key, opens it.
+RT Abacus keeps your money records in one file on your own computer. Your passphrase opens it. So does your recovery key, or your recovery questions if you set them up.
 
 ## Make your books
 
@@ -10,6 +10,7 @@ RT Abacus keeps your money records in one file on your own computer. Only your p
 4. Choose where to keep the file.
 5. Type a passphrase of at least 12 characters, twice. A few ordinary words with spaces is easy to remember and hard to guess.
 6. Write down or print your **recovery key**, then type its last group to show you have it.
+7. If you like, pick five **recovery questions**: a third way in, on this computer only. **Not now** skips it.
 
 ## Add your accounts
 

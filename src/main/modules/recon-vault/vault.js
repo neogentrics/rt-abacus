@@ -113,7 +113,8 @@ function parseHead(file) {
   return { fh: file.subarray(0, FH_LEN), base: file.subarray(PAYLOAD_OFFSET - BASE_LEN, PAYLOAD_OFFSET), kdfRaw: file.subarray(FH_LEN, SLOTS_OFF), slots: [0, 1].map((i) => file.subarray(SLOTS_OFF + i * SLOT_LEN, SLOTS_OFF + (i + 1) * SLOT_LEN)) };
 }
 
-// Find the file key from a secret: { passphrase } or { recoveryKey }. Does the slow key work only after the settings pass the limits.
+// Find the file key from a secret: { passphrase }, { recoveryKey } or { key } (a file key already in hand, from the answers below).
+// Does the slow key work only after the settings pass the limits.
 function unlock(file, secret) {
   const { fh, kdfRaw, slots } = parseHead(file);
   let dek = null;
@@ -122,6 +123,8 @@ function unlock(file, secret) {
     if (slots[0][0] === 1) dek = openSlot(slots[0], passKek(secret.passphrase, params, salt), fh, kdfRaw);
   } else if (secret.recoveryKey !== undefined) {
     if (slots[1][0] === 2) dek = openSlot(slots[1], recoveryKek(recoveryBytes(secret.recoveryKey), fh), fh, kdfRaw);
+  } else if (secret.key !== undefined) {
+    if (keyMatches(file, secret.key)) dek = Buffer.from(secret.key); // a copy: the caller wipes what it is given
   } else throw new VaultError('no_secret');
   if (!dek) throw new VaultError('wrong_secret', 'wrong passphrase or recovery key, or the key section of the file is damaged');
   return dek;
@@ -183,6 +186,59 @@ function rotateRecovery(file, dek) {
 // The 16 random bytes that name this file for as long as it exists (hex). Survives saves and passphrase changes.
 const fileId = (file) => parseHead(file).fh.subarray(8, 24).toString('hex');
 
+// ----- a third way in: five answers, any two of them -----
+// The file key sealed ten times, once under each pair of answers. Kept by the app, apart from the locked file, and useless without
+// two right answers. Two answers are far easier to guess than a passphrase: the app must also lock this to the computer (the
+// operating system's protected store), so that a copy taken elsewhere cannot be guessed at.
+//   head   24 bytes  "RTRA", format (1), 3 zero bytes, the 16-byte id of the file the key opens
+//   KDF    24 bytes  as in the file: scrypt settings and a salt of its own
+//   slots 10 x 61    type 3, nonce, the file key sealed; one for each pair in PAIRS, in that order
+const ANSWERS = Object.freeze({ COUNT: 5, FORMAT: 1, MIN: 2 });
+const PAIRS = Object.freeze([[0, 1], [0, 2], [0, 3], [0, 4], [1, 2], [1, 3], [1, 4], [2, 3], [2, 4], [3, 4]].map((p) => Object.freeze(p)));
+const A_MAGIC = Buffer.from('RTRA', 'latin1'), A_HEAD = 24, A_LEN = A_HEAD + KDF_LEN + PAIRS.length * SLOT_LEN;
+// What counts in an answer: letters and digits. Capitals, spaces and punctuation do not. FROZEN for format 1: changing it locks people out.
+const tidyAnswer = (text) => String(text ?? '').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}\p{M}]+/gu, '');
+const pairKek = (a, b, params, salt) => new Promise((resolve, reject) => crypto.scrypt(Buffer.from(`rtab answers v1\0${a}\0${b}`, 'utf8'), salt, 32,
+  { N: 2 ** params.logN, r: params.r, p: params.p, maxmem: LIMITS.memoryCap + 64 * 1024 * 1024 }, (e, key) => (e ? reject(e) : resolve(key))));
+const answerAad = (head, kdf, pair) => Buffer.concat([head, kdf, Buffer.from([3, pair])]);
+function parseAnswers(blob) {
+  if (!Buffer.isBuffer(blob) || blob.length < A_HEAD || !blob.subarray(0, 4).equals(A_MAGIC)) throw new VaultError('not_vault', 'not a set of answers');
+  if (blob[4] > ANSWERS.FORMAT) throw new VaultError('too_new', 'made by a newer version of the app');
+  if (blob[4] !== ANSWERS.FORMAT || blob.length !== A_LEN) throw new VaultError('damaged', 'the set of answers is incomplete');
+  const head = blob.subarray(0, A_HEAD), kdf = blob.subarray(A_HEAD, A_HEAD + KDF_LEN);
+  return { head, kdf, id: head.subarray(8, 24).toString('hex'), slot: (i) => blob.subarray(A_HEAD + KDF_LEN + i * SLOT_LEN, A_HEAD + KDF_LEN + (i + 1) * SLOT_LEN) };
+}
+const answersFileId = (blob) => parseAnswers(blob).id;
+
+// Ten slow key steps, two at a time and off the main thread. `answers` are the five as typed, in the order of their questions.
+async function sealAnswers(dek, id, answers, params = DEFAULT_PARAMS) {
+  if (!Buffer.isBuffer(dek) || dek.length !== 32) throw new VaultError('wrong_key');
+  if (typeof id !== 'string' || !/^[0-9a-f]{32}$/.test(id)) throw new VaultError('not_vault');
+  if (!paramsOk(params)) throw new VaultError('bad_params');
+  const tidy = Array.isArray(answers) && answers.length === ANSWERS.COUNT ? answers.map(tidyAnswer) : null;
+  if (!tidy || tidy.some((a) => [...a].length < ANSWERS.MIN || a.length > 1000)) throw new VaultError('bad_answers', 'five answers of at least two letters or digits');
+  const key = Buffer.from(dek), head = Buffer.alloc(A_HEAD), salt = crypto.randomBytes(16), kdf = kdfBlock(params, salt), slots = [];
+  A_MAGIC.copy(head); head[4] = ANSWERS.FORMAT; Buffer.from(id, 'hex').copy(head, 8);
+  const one = async (i) => {
+    const kek = await pairKek(tidy[PAIRS[i][0]], tidy[PAIRS[i][1]], params, salt), nonce = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', kek, nonce, { authTagLength: TAG });
+    c.setAAD(answerAad(head, kdf, i)); const slot = Buffer.concat([Buffer.from([3]), nonce, c.update(key), c.final(), c.getAuthTag()]); kek.fill(0); slots[i] = slot;
+  };
+  try { for (let i = 0; i < PAIRS.length; i += 2) await Promise.all([one(i), one(i + 1)]); } finally { key.fill(0); }
+  return Buffer.concat([head, kdf, ...slots]);
+}
+// The file key, from the two answers of pair number `pair` (in the order of PAIRS). The caller still checks it opens the file (keyMatches).
+async function openAnswers(blob, pair, answers) {
+  const { head, kdf, slot } = parseAnswers(blob);
+  if (!Number.isInteger(pair) || pair < 0 || pair >= PAIRS.length || !Array.isArray(answers) || answers.length !== 2) throw new VaultError('no_secret');
+  const { params, salt } = readKdf(kdf), [a, b] = answers.map(tidyAnswer), s = slot(pair);
+  const kek = await pairKek(a, b, params, salt);
+  try {
+    const d = crypto.createDecipheriv('aes-256-gcm', kek, s.subarray(1, 13), { authTagLength: TAG });
+    d.setAAD(answerAad(head, kdf, pair)); d.setAuthTag(s.subarray(45, 61));
+    return Buffer.concat([d.update(s.subarray(13, 45)), d.final()]);
+  } catch { throw new VaultError('wrong_secret', 'those answers do not open it'); } finally { kek.fill(0); }
+}
+
 // ----- saving: write a new file beside the old one, check it, then swap. The path always holds a whole file. -----
 function saveAtomic(target, bytes, { fs = fsReal, verify, keep = 3, platform = process.platform } = {}) {
   const tmp = `${target}.tmp-${crypto.randomBytes(4).toString('hex')}`;
@@ -207,4 +263,4 @@ function cleanTemps(target, fs = fsReal) {
   return n;
 }
 
-module.exports = { VaultError, PAYLOAD_OFFSET, LAYOUT, DEFAULT_PARAMS, LIMITS, newRecoveryKey, seal, unlock, readPayload, open, verifyRecovery, changePassphrase, keyMatches, resave, rotateRecovery, fileId, saveAtomic, cleanTemps };
+module.exports = { VaultError, PAYLOAD_OFFSET, LAYOUT, DEFAULT_PARAMS, LIMITS, newRecoveryKey, seal, unlock, readPayload, open, verifyRecovery, changePassphrase, keyMatches, resave, rotateRecovery, fileId, saveAtomic, cleanTemps, ANSWERS, PAIRS, tidyAnswer, sealAnswers, openAnswers, answersFileId };

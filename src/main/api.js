@@ -8,6 +8,8 @@
 const crypto = require('node:crypto');
 const path = require('node:path');
 const { AppError } = require('./session');
+const { QUESTIONS } = require('./questions');
+const SUPPORT_PAGE = 'https://www.patreon.com/ReconTowersSoftware';
 const { currencyCommands } = require('./currency-api');
 const { billCommands } = require('./bills-api');
 const { jobCommands } = require('./jobs-api');
@@ -48,6 +50,7 @@ function createApi({ session, settings, dialogs, money, L, vault, currencies = [
   const peek = (token) => { const g = grants.get(token); if (!g || g.until < now().getTime()) throw new AppError('bad_request', 'That file choice has expired. Choose it again.'); return g.path; };
   const take = (token) => { const p = peek(token); grants.delete(token); return p; }; // spent when it is used; a creation that fails (a weak passphrase) does not spend it
   const secret = (A, k, opt) => { const v = A.str(k, { max: LIMIT.secret, ...opt }); return v; };
+  const isSecret = (v) => typeof v === 'string' && v.length <= LIMIT.secret;
   const dec = new Intl.NumberFormat(locale).formatToParts(1.5).find((p) => p.type === 'decimal')?.value || '.';
   const plainText = (minor, currency) => money.toMajorString(minor < 0n ? -minor : minor, currency).replace('.', dec); // an amount as the person would type it, without grouping
   const parse = (text, currency, { signed = false } = {}) => {
@@ -151,13 +154,26 @@ function createApi({ session, settings, dialogs, money, L, vault, currencies = [
       const A = new Args(a, 'file.choose'), token = A.str('token', { max: 64, optional: true }), recent = A.int('recent', { min: 0, max: 20, optional: true }); A.done();
       let p; if (token) p = take(token); else if (recent !== undefined) { p = settings.get().recent[recent]; if (!p) throw new AppError('bad_request', 'That recent file is gone from the list.'); } else throw new AppError('bad_request', 'Choose a file.');
       let remembered = false; try { remembered = Boolean(session.keychain && session.keychain.has(vault.fileId(fsApi.readFileSync(p)))); } catch { /* unreadable: the open step says why */ }
-      chosen = p; return { name: path.basename(p), remembered };
+      let questions = false; try { questions = Boolean(session.questions && session.keychain?.status().ok && session.questions.state(vault.fileId(fsApi.readFileSync(p))).set); } catch { /* the same */ }
+      chosen = p; return { name: path.basename(p), remembered, questions };
     },
     'file.open': async (a) => {
-      const A = new Args(a, 'file.open'), passphrase = secret(A, 'passphrase', { optional: true, empty: true }), recoveryKey = secret(A, 'recoveryKey', { optional: true }), remembered = A.bool('remembered'); A.done();
+      const A = new Args(a, 'file.open'), passphrase = secret(A, 'passphrase', { optional: true, empty: true }), recoveryKey = secret(A, 'recoveryKey', { optional: true }), answers = A.list('answers', 2, { optional: true }), remembered = A.bool('remembered'); A.done();
       if (!chosen) throw new AppError('bad_request', 'Choose a file first.');
-      const info = await session.open({ path: chosen, passphrase, recoveryKey, remembered }); settings.addRecent(chosen); session.setIdleMinutes(settings.get().idleMinutes); return info;
+      if (answers !== undefined && (answers.length !== 2 || !answers.every(isSecret))) throw new AppError('bad_request', 'Answer both questions.');
+      const info = answers !== undefined ? await session.openByQuestions({ path: chosen, answers }) : await session.open({ path: chosen, passphrase, recoveryKey, remembered });
+      settings.addRecent(chosen); session.setIdleMinutes(settings.get().idleMinutes); return info;
     },
+    // ----- recovery questions -----
+    'questions.list': (a) => { new Args(a, 'questions.list').done(); return { questions: QUESTIONS }; },
+    'questions.current': async (a) => { new Args(a, 'questions.current').done(); return { questions: await session.currentQuestions() }; },
+    'questions.ask': (a) => { new Args(a, 'questions.ask').done(); if (!chosen) throw new AppError('bad_request', 'Choose a file first.'); return session.askQuestions(chosen); },
+    'questions.save': (a) => {
+      const A = new Args(a, 'questions.save'), passphrase = secret(A, 'passphrase', { optional: true, empty: true }), picks = A.list('picks', 5), answers = A.list('answers', 5); A.done();
+      if (!answers.every(isSecret)) throw new AppError('bad_request', 'An answer is too long.');
+      return session.saveQuestions({ passphrase, picks, answers, list: QUESTIONS });
+    },
+    'questions.remove': (a) => { const A = new Args(a, 'questions.remove'), passphrase = secret(A, 'passphrase', { optional: true, empty: true }); A.done(); return session.removeQuestions({ passphrase }); },
     // The last three versions the safe save keeps beside the file, and putting one back (the old file is kept, never deleted).
     'backups.list': (a) => { new Args(a, 'backups.list').done(); if (!chosen) throw new AppError('bad_request', 'Choose a file first.'); return session.backups(chosen); },
     'backups.restore': async (a) => {
@@ -190,14 +206,14 @@ function createApi({ session, settings, dialogs, money, L, vault, currencies = [
 
     // ----- keys -----
     'passphrase.strength': (a) => { const A = new Args(a, 'passphrase.strength'), p = secret(A, 'passphrase', { empty: true }); A.done(); const { strength, passphraseProblem } = require('./session'); return { ...strength(p), problem: p ? passphraseProblem(p)?.message || null : null }; },
-    'passphrase.change': async (a) => { const A = new Args(a, 'passphrase.change'), current = secret(A, 'current', { optional: true, empty: true }), recoveryKey = secret(A, 'recoveryKey', { optional: true }), next = secret(A, 'next'); A.done(); if ((current === undefined) === (recoveryKey === undefined)) throw new AppError('bad_request', 'Type your current passphrase or your recovery key.'); return session.changePassphrase({ current, recoveryKey, next }); },
+    'passphrase.change': async (a) => { const A = new Args(a, 'passphrase.change'), current = secret(A, 'current', { optional: true, empty: true }), recoveryKey = secret(A, 'recoveryKey', { optional: true }), recovered = A.bool('recovered'), next = secret(A, 'next'); A.done(); if ([current !== undefined, recoveryKey !== undefined, recovered].filter(Boolean).length !== 1) throw new AppError('bad_request', 'Type your current passphrase or your recovery key.'); return session.changePassphrase({ current, recoveryKey, recovered, next }); },
     'recovery.get': (a) => { new Args(a, 'recovery.get').done(); return { recoveryKey: session.recoveryKeyOnce() }; },
     'recovery.confirm': (a) => { const A = new Args(a, 'recovery.confirm'), tail = A.str('tail', { max: 20 }); A.done(); return session.confirmRecovery({ tail }); },
     'recovery.check': (a) => { const A = new Args(a, 'recovery.check'), k = secret(A, 'recoveryKey'); A.done(); return session.checkRecovery({ recoveryKey: k }); },
     'recovery.renew': async (a) => { const A = new Args(a, 'recovery.renew'), p = secret(A, 'passphrase'); A.done(); return session.newRecoveryKey({ passphrase: p }); },
     'recovery.saveText': async (a) => {
       new Args(a, 'recovery.saveText').done(); const key = session.recoveryKeyOnce(); if (!key) throw new AppError('bad_request', 'There is no recovery key waiting to be saved.');
-      const text = `RT Abacus recovery key\r\n\r\nFile: ${path.basename(session.path)}\r\nMade: ${today()}\r\n\r\n${key}\r\n\r\nThis key opens the file if you forget your passphrase. Anyone who has it can open the file. Keep it on paper or on a drive that is not kept with the file.\r\nIf you lose both the passphrase and this key, nobody can open the file, including us.\r\n`;
+      const text = `RT Abacus recovery key\r\n\r\nFile: ${path.basename(session.path)}\r\nMade: ${today()}\r\n\r\n${key}\r\n\r\nThis key opens the file if you forget your passphrase. Anyone who has it can open the file. Keep it on paper or on a drive that is not kept with the file.\r\nIf you lose both the passphrase and this key, only recovery questions set up on your own computer can open the file. Without those, nobody can, including us.\r\n`;
       let saved; try { saved = await dialogs.saveText('RT Abacus recovery key.txt', text); } catch (e) { throw new AppError('save_failed', e.code === 'is_books' ? e.message : 'The key could not be saved there. Try another folder or name.'); }
       return { saved: Boolean(saved) };
     },
@@ -321,6 +337,8 @@ function createApi({ session, settings, dialogs, money, L, vault, currencies = [
       return notes;
     },
     'whatsNew.openOnline': async (a) => { new Args(a, 'whatsNew.openOnline').done(); await openPage('https://github.com/neogentrics/rt-abacus/blob/main/CHANGELOG.md'); return true; },
+    // Help, About: the support page, in the person's own browser. The address is the app's own; the screen cannot choose it.
+    'support.open': async (a) => { new Args(a, 'support.open').done(); await openPage(SUPPORT_PAGE); return true; },
     'update.openPage': async (a) => { new Args(a, 'update.openPage').done(); if (!updates) return false; await openPage(updates.pageUrl()); return true; },
   };
   const cx = currencyCommands({ Args, AppError, ledgerOf, positive, money, rates, settings, openPage, locale, today });

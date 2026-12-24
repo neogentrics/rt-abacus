@@ -11,10 +11,10 @@
       }
     },
     "recon-vault": {
-      "tag": "v0.4.0",
-      "commit": "6b86a2dc485c7a24c562af924514bd6fd490d904",
+      "tag": "v0.5.0",
+      "commit": "399ae602cd12aa1cae6c0fbae35f0eb84a537696",
       "files": {
-        "vault.js": "9c467f8eb1ae2ef2284eabfb4781a60250087bd72530443afdea927a12869c49"
+        "vault.js": "aebf94a95e9c55c8c1ff698d9832c4c5bc0a9d355c19b2f857c859cc05c85271"
       }
     },
     "recon-ledger": {
@@ -66,5 +66,5 @@
       }
     }
   },
-  "hash": "0aa2f95e138650fa7bb7d3e85948d57e0b76d49b0943320e217c7f5ef7ec233e"
+  "hash": "7317685b4b2ca7cef78e4bb32c11fa901f029d29570b09aa66bde60bde65494b"
 }

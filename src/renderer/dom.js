@@ -26,7 +26,7 @@ export function announce(message) { const live = document.getElementById('live')
 export function notify(message) { const box = document.getElementById('notify'); box.querySelector('p').textContent = message; box.querySelector('button').onclick = () => { box.hidden = true; }; box.hidden = false; announce(message); }
 
 /** Ask the app for something. Throws ApiError (with .code, .message, .tries) when it says no. */
-export class ApiError extends Error { constructor(r) { super(r.message || 'Something went wrong.'); this.code = r.code; this.tries = r.tries; } }
+export class ApiError extends Error { constructor(r) { super(r.message || 'Something went wrong.'); this.code = r.code; this.tries = r.tries; this.questions = r.questions; } }
 export async function call(name, args = {}) {
   const r = await window.abacus.call(name, args);
   if (!r || r.ok !== true) throw new ApiError(r || { code: 'error', message: 'Something went wrong.' });

@@ -24,8 +24,11 @@ function fakeTimers() {
   };
 }
 function fakeKeychain({ ok = true } = {}) {
-  const map = new Map();
-  return { status: () => (ok ? { ok: true, reason: '' } : { ok: false, reason: 'No protected store here.' }), has: (id) => map.has(id), store: async (id, key) => { map.set(id, Buffer.from(key)); }, load: async (id) => (map.has(id) ? Buffer.from(map.get(id)) : null), remove: (id) => map.delete(id), map };
+  const map = new Map(), own = require('node:crypto').randomBytes(32); // each pretend computer locks with its own key
+  const box = (decrypt, iv, bytes) => { const c = require('node:crypto')[decrypt ? 'createDecipheriv' : 'createCipheriv']('aes-256-ctr', own, iv); return Buffer.concat([c.update(bytes), c.final()]); };
+  const seal = async (text) => { const iv = require('node:crypto').randomBytes(16); return Buffer.concat([iv, box(false, iv, Buffer.from(`ok:${text}`))]); };
+  const unseal = async (sealed) => { const text = box(true, sealed.subarray(0, 16), sealed.subarray(16)).toString(); if (!text.startsWith('ok:')) throw new Error('not sealed here'); return text.slice(3); };
+  return { seal, unseal, status: () => (ok ? { ok: true, reason: '' } : { ok: false, reason: 'No protected store here.' }), has: (id) => map.has(id), store: async (id, key) => { map.set(id, Buffer.from(key)); }, load: async (id) => (map.has(id) ? Buffer.from(map.get(id)) : null), remove: (id) => map.delete(id), map };
 }
 function makeSession(over = {}) {
   const events = [], timers = over.timers || fakeTimers(), waits = [];

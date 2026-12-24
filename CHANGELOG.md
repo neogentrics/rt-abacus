@@ -7,6 +7,26 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 Nothing yet. The roadmap lists what is planned.
 
+## [0.13.0] - 2026-12-24
+
+### In short
+
+- A third way back in: five recovery questions with your own answers. If you forget your passphrase, any two of them open your books.
+- They work only on the computer where you set them up, and you can skip them.
+- Help, About has a **Support us on Patreon** button.
+
+### Added
+
+- **Support us on Patreon** in Help, About. It opens our Patreon page in your web browser; nothing in the app depends on it. About is now a window in the app, the same size as Preferences and Help.
+
+- Recovery questions. Pick five from a list of 31 when you make your books (**Not now** skips it), or later in Preferences. On the unlock screen, **Answer my recovery questions** asks two of the five, and a different pair after a wrong answer. Capitals, spaces and punctuation do not matter. Answers are never stored.
+- After getting in by the questions or by your recovery key, you set a new passphrase and are asked to make your answers again. The old answers keep working until the new ones are saved.
+- The questions are locked to your computer's own protected store as well as to your answers, so a copy of your files taken elsewhere cannot be guessed at. They do not help on a new or wiped computer (your recovery key does), and they are not offered on a Linux desktop with no keyring.
+
+### Changed
+
+- The shared locked file is now recon-vault 0.5.0. Your books file is not changed by this: books made before open as they did.
+
 ## [0.12.4] - 2026-12-24
 
 ### In short

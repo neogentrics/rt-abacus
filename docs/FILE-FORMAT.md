@@ -37,6 +37,25 @@ Everything is AES-256-GCM.
 A save writes a new file beside the old one, reads it back and opens it, and only then swaps it in. The last three saves stay beside
 it as `name.rtlg.bak1` to `.bak3`, in the same format. Container version 1 was never used and is refused.
 
+## Recovery questions (`recovery/<file id>.rtrq`, set format 1)
+
+A separate file in the app's own folder, one for each set of books, only where the person set questions up. The books file does not change.
+
+`{ "format": 1, "redo": false, "sealed": "<base64>" }`. `redo` means the answers are to be made again after a recovery.
+
+`sealed` is locked by the computer's protected store (Windows DPAPI, the macOS Keychain, a Linux keyring), so it opens only for that person on
+that computer. Inside is `{ "questions": [five texts], "answers": "<base64>" }`, and `answers` is:
+
+| Part | Length | Holds |
+|---|---|---|
+| Header | 24 | `RTRA`, set format (1), 3 zero bytes, the 16-byte file id of the books |
+| Key settings | 24 | as in the locked file, with a salt of its own |
+| Ten slots | 10 x 61 | type (3), 12-byte nonce, the books' file key sealed, one for each pair of the five answers in the order 1+2, 1+3, ... 4+5 |
+
+- **Answer:** Unicode NFKC, lower case, then everything that is not a letter, a number or a mark is removed.
+- **Pair key:** scrypt of `rtab answers v1`, a zero byte, the first answer, a zero byte, the second, with the settings and salt above, 32 bytes.
+- **Slot check data:** header, key settings, 3, the pair's number (0 to 9).
+
 ## The books (books version 3)
 
 The decrypted chunks, joined, are one JSON object in UTF-8:

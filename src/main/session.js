@@ -14,10 +14,13 @@
 //  - Wrong passphrases are slowed down: the first three tries are free, then each wait doubles up to eight seconds, per file.
 //  - After a set time with no activity the books lock themselves. Locking zeroes the file key and drops the books.
 //  - A new file's recovery key is shown once. The books stay locked-for-leaving until the person confirms they have it.
+//  - Recovery questions (questions.js) are a third way in. After getting in by them or by the recovery key, a new passphrase can be
+//    set without the old one, and the answers are asked to be made again.
 //  - "Remember on this PC" keeps the FILE KEY (not the passphrase) in the operating system's own protected store, only where that
 //    store is real; it is revoked when the passphrase changes.
 //  - The first thing on a bad file is a plain sentence, never a stack trace.
 
+const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -46,12 +49,15 @@ function passphraseProblem(passphrase) {
 const normalizeRecoveryTail = (s) => String(s ?? '').toUpperCase().replace(/[\s-]/g, '').replace(/0/g, 'O').replace(/1/g, 'I').replace(/8/g, 'B');
 
 class Session {
-  constructor({ vault, L, money, schedule, fsApi = fs, keychain = null, now = Date.now, wait = (ms) => new Promise((r) => setTimeout(r, ms)), timers = { set: setTimeout, clear: clearTimeout },
+  constructor({ vault, L, money, schedule, fsApi = fs, keychain = null, questions = null, pick = (n) => crypto.randomInt(n), now = Date.now, wait = (ms) => new Promise((r) => setTimeout(r, ms)), timers = { set: setTimeout, clear: clearTimeout },
     params, onEvent = () => {}, idleMs = DEFAULT_IDLE_MS, saveDelayMs = 250 }) {
-    Object.assign(this, { vault, L, money, schedule, fs: fsApi, keychain, now, wait, timers, params: params || vault.DEFAULT_PARAMS, onEvent, idleMs, saveDelayMs });
+    Object.assign(this, { vault, L, money, schedule, fs: fsApi, keychain, questions, pick, now, wait, timers, params: params || vault.DEFAULT_PARAMS, onEvent, idleMs, saveDelayMs });
     this.state = 'locked'; this.path = null; this.file = null; this.dek = null; this.ledger = null; this.pendingRecovery = null;
     this.dirty = false; this.saveTimer = null; this.idleTimer = null; this.failures = new Map(); this.lastSaveError = null; this.lastSaved = null;
     this.before = null; this.steps = []; // for undo: the books as they were before each change, in memory only, gone on lock
+    this.forgot = false; // got in by a recovery and no new passphrase yet: one may be set without the old
+    this.proved = false; // the person showed who they are in a way that lets the questions be set without typing the passphrase again
+    this.asking = new Map(); // per set of books: which pair is being asked, and which have been answered wrongly
   }
 
   // ---------- what a screen may know ----------
@@ -59,7 +65,8 @@ class Session {
     const unlocked = this.state === 'unlocked';
     return { state: this.state, path: unlocked ? this.path : null, fileName: unlocked ? path.basename(this.path) : null, revision: unlocked ? this.ledger.revision : null, dirty: this.dirty, saveError: this.lastSaveError,
       recoveryPending: Boolean(this.pendingRecovery), remembered: unlocked ? this.isRemembered() : false, idleMinutes: Math.round(this.idleMs / 60000), lastSaved: this.lastSaved,
-      keychain: this.keychain ? this.keychain.status() : { ok: false, reason: 'No protected store on this computer.' } };
+      keychain: this.keychain ? this.keychain.status() : { ok: false, reason: 'No protected store on this computer.' },
+      questions: unlocked && this.questions ? { ...this.questions.state(this.vault.fileId(this.file)), proved: this.proved } : null, forgot: unlocked && this.forgot };
   }
   need() { if (this.state !== 'unlocked') throw new AppError('locked', 'The books are locked.'); return this.ledger; }
   isRemembered() { try { return Boolean(this.keychain && this.keychain.has(this.vault.fileId(this.file))); } catch { return false; } }
@@ -78,7 +85,7 @@ class Session {
       this.vault.saveAtomic(target, sealed.file, { fs: this.fs, verify: (b) => { if (!this.vault.open(b, { recoveryKey: sealed.recoveryKey }).equals(ledger.toBytes())) throw new Error('the new file did not read back'); } });
     } catch (e) { dek.fill(0); throw this.friendly(e); }
     Object.assign(this, { state: 'unlocked', path: target, file: sealed.file, dek, ledger, pendingRecovery: sealed.recoveryKey, dirty: false, lastSaved: this.now() });
-    this.forgetSteps(); this.before = ledger.toBytes();
+    this.forgetSteps(); this.before = ledger.toBytes(); this.forgot = false; this.proved = true;
     if (remember) this.remember(true).then(() => this.onEvent('remembered'), () => this.onEvent('remember-failed')); // the store may ask the person something: the books do not wait
     this.touch(); this.onEvent('opened'); return { recoveryKey: sealed.recoveryKey, info: this.info() };
   }
@@ -88,8 +95,7 @@ class Session {
     if (typeof target !== 'string') throw new AppError('bad_path', 'No file chosen.');
     const tries = this.failures.get(target) || 0;
     if (tries >= 3 && !remembered) await this.wait(Math.min(500 * 2 ** (tries - 3), 8000));
-    let bytes; try { const size = this.fs.statSync(target).size; if (size > this.vault.LIMITS.maxFile) throw new AppError('too_big', 'That file is too large to be one of ours.'); bytes = this.fs.readFileSync(target); }
-    catch (e) { if (e instanceof AppError) throw e; throw new AppError('unreadable', e.code === 'ENOENT' ? 'That file is not there any more. Has it been moved?' : `That file could not be read (${e.code || 'error'}).`); }
+    const bytes = this.read(target);
     let dek;
     try {
       if (remembered) {
@@ -100,12 +106,99 @@ class Session {
       else if (recoveryKey !== undefined) dek = this.vault.unlock(bytes, { recoveryKey });
       else dek = this.vault.unlock(bytes, { passphrase });
     } catch (e) { if (e && (e.code === 'wrong_secret' || e.code === 'bad_recovery_key')) this.failures.set(target, tries + 1); throw this.friendly(e, { tries: this.failures.get(target) || 0, byRecovery: recoveryKey !== undefined }); }
+    return this.enter(target, bytes, dek, recoveryKey !== undefined ? 'recovery' : remembered ? 'remembered' : 'passphrase');
+  }
+  read(target) {
+    try { if (this.fs.statSync(target).size > this.vault.LIMITS.maxFile) throw new AppError('too_big', 'That file is too large to be one of ours.'); return this.fs.readFileSync(target); }
+    catch (e) { if (e instanceof AppError) throw e; throw new AppError('unreadable', e.code === 'ENOENT' ? 'That file is not there any more. Has it been moved?' : `That file could not be read (${e.code || 'error'}).`); }
+  }
+  // With the file key found: read the books and become unlocked. `by` is how the key was got.
+  enter(target, bytes, dek, by) {
     let plain, ledger;
     try { plain = this.vault.readPayload(bytes, dek); ledger = this.L.fromBytes(plain, { money: this.money, schedule: this.schedule }); } catch (e) { dek.fill(0); throw this.friendly(e); }
     this.failures.delete(target);
     Object.assign(this, { state: 'unlocked', path: target, file: bytes, dek, ledger, pendingRecovery: null, dirty: false, lastSaved: this.now(), lastSaveError: null });
     this.forgetSteps(); this.before = ledger.toBytes();
+    const recovered = by === 'recovery' || by === 'questions';
+    this.forgot = recovered; this.proved = recovered;
+    if (recovered) this.markRedo();
+    else if (by === 'passphrase' && this.questions?.state(this.vault.fileId(bytes)).redo) this.proved = true;
     this.touch(); this.onEvent('opened'); return this.info();
+  }
+
+  // ---------- recovery questions ----------
+  // The two to answer now for the books in `target`, before they are open. The same two are asked until they are answered wrongly.
+  async askQuestions(target) {
+    if (this.state === 'unlocked') throw new AppError('already_open', 'Lock the books you have open first.');
+    if (typeof target !== 'string') throw new AppError('bad_path', 'No file chosen.');
+    const { id, set } = await this.loadQuestions(target);
+    return { questions: this.pairFor(id).map((i) => set.questions[i]) };
+  }
+  async loadQuestions(target) {
+    const bytes = this.read(target);
+    let id, set; try { id = this.vault.fileId(bytes); set = this.questions && await this.questions.load(id); } catch (e) { throw this.friendly(e); }
+    if (!set) throw new AppError('no_questions', 'No recovery questions are set up on this computer for these books.');
+    return { bytes, id, set };
+  }
+  pairFor(id) {
+    let a = this.asking.get(id); if (!a) { a = { wrong: new Set(), pair: null }; this.asking.set(id, a); }
+    if (a.pair === null) {
+      const all = this.vault.PAIRS.map((_, i) => i); let left = all.filter((i) => !a.wrong.has(i));
+      if (!left.length) { a.wrong.clear(); left = all.filter((i) => i !== a.last); } // a new round never starts with the two just answered
+      a.pair = left[this.pick(left.length)];
+    }
+    return this.vault.PAIRS[a.pair];
+  }
+  async openByQuestions({ path: target, answers }) {
+    if (this.state === 'unlocked') throw new AppError('already_open', 'Lock the books you have open first.');
+    if (typeof target !== 'string') throw new AppError('bad_path', 'No file chosen.');
+    const tries = this.failures.get(target) || 0;
+    if (tries >= 3) await this.wait(Math.min(500 * 2 ** (tries - 3), 8000));
+    const { bytes, id, set } = await this.loadQuestions(target);
+    this.pairFor(id); const asked = this.asking.get(id);
+    let dek;
+    try { dek = await this.vault.openAnswers(set.blob, asked.pair, answers); if (!this.vault.keyMatches(bytes, dek)) { dek.fill(0); throw new AppError('questions_stale', 'Those answers belong to another copy of these books. Use your passphrase or recovery key.'); } }
+    catch (e) {
+      if (e?.code !== 'wrong_secret') throw this.friendly(e);
+      this.failures.set(target, tries + 1); asked.wrong.add(asked.pair); asked.last = asked.pair; asked.pair = null;
+      throw new AppError('wrong_answers', 'Those answers do not open the books. Here is a different pair of questions.', { tries: tries + 1, questions: this.pairFor(id).map((i) => set.questions[i]) });
+    }
+    if (this.state === 'unlocked') { dek.fill(0); throw new AppError('already_open', 'Lock the books you have open first.'); }
+    this.asking.delete(id);
+    return this.enter(target, bytes, dek, 'questions');
+  }
+  // The five now set up, so that answering again can start from them. An empty list if they cannot be read: they are only a convenience.
+  async currentQuestions() {
+    this.need(); if (!this.questions) return [];
+    try { return (await this.questions.load(this.vault.fileId(this.file)))?.questions || []; } catch { return []; }
+  }
+  markRedo() { try { this.questions?.markRedo(this.vault.fileId(this.file)); } catch { /* the answers that are there still work */ } }
+  // Changing or removing the questions needs the passphrase, unless the person has just shown who they are (new books, a recovery).
+  proveFor(passphrase) {
+    if (passphrase === undefined || passphrase === '') { if (!this.proved) throw new AppError('need_passphrase', 'Type your passphrase to change the recovery questions.'); return; }
+    let dek; try { dek = this.vault.unlock(this.file, { passphrase }); } catch (e) { throw this.friendly(e); } dek.fill(0);
+  }
+  async saveQuestions({ passphrase, picks, answers, list }) {
+    this.need();
+    const st = this.keychain?.status(); if (!this.questions || !st?.ok) throw new AppError('no_keychain', st?.reason || 'Recovery questions need the protected store of this computer, and there is none.');
+    this.proveFor(passphrase);
+    if (!Array.isArray(picks) || picks.length !== this.vault.ANSWERS.COUNT || picks.some((i) => !Number.isInteger(i) || i < 0 || i >= list.length) || new Set(picks).size !== picks.length) throw new AppError('bad_questions', 'Choose five different questions.');
+    const tidy = answers.map((a) => this.vault.tidyAnswer(a));
+    if (answers.length !== picks.length || tidy.some((a) => [...a].length < this.vault.ANSWERS.MIN)) throw new AppError('bad_answers', 'Give an answer of at least two letters or numbers to each question.');
+    if (new Set(tidy).size !== tidy.length) throw new AppError('bad_answers', 'Use a different answer for each question.');
+    const id = this.vault.fileId(this.file), key = Buffer.from(this.dek); // a copy: locking wipes the original while this is still working
+    this.touch();
+    try { await this.questions.save(id, key, picks.map((i) => list[i]), answers); }
+    catch (e) { if (e?.code) throw this.friendly(e); throw new AppError('no_keychain', 'The questions could not be saved: the protected store of this computer did not open. Nothing was changed.'); }
+    finally { key.fill(0); }
+    this.asking.delete(id); if (this.state === 'unlocked' && !this.forgot) this.proved = false;
+    return this.info();
+  }
+  removeQuestions({ passphrase }) {
+    this.need(); if (!this.questions) return this.info();
+    this.proveFor(passphrase);
+    const id = this.vault.fileId(this.file); try { this.questions.remove(id); } catch (e) { throw this.friendly(e); }
+    this.asking.delete(id); return this.info();
   }
 
   // ---------- earlier copies ----------
@@ -143,7 +236,7 @@ class Session {
     if (this.pendingRecovery && !force) throw new AppError('recovery_unconfirmed', 'You have not confirmed your recovery key yet. It is shown only once.');
     if (this.dirty) { try { this.saveNow(); } catch (e) { throw new AppError('save_failed', `Your latest changes could not be saved (${this.friendly(e).message}) Fix the problem, or save a copy somewhere else, and then lock.`); } }
     this.timers.clear(this.saveTimer); this.timers.clear(this.idleTimer); this.saveTimer = this.idleTimer = null;
-    this.forgetSteps(); this.scratch = null; this.dek.fill(0); Object.assign(this, { state: 'locked', path: null, file: null, dek: null, ledger: null, pendingRecovery: null, dirty: false, lastSaveError: null });
+    this.forgetSteps(); this.scratch = null; this.dek.fill(0); this.forgot = false; this.proved = false; Object.assign(this, { state: 'locked', path: null, file: null, dek: null, ledger: null, pendingRecovery: null, dirty: false, lastSaveError: null });
     this.onEvent('locked'); return this.info();
   }
 
@@ -196,14 +289,18 @@ class Session {
   setIdleMinutes(minutes) { if (!Number.isInteger(minutes) || minutes < 0 || minutes > 240) throw new AppError('bad_value', 'Minutes of quiet before locking: 0 (never) to 240.'); this.idleMs = minutes * 60000; this.touch(); }
 
   // ---------- keys ----------
-  // The current passphrase or the recovery key proves it: a forgotten passphrase must be replaceable.
-  async changePassphrase({ current, recoveryKey, next }) {
+  // The current passphrase or the recovery key proves it: a forgotten passphrase must be replaceable. `recovered` is for books just
+  // opened by a recovery, where the proof has been given already.
+  async changePassphrase({ current, recoveryKey, recovered = false, next }) {
     this.need(); const weak = passphraseProblem(next); if (weak) throw new AppError(weak.code, weak.message);
-    const byRecovery = recoveryKey !== undefined, proof = byRecovery ? { recoveryKey } : { passphrase: current };
+    if (recovered && !this.forgot) throw new AppError('need_passphrase', 'Type your current passphrase or your recovery key.');
+    const byRecovery = recoveryKey !== undefined, proof = recovered ? { key: this.dek } : byRecovery ? { recoveryKey } : { passphrase: current };
     let dek; try { dek = this.vault.unlock(this.file, proof); } catch (e) { throw this.friendly(e, { byRecovery }); } dek.fill(0);
     const file = this.vault.changePassphrase(this.file, proof, next, this.params);
     try { this.assertUnchanged(); this.vault.saveAtomic(this.path, file, { fs: this.fs, verify: (b) => { this.vault.unlock(b, { passphrase: next }); } }); } catch (e) { throw this.friendly(e); }
-    this.file = file; try { this.keychain?.remove(this.vault.fileId(file)); } catch { /* nothing remembered */ } this.touch(); this.onEvent('saved'); return this.info();
+    this.file = file; try { this.keychain?.remove(this.vault.fileId(file)); } catch { /* nothing remembered */ }
+    this.forgot = false; if (byRecovery) { this.proved = true; this.markRedo(); }
+    this.touch(); this.onEvent('saved'); return this.info();
   }
   async newRecoveryKey({ passphrase }) {
     this.need(); let dek; try { dek = this.vault.unlock(this.file, { passphrase }); } catch (e) { throw this.friendly(e); } dek.fill(0);
@@ -237,6 +334,9 @@ class Session {
     if (c === 'damaged' || c === 'truncated') return new AppError('damaged', c === 'truncated' ? 'The end of this file is missing. A recent copy may be beside it with the ending .bak1.' : 'This file has been changed or damaged. A recent copy may be beside it with the ending .bak1.');
     if (c === 'inconsistent') return new AppError('books_inconsistent', 'The file opened but its books do not add up, so it was not loaded. A recent copy may be beside it with the ending .bak1.');
     if (m[c]) return new AppError(c, m[c]);
+    if (c === 'questions_locked') return new AppError(c, 'The protected store of this computer did not open the recovery questions. Use your passphrase or recovery key.');
+    if (c === 'questions_damaged') return new AppError(c, 'The recovery questions kept for these books cannot be read. Use your passphrase or recovery key, then set the questions up again.');
+    if (c === 'questions_too_new') return new AppError(c, 'The recovery questions were saved by a newer version of RT Abacus. Update the app to use them.');
     if (c === 'ENOSPC') return new AppError('disk_full', 'The disk is full.'); if (c === 'EACCES' || c === 'EPERM') return new AppError('no_permission', 'RT Abacus is not allowed to write there.'); if (c === 'EBUSY') return new AppError('busy', 'The file is in use by another program.');
     return new AppError('error', `Something went wrong (${String(e && e.message || e).slice(0, 120)}).`);
   }

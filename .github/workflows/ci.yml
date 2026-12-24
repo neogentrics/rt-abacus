@@ -33,3 +33,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run test
+      # recovery questions and "remember on this PC" against the computer's real protected store (a Linux build machine has none)
+      - name: The real protected store
+        if: runner.os != 'Linux'
+        timeout-minutes: 6
+        env:
+          RTABACUS_NEED_STORE: '1'
+        run: npm run test:store

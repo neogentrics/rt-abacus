@@ -19,6 +19,7 @@ const { Session, AppError, FILE_EXTENSION } = require('./session');
 const { createApi } = require('./api');
 const { makeSettings } = require('./settings');
 const { makeKeychain } = require('./keychain');
+const { makeQuestions } = require('./questions');
 const { writeKeyNote } = require('./keynote');
 const { menuTemplate } = require('./menu');
 const { makeUpdates, HOST_RULES } = require('./updates');
@@ -98,7 +99,8 @@ function setup() {
   const dir = app.getPath('userData');
   settings = makeSettings({ dir });
   const keychain = makeKeychain({ safeStorage: require('electron').safeStorage, dir });
-  session = new Session({ vault, L, money, schedule, keychain, params: TEST && process.env.RTABACUS_FAST === '1' ? { logN: 14, r: 8, p: 1 } : undefined, idleMs: settings.get().idleMinutes * 60000,
+  const params = TEST && process.env.RTABACUS_FAST === '1' ? { logN: 14, r: 8, p: 1 } : undefined;
+  session = new Session({ vault, L, money, schedule, keychain, questions: makeQuestions({ dir, keychain, vault, params }), params, idleMs: settings.get().idleMinutes * 60000,
     wait: TEST && process.env.RTABACUS_FAST === '1' ? async () => {} : undefined, onEvent: (name) => send('rt:event', { name, info: session.info() }) });
   const get = TEST ? (url, o) => { if (!globalThis.__rt.fetch) return Promise.reject(new Error('no network in tests')); return globalThis.__rt.fetch(url, o); } : (url, o) => require('electron').net.fetch(url, o);
   rates = makeRates({ dir, settings, fetch: get, codes: Object.keys(MINOR_DIGITS), onChange: () => send('rt:event', { name: 'rates' }) });
@@ -110,7 +112,7 @@ function setup() {
     if (!trusted(event)) return { ok: false, code: 'untrusted', message: 'That request did not come from the app.' };
     try { return { ok: true, value: await api.call(name, args) }; }
     catch (e) {
-      if (e instanceof AppError) return { ok: false, code: e.code, message: e.message, tries: e.tries };
+      if (e instanceof AppError) return { ok: false, code: e.code, message: e.message, tries: e.tries, questions: e.questions };
       console.error(`rtabacus: ${name} failed: ${e && e.name}: ${e && e.message}`); // the message only: never the arguments
       return { ok: false, code: 'error', message: 'Something went wrong. Nothing was changed.' };
     }

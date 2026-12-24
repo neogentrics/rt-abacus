@@ -1,6 +1,8 @@
 'use strict';
 // The owner's rule: an update never loses a way in. Books are set up with the released version, then opened by this one with the
 // same app data: by the passphrase, by the recovery key, and by the passphrase remembered on the computer where there is a keyring.
+// Recovery questions: set up by the released version if it has them and opened by this one; if it has none, set up by this one and
+// opened again after a restart. They use a pretend keyring here (fake-keyring.cjs).
 //   git worktree add ../rt-abacus-old v0.11.0   (then `npm ci` in it)
 //   RTABACUS_OLD=../rt-abacus-old npm run test:update      (on Linux without a screen: xvfb-run -a ...)
 // Every passphrase and amount here is made up.
@@ -17,6 +19,18 @@ const PASS = 'purple giraffe eats lunch slowly';
 const versionOf = (root) => JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version;
 let app, win;
 
+const fakeKeyring = require('./fake-keyring.cjs');
+const PICKS = [0, 14, 24, 25, 30], ANSWERS = ['Sir Scorch', 'Pineapple', 'Red Meg', 'The turnip', 'Velvet Thunder'];
+const hasQuestions = (root) => fs.existsSync(path.join(root, 'src', 'main', 'questions.js'));
+async function byQuestions() {
+  const { questions } = await call('questions.list');
+  await win.click('#use-questions'); await win.waitForSelector('#q-box:not([hidden])');
+  const two = await win.$$eval('#q-box .field label', (ls) => ls.map((l) => l.textContent));
+  for (let i = 0; i < 2; i++) await win.locator('.q-given').nth(i).fill(ANSWERS[PICKS.indexOf(questions.indexOf(two[i]))]);
+  await win.click('#unlock-go');
+  await win.locator('#passphrase-window #change-later').click(); await win.locator('#questions-window #q-later').click(); await win.waitForSelector('#questions-window', { state: 'detached' });
+  await opened('the recovery questions'); await toUnlock();
+}
 async function launch(root) {
   const env = { ...process.env, RTABACUS_TEST: '1', RTABACUS_FAST: '1', RTABACUS_USERDATA: profile }; delete env.ELECTRON_RUN_AS_NODE;
   app = await electron.launch({ executablePath: require('electron'), args: [root, ...(process.platform === 'linux' ? ['--no-sandbox'] : [])], env });
@@ -38,6 +52,7 @@ const toUnlock = async () => { await win.click('#lock'); await win.waitForSelect
   await win.getByLabel('Last group of the recovery key').fill(groups[groups.length - 1]); await win.click('#recovery-confirm'); await win.waitForSelector('#add-tx');
   const ledgerId = (await call('books.get')).ledgers[0].id;
   await call('account.add', { ledgerId, name: 'Checking', type: 'checking', openedOn: '2026-01-01', openingText: '1234.56' });
+  if (hasQuestions(OLD)) { await fakeKeyring(app); await call('questions.save', { picks: PICKS, answers: ANSWERS }); }
   await win.click('#open-theme'); await win.getByLabel('Text size').selectOption('large');
   // Dusk is gone from the theme in 0.12.4: someone who had it must land on its new name and be told once
   const dusk = win.getByRole('radio', { name: /^Dusk/ }), had = await dusk.count() > 0; if (had) { await dusk.click(); await win.waitForFunction(() => document.documentElement.dataset.theme === 'dusk'); await win.waitForTimeout(500); }
@@ -46,6 +61,7 @@ const toUnlock = async () => { await win.click('#lock'); await win.waitForSelect
   await app.close();
 
   await launch(NEW);
+  if (hasQuestions(OLD)) await fakeKeyring(app);
   console.log(`opened with ${versionOf(NEW)}`);
   if (versionOf(NEW) !== versionOf(OLD)) { await win.waitForSelector('#whatsNew[open]'); await win.keyboard.press('Escape'); await win.waitForSelector('#whatsNew[open]', { state: 'detached' }); console.log("ok  what's new was shown"); }
   assert.equal(await win.locator('.recent-item').count(), 1, 'the recent list carried over');
@@ -56,8 +72,17 @@ const toUnlock = async () => { await win.click('#lock'); await win.waitForSelect
   if (remember) { await win.click('#open-remembered'); await opened('the remembered passphrase'); await toUnlock(); }
   else console.log('--  remembered passphrase: not tried, there is no keyring here');
   await win.getByLabel('Passphrase').fill(PASS); await win.click('#unlock-go'); await opened('the passphrase'); await toUnlock();
+  if (hasQuestions(OLD)) await byQuestions();
   await win.click('#use-key'); await win.getByLabel('Recovery key').fill(key); await win.click('#unlock-go');
   const later = win.locator('#passphrase-window #change-later'); if (await later.waitFor({ timeout: 5000 }).then(() => true, () => false)) await later.click();
   await opened('the recovery key');
+  if (!hasQuestions(OLD)) {
+    // the released version has no questions: set them up on the books it made, and open by them after a restart
+    await app.close(); await launch(NEW); await fakeKeyring(app);
+    await win.click('.recent-item'); await win.waitForSelector('#unlock-go'); await win.getByLabel('Passphrase').fill(PASS); await win.click('#unlock-go'); await opened('the passphrase, after a restart');
+    await call('questions.save', { passphrase: PASS, picks: PICKS, answers: ANSWERS });
+    await app.close(); await launch(NEW); await fakeKeyring(app);
+    await win.click('.recent-item'); await win.waitForSelector('#unlock-go'); await byQuestions();
+  }
   await app.close(); fs.rmSync(work, { recursive: true, force: true });
 })().catch(async (e) => { console.log('FAILED', e.message); try { await app.close(); } catch { /* already gone */ } process.exit(1); });

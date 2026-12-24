@@ -3,6 +3,7 @@ import { h, call, field, announce, notify, modal, guard, ApiError } from './dom.
 import { currencyName } from './format.js';
 import { state, hooks } from './state.js';
 import { passphraseDialog } from './settings.js';
+import { questionsDialog } from './questions.js';
 
 const NOTICE = 'RT Abacus keeps your records and does arithmetic with them. It is not financial, tax or legal advice, and an exchange rate it shows is for information only.';
 
@@ -63,7 +64,7 @@ export function createScreen() {
     h('h2', { text: 'Make new books' }), name, kind, currency, h('div', { class: 'place' }, chooseBtn, where), starterRow, holidayRow, pass, show, meter, again, remember, err,
     h('div', { class: 'dialog-actions' }, back, go));
   guard(form, { dismiss: '#create-back', isOpen: () => form.isConnected, close: () => back.click(), also: () => Boolean(token) }); // leaving with something typed asks first
-  return h('main', { class: 'screen create', 'aria-label': 'Make new books' }, h('div', { class: 'welcome-card look-card' }, form, h('p', { class: 'fine', text: 'Your passphrase is never stored or sent anywhere. If you lose it and the recovery key you will be shown next, nobody can open your books, including us.' })));
+  return h('main', { class: 'screen create', 'aria-label': 'Make new books' }, h('div', { class: 'welcome-card look-card' }, form, h('p', { class: 'fine', text: 'Your passphrase is never stored or sent anywhere. You will be shown a recovery key next. Lose both, with no recovery questions set up, and nobody can open your books, including us.' })));
 }
 
 // ---------- unlocking ----------
@@ -85,29 +86,55 @@ async function restoreDialog() {
 }
 
 export function unlockScreen() {
-  const chosen = state.chosen || { name: 'your books', remembered: false }; let useKey = false;
+  const chosen = state.chosen || { name: 'your books', remembered: false }; let way = 'pass'; // or 'key', or 'questions'
   const pass = field('Passphrase', h('input', { type: 'password', autocomplete: 'current-password', spellcheck: 'false', maxlength: '1000' }));
   const key = field('Recovery key', h('input', { type: 'text', autocomplete: 'off', spellcheck: 'false', maxlength: '60', placeholder: 'ABCD-EFGH-IJKL-MNOP-QRST-UVWX-YZ23-4567' }), { hint: 'The 32 letters you were shown when the books were made.' });
   const err = h('p', { class: 'field-error form-error', role: 'alert', id: 'unlock-error' }), go = h('button', { type: 'submit', class: 'big-btn', id: 'unlock-go', text: 'Open' });
   const remember = state.info?.keychain?.ok ? h('label', { class: 'check' }, h('input', { type: 'checkbox', id: 'remember-unlock' }), ' Remember on this PC') : null;
   const keyBox = h('div', { hidden: true }, key), passBox = h('div', {}, pass), toggle = h('button', { type: 'button', class: 'link-btn', id: 'use-key', text: 'I forgot my passphrase: use my recovery key' });
-  toggle.addEventListener('click', () => { useKey = !useKey; keyBox.hidden = !useKey; passBox.hidden = useKey; toggle.textContent = useKey ? 'Use my passphrase instead' : 'I forgot my passphrase: use my recovery key'; (useKey ? key : pass).control.focus(); err.textContent = ''; });
+  // the recovery questions: offered only where some were set up on this computer for these books
+  const answers = [1, 2].map((n) => field(`Question ${n}`, h('input', { type: 'password', class: 'q-given', autocomplete: 'off', spellcheck: 'false', maxlength: '200' }), { error: false }));
+  const show = h('label', { class: 'check' }, h('input', { type: 'checkbox', id: 'q-show', on: { change: (e) => { for (const a of answers) a.control.type = e.target.checked ? 'text' : 'password'; } } }), ' Show the answers');
+  const qaBox = h('div', { hidden: true, id: 'q-box' }, h('p', { class: 'fine', text: 'Answer both. Capitals, spaces and punctuation do not matter.' }), ...answers, show);
+  const asking = chosen.questions ? h('button', { type: 'button', class: 'link-btn', id: 'use-questions', text: 'Answer my recovery questions' }) : null;
+  const ask = (two) => answers.forEach((a, i) => { a.querySelector('label').textContent = two[i]; a.control.value = ''; });
+  const use = (next) => {
+    way = next; passBox.hidden = way !== 'pass'; keyBox.hidden = way !== 'key'; qaBox.hidden = way !== 'questions'; err.textContent = '';
+    toggle.textContent = way === 'key' ? 'Use my passphrase instead' : 'I forgot my passphrase: use my recovery key';
+    if (asking) asking.textContent = way === 'questions' ? 'Use my passphrase instead' : 'Answer my recovery questions';
+    if (remember) remember.hidden = way !== 'pass';
+    (way === 'key' ? key : way === 'questions' ? answers[0] : pass).control.focus();
+  };
+  toggle.addEventListener('click', () => use(way === 'key' ? 'pass' : 'key'));
+  asking?.addEventListener('click', async () => {
+    if (way === 'questions') { use('pass'); return; }
+    err.textContent = ''; asking.disabled = true;
+    try { ask((await call('questions.ask')).questions); use('questions'); } catch (ex) { err.textContent = ex.message; announce(ex.message); }
+    asking.disabled = false;
+  });
   async function open(args) {
     err.textContent = ''; go.disabled = true;
     try {
-      state.info = await call('file.open', args); if (remember?.querySelector('input')?.checked && !args.remembered && !useKey) call('remember.set', { enabled: true }).then((i) => { state.info = i; }, (e) => notify(e.message)); // the keyring may ask first: the books do not wait
-      pass.control.value = key.control.value = ''; state.ui.message = ''; await hooks.refreshBooks(); state.ui.screen = 'workspace'; hooks.render();
-      // the passphrase is what was forgotten: offer a new one there and then (after the set-of-books chooser is up, so this is on top)
-      if (args.recoveryKey !== undefined) queueMicrotask(() => passphraseDialog({ recoveryKey: args.recoveryKey }));
+      state.info = await call('file.open', args); if (remember?.querySelector('input')?.checked && !args.remembered && way === 'pass') call('remember.set', { enabled: true }).then((i) => { state.info = i; }, (e) => notify(e.message)); // the keyring may ask first: the books do not wait
+      pass.control.value = key.control.value = ''; for (const a of answers) a.control.value = ''; state.ui.message = ''; await hooks.refreshBooks(); state.ui.screen = 'workspace'; hooks.render();
+      // the passphrase is what was forgotten: offer a new one there and then (after the set-of-books chooser is up, so this is on top), and
+      // after that ask for the recovery questions to be answered afresh
+      const after = async () => {
+        if (args.recoveryKey !== undefined) await passphraseDialog({ recoveryKey: args.recoveryKey });
+        else if (args.answers) await passphraseDialog({ recovered: true });
+        if (state.info?.questions?.redo) await questionsDialog({ mode: 'redo' });
+      };
+      queueMicrotask(() => after().catch((e) => notify(e.message)));
     } catch (ex) {
       go.disabled = false; const slow = ex.tries >= 3 ? ' Waiting a moment between tries.' : '';
-      err.textContent = ex.code === 'wrong_secret' ? `${ex.message}${slow}` : ex.message; announce(err.textContent); (useKey ? key : pass).control.select?.();
+      if (ex.code === 'wrong_answers') { ask(ex.questions); answers[0].control.focus(); err.textContent = `${ex.message}${slow}`; announce(err.textContent); return; }
+      err.textContent = ex.code === 'wrong_secret' ? `${ex.message}${slow}` : ex.message; announce(err.textContent); (way === 'key' ? key : pass).control.select?.();
     }
   }
-  const form = h('form', { novalidate: true, on: { submit: (e) => { e.preventDefault(); open(useKey ? { recoveryKey: key.control.value } : { passphrase: pass.control.value }); } } },
-    h('h2', { text: `Open ${chosen.name}` }), state.ui.message && h('p', { class: 'notice-line', role: 'status', text: state.ui.message }), passBox, keyBox, remember, err,
+  const form = h('form', { novalidate: true, on: { submit: (e) => { e.preventDefault(); open(way === 'key' ? { recoveryKey: key.control.value } : way === 'questions' ? { answers: answers.map((a) => a.control.value) } : { passphrase: pass.control.value }); } } },
+    h('h2', { text: `Open ${chosen.name}` }), state.ui.message && h('p', { class: 'notice-line', role: 'status', text: state.ui.message }), passBox, keyBox, qaBox, remember, err,
     h('div', { class: 'dialog-actions' }, h('button', { type: 'button', class: 'tb-btn', on: { click: () => { state.chosen = null; state.ui.screen = 'welcome'; state.ui.message = ''; hooks.render(); } }, text: 'Choose another file' }), go),
-    h('p', {}, toggle), h('p', {}, h('button', { type: 'button', class: 'link-btn', id: 'restore-copy', on: { click: () => restoreDialog().then(() => { err.textContent = ''; }).catch((e) => { err.textContent = e.message; }) }, text: 'Something wrong with this file? Open an earlier copy\u2026' })));
+    h('p', {}, toggle), asking && h('p', {}, asking), h('p', {}, h('button', { type: 'button', class: 'link-btn', id: 'restore-copy', on: { click: () => restoreDialog().then(() => { err.textContent = ''; }).catch((e) => { err.textContent = e.message; }) }, text: 'Something wrong with this file? Open an earlier copy\u2026' })));
   if (chosen.remembered) form.querySelector('.dialog-actions').before(h('button', { type: 'button', class: 'tb-btn', id: 'open-remembered', on: { click: () => open({ remembered: true }) }, text: 'Open without a passphrase (remembered on this PC)' }));
   setTimeout(() => pass.control.focus(), 0);
   return h('main', { class: 'screen unlock', 'aria-label': 'Open your books' }, h('div', { class: 'welcome-card look-card' }, form, h('p', { class: 'fine', text: NOTICE })));
@@ -120,17 +147,18 @@ export function recoveryScreen() {
   const saved = h('p', { class: 'fine', id: 'recovery-status', role: 'status' });
   const confirm = h('button', { type: 'submit', class: 'big-btn', id: 'recovery-confirm', text: 'I have kept it safe' });
   const act = (text, id, fn) => h('button', { type: 'button', class: 'tb-btn', id, on: { click: async () => { try { await fn(); } catch (e) { saved.textContent = e.message; } } }, text });
-  const form = h('form', { novalidate: true, on: { submit: async (e) => { e.preventDefault(); tail.setError(''); try { state.info = await call('recovery.confirm', { tail: tail.control.value }); state.recoveryKey = null; state.ui.screen = 'workspace'; hooks.render(); announce('Recovery key confirmed.'); } catch (ex) { tail.setError(ex.message); tail.control.focus(); } } } }, tail, confirm);
+  const form = h('form', { novalidate: true, on: { submit: async (e) => { e.preventDefault(); tail.setError(''); try { state.info = await call('recovery.confirm', { tail: tail.control.value }); state.recoveryKey = null; state.ui.screen = 'workspace'; hooks.render(); announce('Recovery key confirmed.');
+    if (state.info.questions && !state.info.questions.set && state.info.keychain?.ok) queueMicrotask(() => questionsDialog({ mode: 'new' }).catch((e) => notify(e.message))); } /* offered, and may be left for later */ catch (ex) { tail.setError(ex.message); tail.control.focus(); } } } }, tail, confirm);
   return h('main', { class: 'screen recovery', 'aria-labelledby': 'r-title' },
     h('div', { class: 'welcome-card look-card' },
       h('h1', { id: 'r-title', text: 'Keep your recovery key' }),
-      h('p', { text: 'If you ever forget your passphrase, this key is the only other way to open your books. It is shown once and RT Abacus cannot show it again. Anyone who has it can open your books, so keep it on paper or on a drive that is not kept with the file.' }),
+      h('p', { text: 'If you ever forget your passphrase, this key opens your books on any computer. It is shown once and RT Abacus cannot show it again. Anyone who has it can open your books, so keep it on paper or on a drive that is not kept with the file.' }),
       h('div', { class: 'recovery-key', role: 'group', 'aria-label': 'Your recovery key, in eight groups of four' }, ...groupsOf.map((g, i) => h('span', { class: 'rk-group', text: g, 'aria-label': `group ${i + 1}: ${g.split('').join(' ')}` }))),
       h('div', { class: 'actions' },
         act('Print', 'recovery-print', async () => { document.body.classList.add('printing'); try { await window.abacus.print(); } finally { document.body.classList.remove('printing'); } }),
         act('Save as a text file\u2026', 'recovery-save', async () => { const r = await call('recovery.saveText'); saved.textContent = r.saved ? 'Saved.' : 'Not saved.'; }),
         act('Copy', 'recovery-copy', async () => { const ok = await window.abacus.copyRecovery(); saved.textContent = ok ? 'Copied. It will be cleared from the clipboard in a minute.' : 'Could not copy.'; })),
       saved, form,
-      h('p', { class: 'fine', text: 'If you lose both your passphrase and this key, nobody can open your books, including us.' })),
+      h('p', { class: 'fine', text: 'If you lose your passphrase and this key, only recovery questions set up on this computer can open your books. Without those, nobody can, including us.' })),
     h('section', { class: 'print-only', 'aria-hidden': 'true' }, h('h1', { text: 'RT Abacus recovery key' }), h('p', { text: `File: ${fileName}` }), h('p', { class: 'print-key', text: key }), h('p', { text: 'This key opens the file if you forget your passphrase. Anyone who has it can open the file. Keep it on paper or on a drive that is not kept with the file.' })));
 }

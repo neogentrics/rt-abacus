@@ -341,6 +341,45 @@ async function namedControls(where) {
     await win.click('#open-settings'); await win.click('#change-pass'); await box.locator('#change-use-key').click(); await box.getByLabel('Recovery key').fill(recoveryKey); await set(PASS); await win.click('#settings-done');
     await win.click('#lock'); await win.waitForSelector('#unlock-go'); await unlock(PASS); await win.waitForSelector('#add-tx'); await pastChooser();
   });
+  await step('recovery questions: offered with new books; two of the five open them; then a new passphrase, and the answers again', async () => {
+    const { QUESTIONS } = require('../src/main/questions.js');
+    const second = books.replace(/\.rtlg$/, '-q.rtlg'), NEW = 'nine slow badgers cross the bridge', box = win.locator('#questions-window'), gone = () => win.waitForSelector('#questions-window', { state: 'detached' });
+    const first = { picks: [0, 14, 24, 25, 30], answers: ['Sir Scorch', 'Pineapple', 'Red Meg', 'The turnip', 'Velvet Thunder'] }, then = { picks: [1, 2, 3, 4, 5], answers: ['swan', 'tripe', 'ladle', 'crusher', 'moist'] };
+    const choose = async ({ picks, answers }) => { for (let i = 0; i < 5; i++) { await box.locator('.q-pick').nth(i).selectOption(String(picks[i])); await box.locator('.q-answer').nth(i).fill(answers[i]); } };
+    const asked = () => win.$$eval('#q-box .field label', (ls) => ls.map((l) => l.textContent));
+    const answer = async (given) => { for (let i = 0; i < 2; i++) await win.locator('.q-given').nth(i).fill(given[i]); await win.click('#unlock-go'); };
+    const lock = async () => { await win.click('#lock'); await win.waitForSelector('#unlock-go'); };
+    const openWith = async (words) => { await win.getByLabel('Passphrase').fill(words); await win.click('#unlock-go'); await win.waitForSelector('#add-tx'); };
+    await require('./fake-keyring.cjs')(app);
+    await lock(); await win.getByRole('button', { name: 'Choose another file' }).click(); await win.click('#new-books');
+    await next(second); await win.click('#choose-place'); await win.waitForFunction(() => document.getElementById('where').textContent.includes('rtlg'));
+    await win.getByLabel('Passphrase', { exact: true }).fill(PASS); await win.getByLabel('Type it again').fill(PASS); await win.click('#create-go'); await win.waitForSelector('.recovery-key');
+    const groups = await win.$$eval('.rk-group', (g) => g.map((x) => x.textContent)); await win.getByLabel('Last group of the recovery key').fill(groups[groups.length - 1]); await win.click('#recovery-confirm');
+
+    await box.waitFor(); assert.match(await box.textContent(), /Set up recovery questions/); assert.equal(await win.locator('#q-pass').count(), 0, 'the passphrase was just chosen: it is not asked for');
+    assert.equal(await win.textContent('#q-later'), 'Not now'); await shot('40-questions-setup'); await namedControls('recovery questions'); await seenInSmallWindow('#q-save');
+    await win.click('#q-save'); await win.waitForFunction(() => /Choose all five/.test(document.getElementById('q-error').textContent));
+    await choose({ ...first, answers: ['same', 'same', 'other', 'words', 'here'] }); assert.equal(await box.locator('.q-pick').nth(1).locator('option[value="0"]').isDisabled(), true, 'a question cannot be chosen twice');
+    await win.click('#q-save'); await win.waitForFunction(() => /different answer/.test(document.getElementById('q-error').textContent));
+    await choose(first); await win.click('#q-save'); await gone(); assert.match(await win.textContent('#notify'), /saved/);
+
+    await lock(); await win.click('#use-questions'); await win.waitForSelector('#q-box:not([hidden])'); const before = await asked(); assert.equal(before.length, 2); assert.ok(before.every((q) => first.picks.includes(QUESTIONS.indexOf(q))), 'two of the five chosen');
+    await shot('41-unlock-questions'); await namedControls('unlock by questions');
+    await answer(['not this', 'nor this']); await win.waitForFunction(() => /two other/i.test(document.getElementById('unlock-error').textContent)); const two = await asked(); assert.notDeepEqual(two, before, 'another pair');
+    await answer(two.map((q) => ` ${first.answers[first.picks.indexOf(QUESTIONS.indexOf(q))].toUpperCase()}. `));
+    const pass = win.locator('#passphrase-window'); await pass.waitFor(); assert.match(await pass.textContent(), /Set a new passphrase[\s\S]*recovery questions/); await shot('42-new-passphrase-after-questions');
+    await pass.getByLabel('New passphrase').fill(NEW); await pass.getByLabel('Type the new one again').fill(NEW); await win.click('#change-go'); await win.waitForSelector('#passphrase-window', { state: 'detached' });
+    await box.waitFor(); assert.match(await box.textContent(), /again[\s\S]*old answers still work/); await shot('43-questions-again'); await win.click('#q-later'); await gone();
+
+    await lock(); await openWith(NEW); await box.waitFor(); await choose(then); await win.click('#q-save'); await gone(); // left for later, so asked at the next opening
+    await lock(); await openWith(NEW); await win.waitForTimeout(600); assert.equal(await box.count(), 0, 'answered: not asked again');
+
+    await win.click('#open-settings'); assert.match(await win.textContent('#questions-setup'), /^Change recovery questions/); await win.locator('#questions-setup').scrollIntoViewIfNeeded(); await shot('44-preferences-questions'); await win.click('#questions-setup');
+    await box.waitFor(); await win.fill('#q-pass', 'not the passphrase at all'); await win.click('#q-off'); await win.waitForFunction(() => /Wrong passphrase/.test(document.getElementById('q-error').textContent));
+    await win.fill('#q-pass', NEW); await win.click('#q-off'); await gone();
+    await lock(); assert.equal(await win.locator('#use-questions').count(), 0, 'turned off: not offered');
+    await win.getByRole('button', { name: 'Choose another file' }).click(); await win.locator('.recent-item', { hasText: path.basename(books) }).click(); await win.waitForSelector('#unlock-go'); await openWith(PASS); await pastChooser();
+  });
   await step('Help, What’s new shows this version in plain points', async () => {
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.send('rt:menu', 'whats-new')); await win.waitForSelector('dialog.wn[open]'); assert.match(await win.textContent('dialog.wn'), /What’s new in RT Abacus 0\.\d+\.\d+[\s\S]*Version 0\.\d+\.\d+/); await shot('28-whats-new'); await win.keyboard.press('Escape'); await win.waitForSelector('dialog.wn[open]', { state: 'detached' }).catch(() => win.waitForFunction(() => !document.querySelector('dialog.wn[open]')));
   });

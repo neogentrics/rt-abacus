@@ -24,7 +24,7 @@ export const LOCK = 'modules.lock';
 // Which tag of which module, and which of its files the app takes. Only these files are copied.
 export const MODULES = {
   'recon-money': { tag: 'v0.1.0', files: ['money.js', 'iso4217.js'] },
-  'recon-vault': { tag: 'v0.4.0', files: ['vault.js'] },
+  'recon-vault': { tag: 'v0.5.0', files: ['vault.js'] },
   'recon-ledger': { tag: 'v0.8.0', files: ['ledger.js', 'plans.js', 'pay.js'] },
   'recon-schedule': { tag: 'v0.1.0', files: ['schedule.js'] },
   'recon-rates': { tag: 'v0.1.0', files: ['rates.js'] },

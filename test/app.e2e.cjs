@@ -243,7 +243,7 @@ async function namedControls(where) {
     await win.click('.recent-item'); await win.waitForSelector('#unlock-go'); await win.getByLabel('Passphrase').fill(PASS); await win.click('#unlock-go'); await win.waitForSelector('#tx-table'); await pastChooser();
     const s = await side(); assert.match(s.join('|'), /Checking.*\$/); assert.match(s.join('|'), /UK bank.*£129\.00/); await shot('12-workspace');
     await app.close(); await launch(); await win.click('#open-books'); /* the dialog is stubbed: nothing chosen */ await next(books); await win.click('#open-books'); await win.waitForSelector('#unlock-go');
-    await win.click('#use-key'); await win.getByLabel('Recovery key').fill(recoveryKey.toLowerCase().replace(/-/g, ' ')); await win.click('#unlock-go'); await win.waitForSelector('#add-tx'); await pastChooser(); assert.ok((await side()).length >= 5, 'the recovery key opens the same books');
+    await win.click('#use-key'); await win.getByLabel('Recovery key').fill(recoveryKey.toLowerCase().replace(/-/g, ' ')); await win.click('#unlock-go'); await win.waitForSelector('#add-tx'); await win.click('#passphrase-window #change-later'); await win.waitForSelector('#passphrase-window', { state: 'detached' }); await pastChooser(); assert.ok((await side()).length >= 5, 'the recovery key opens the same books');
   });
   await step('earlier copies: a damaged file is refused in plain words, and an earlier copy is put back with the passphrase; the damaged file is kept', async () => {
     await win.click('#lock'); await win.waitForSelector('#unlock-go'); await app.close();
@@ -317,6 +317,17 @@ async function namedControls(where) {
     await menu('export'); await win.waitForSelector('#export-warning'); assert.equal(await win.locator('#export-workbook').inputValue(), 'business'); await shot('37-business-export'); await win.getByRole('button', { name: 'Cancel' }).click();
     await win.click('#lock'); await win.waitForSelector('#unlock-go'); await win.getByLabel('Passphrase').fill(PASS); await win.click('#unlock-go'); await win.waitForSelector('.choose-set'); await shot('38-which-books');
     await win.locator('.choose-set', { hasText: 'Personal' }).click(); await win.waitForSelector('dialog[open]', { state: 'detached' }); await win.waitForSelector('#tx-table');
+  });
+  await step('a forgotten passphrase: after the recovery key a new one can be set, there and then or in Preferences', async () => {
+    const NEW = 'seven quiet herons on the river', box = win.locator('#passphrase-window');
+    const set = async (words) => { await box.getByLabel('New passphrase').fill(words); await box.getByLabel('Type the new one again').fill(words); await win.click('#change-go'); await win.waitForSelector('#passphrase-window', { state: 'detached' }); };
+    const unlock = async (words) => { await win.getByLabel('Passphrase').fill(words); await win.click('#unlock-go'); };
+    await win.click('#lock'); await win.waitForSelector('#unlock-go'); await win.click('#use-key'); await win.getByLabel('Recovery key').fill(recoveryKey); await win.click('#unlock-go'); await box.waitFor(); await shot('39-new-passphrase'); await namedControls('new passphrase');
+    await set(NEW); await pastChooser(); await win.click('#lock'); await win.waitForSelector('#unlock-go');
+    await unlock(PASS); await win.waitForFunction(() => /Wrong passphrase/.test(document.getElementById('unlock-error').textContent)); await unlock(NEW); await win.waitForSelector('#add-tx'); await pastChooser();
+    // Preferences takes the recovery key in place of a current passphrase
+    await win.click('#open-settings'); await win.click('#change-pass'); await box.locator('#change-use-key').click(); await box.getByLabel('Recovery key').fill(recoveryKey); await set(PASS); await win.click('#settings-done');
+    await win.click('#lock'); await win.waitForSelector('#unlock-go'); await unlock(PASS); await win.waitForSelector('#add-tx'); await pastChooser();
   });
   await step('Help, What’s new shows this version in plain points', async () => {
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.send('rt:menu', 'whats-new')); await win.waitForSelector('dialog.wn[open]'); assert.match(await win.textContent('dialog.wn'), /What’s new in RT Abacus 0\.\d+\.\d+[\s\S]*Version 0\.\d+\.\d+/); await shot('28-whats-new'); await win.keyboard.press('Escape'); await win.waitForSelector('dialog.wn[open]', { state: 'detached' }).catch(() => win.waitForFunction(() => !document.querySelector('dialog.wn[open]')));

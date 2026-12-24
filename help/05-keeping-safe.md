@@ -18,7 +18,8 @@ If you have typed something in a form, **Esc**, **Cancel** and closing the windo
 
 ## If you forget your passphrase
 
-Use your recovery key on the unlock screen. If you lose both, nobody can open your books. There is no way round this.
+Use your recovery key on the unlock screen. When the books open, RT Abacus offers to set a new passphrase. You can also do it later:
+Preferences, Change passphrase, then "I forgot it: use my recovery key". If you lose both, nobody can open your books. There is no way round this.
 
 ## Earlier copies
 

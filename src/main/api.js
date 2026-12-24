@@ -190,7 +190,7 @@ function createApi({ session, settings, dialogs, money, L, vault, currencies = [
 
     // ----- keys -----
     'passphrase.strength': (a) => { const A = new Args(a, 'passphrase.strength'), p = secret(A, 'passphrase', { empty: true }); A.done(); const { strength, passphraseProblem } = require('./session'); return { ...strength(p), problem: p ? passphraseProblem(p)?.message || null : null }; },
-    'passphrase.change': async (a) => { const A = new Args(a, 'passphrase.change'), current = secret(A, 'current'), next = secret(A, 'next'); A.done(); return session.changePassphrase({ current, next }); },
+    'passphrase.change': async (a) => { const A = new Args(a, 'passphrase.change'), current = secret(A, 'current', { optional: true, empty: true }), recoveryKey = secret(A, 'recoveryKey', { optional: true }), next = secret(A, 'next'); A.done(); if ((current === undefined) === (recoveryKey === undefined)) throw new AppError('bad_request', 'Type your current passphrase or your recovery key.'); return session.changePassphrase({ current, recoveryKey, next }); },
     'recovery.get': (a) => { new Args(a, 'recovery.get').done(); return { recoveryKey: session.recoveryKeyOnce() }; },
     'recovery.confirm': (a) => { const A = new Args(a, 'recovery.confirm'), tail = A.str('tail', { max: 20 }); A.done(); return session.confirmRecovery({ tail }); },
     'recovery.check': (a) => { const A = new Args(a, 'recovery.check'), k = secret(A, 'recoveryKey'); A.done(); return session.checkRecovery({ recoveryKey: k }); },

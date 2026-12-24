@@ -102,6 +102,13 @@ test('change passphrase: the old one stops, the new one works, the recovery key 
   await session.changePassphrase({ current: PASS, next: 'a brand new passphrase here' }); const after = fs.readFileSync(p); assert.ok(after.subarray(vault.PAYLOAD_OFFSET - 8).equals(before.subarray(vault.PAYLOAD_OFFSET - 8)), 'the data was not rewritten');
   await session.lock(); const b = makeSession(); assert.equal(await code(b.session.open({ path: p, passphrase: PASS })), 'wrong_secret'); await b.session.open({ path: p, passphrase: 'a brand new passphrase here' }); await b.session.lock(); await makeSession().session.open({ path: p, recoveryKey: ctx.r.recoveryKey });
 });
+test('a forgotten passphrase: the recovery key sets a new one, and a wrong key does not', async () => {
+  const ctx = await made(); const { session, path: p } = ctx, NEXT = 'a brand new passphrase here'; confirm(session, ctx.r.recoveryKey); await session.lock();
+  const b = makeSession(); await b.session.open({ path: p, recoveryKey: ctx.r.recoveryKey });
+  assert.equal(await code(b.session.changePassphrase({ recoveryKey: 'AAAA-AAAA-AAAA-AAAA-AAAA-AAAA-AAAA-AAAA', next: NEXT })), 'wrong_secret'); assert.equal(await code(b.session.changePassphrase({ recoveryKey: ctx.r.recoveryKey, next: 'short' })), 'weak_passphrase');
+  await b.session.changePassphrase({ recoveryKey: ctx.r.recoveryKey, next: NEXT }); await b.session.lock();
+  assert.equal(await code(makeSession().session.open({ path: p, passphrase: PASS })), 'wrong_secret'); await makeSession().session.open({ path: p, passphrase: NEXT }); await makeSession().session.open({ path: p, recoveryKey: ctx.r.recoveryKey });
+});
 test('a new recovery key: the lost one stops working, the passphrase still does, and the new one must be confirmed', async () => {
   const ctx = await made(); const { session, path: p } = ctx; confirm(session, ctx.r.recoveryKey);
   assert.equal(await code(session.newRecoveryKey({ passphrase: 'wrong wrong wrong wrong' })), 'wrong_secret'); const fresh = await session.newRecoveryKey({ passphrase: PASS });

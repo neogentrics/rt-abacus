@@ -14,13 +14,26 @@ export const noticeDialog = (first = false) => { let wantUpdates = false, wantRa
   dlg.append(h('p', { text: NOTICE_TEXT }), h('p', { text: first ? 'Your books are kept in one file on this computer, locked with your passphrase. Nothing is sent anywhere unless you tick a box below.' : 'Your books are kept in one file on this computer, locked with your passphrase. Nothing is sent anywhere.' }), ask, askRates, h('div', { class: 'dialog-actions' }, h('button', { type: 'button', class: 'big-btn', id: 'notice-ok', on: { click: () => close(true) }, text: first ? 'I understand' : 'Close' })));
 }, { guard: false }).then(async (ok) => { if (first && ok) state.settings = await call('notice.accept', { updateChecks: wantUpdates, rateUpdates: wantRates }); }); };
 
-function passphraseDialog() {
-  return modal('Change passphrase', (dlg, close) => {
-    const cur = field('Current passphrase', h('input', { type: 'password', autocomplete: 'current-password', maxlength: '1000' })), next = field('New passphrase', h('input', { type: 'password', autocomplete: 'new-password', maxlength: '1000' }), { hint: 'At least 12 characters. A few ordinary words in a row, with spaces, works well.' }), again = field('Type the new one again', h('input', { type: 'password', autocomplete: 'new-password', maxlength: '1000' }));
+// recoveryKey is given when it was just used to open the books: then there is no current passphrase to ask for, since that is what was forgotten.
+export function passphraseDialog({ recoveryKey } = {}) {
+  const opened = recoveryKey !== undefined, title = opened ? 'Set a new passphrase' : 'Change passphrase', go = opened ? 'Set the passphrase' : 'Change passphrase';
+  return modal(title, (dlg, close) => {
+    let useKey = false;
+    const cur = field('Current passphrase', h('input', { type: 'password', autocomplete: 'current-password', maxlength: '1000' })), key = field('Recovery key', h('input', { type: 'text', autocomplete: 'off', spellcheck: 'false', maxlength: '60' }), { hint: 'The 32 letters you were shown when the books were made.' }), next = field('New passphrase', h('input', { type: 'password', autocomplete: 'new-password', maxlength: '1000' }), { hint: 'At least 12 characters. A few ordinary words in a row, with spaces, works well.' }), again = field('Type the new one again', h('input', { type: 'password', autocomplete: 'new-password', maxlength: '1000' }));
+    const curBox = h('div', {}, cur), keyBox = h('div', { hidden: true }, key), toggle = h('button', { type: 'button', class: 'link-btn', id: 'change-use-key', text: 'I forgot it: use my recovery key' });
+    toggle.addEventListener('click', () => { useKey = !useKey; keyBox.hidden = !useKey; curBox.hidden = useKey; toggle.textContent = useKey ? 'Use my current passphrase instead' : 'I forgot it: use my recovery key'; (useKey ? key : cur).control.focus(); err.textContent = ''; });
     const err = h('p', { class: 'field-error form-error', role: 'alert' });
-    dlg.append(h('form', { novalidate: true, on: { submit: async (e) => { e.preventDefault(); err.textContent = ''; if (next.control.value !== again.control.value) { again.setError('The two are not the same.'); return; } try { state.info = await call('passphrase.change', { current: cur.control.value, next: next.control.value }); close(true); } catch (ex) { if (ex.code === 'weak_passphrase') next.setError(ex.message); else err.textContent = ex.message; } } } }, cur, next, again, err,
-      h('p', { class: 'fine', text: 'Your recovery key keeps working. A passphrase remembered on this PC is forgotten and must be remembered again.' }), h('div', { class: 'dialog-actions' }, h('button', { type: 'button', class: 'tb-btn', on: { click: () => close() }, text: 'Cancel' }), h('button', { type: 'submit', class: 'big-btn', text: 'Change passphrase' }))));
-  }).then((ok) => { if (ok) announce('Passphrase changed.'); });
+    const submit = async (e) => {
+      e.preventDefault(); err.textContent = '';
+      if (next.control.value !== again.control.value) { again.setError('The two are not the same.'); return; }
+      const proof = opened ? { recoveryKey } : useKey ? { recoveryKey: key.control.value } : { current: cur.control.value };
+      try { state.info = await call('passphrase.change', { ...proof, next: next.control.value }); close(true); } catch (ex) { if (ex.code === 'weak_passphrase') next.setError(ex.message); else err.textContent = ex.message; }
+    };
+    const proofRows = opened ? [h('p', { text: 'You opened your books with your recovery key. Set a new passphrase now and you will not need the key next time. You can also do it later in Preferences.' })] : [curBox, keyBox, h('p', {}, toggle)];
+    dlg.append(h('form', { novalidate: true, on: { submit } }, ...proofRows, next, again, err,
+      h('p', { class: 'fine', text: 'Your recovery key keeps working. A passphrase remembered on this PC is forgotten and must be remembered again.' }),
+      h('div', { class: 'dialog-actions' }, h('button', { type: 'button', class: 'tb-btn', id: 'change-later', 'data-dismiss': '', on: { click: () => close() }, text: opened ? 'Not now' : 'Cancel' }), h('button', { type: 'submit', class: 'big-btn', id: 'change-go', text: go }))));
+  }, { id: 'passphrase-window' }).then((ok) => { if (ok) announce(opened ? 'New passphrase set.' : 'Passphrase changed.'); });
 }
 
 function checkRecoveryDialog() {

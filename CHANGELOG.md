@@ -7,6 +7,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 Nothing yet. The roadmap lists what is planned.
 
+## [0.12.0] - 2026-12-24
+
+### In short
+
+- Forgot your passphrase? After opening with the recovery key you can now set a new one.
+
+### Fixed
+
+- After opening with the recovery key there was no way to set a new passphrase, because Change passphrase asked for the old one (issue 15).
+
+### Changed
+
+- The books file and its format are written down (docs/FILE-FORMAT.md), and a test opens a file made by every earlier version.
+
 ## [0.11.0] - 2026-12-24
 
 ### In short

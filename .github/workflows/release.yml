@@ -112,7 +112,7 @@ jobs:
           - Keep a copy of your books file (.rtlg) and your recovery key somewhere else.
 
           **Not tried yet**
-          - No person has used it on a Mac. An earlier build of this version passed an automated walkthrough on a Mac build server.
+          - No person has used it on a Mac. An earlier version passed an automated walkthrough on a Mac build server.
           - Updating from one version to the next has not been seen working yet.
           - No statement file from a real bank has been imported.
           - The Mac app does not update itself; download the new version from this page.

@@ -1,0 +1,175 @@
+/* The parts every app shares (recon-theme 0.10.0): the grey buttons (Theme, Preferences, Help), the colours by meaning (play green,
+   pause orange, stop red, a close X that glows red), the pop-up that explains a button, the Preferences window and the ribbon.
+   Made by shell.js, tips.js, preferences.js and ribbon.js. looks.css loads this file; an app adds to these parts and does not
+   restyle them (shell-check.js says so in its tests).
+
+   The shades follow the surface a part is on, by its color-scheme, as in buttons.css: deep on a light one, pale on a dark one.
+   So they are right on a dark bar over a light page, and with colours of your own. test/looks measures them on every theme. */
+
+:root { --rt-go-h: 148; --rt-go-c: .15; --rt-wait-h: 60; --rt-wait-c: .16; --rt-stop-h: 26; --rt-stop-c: .2; }
+/* Colour-safe, and the two colour-blind themes: blue, orange and purple */
+:root:is([data-colors="safe"], [data-theme^="colour-blind"]) { --rt-go-h: 250; --rt-go-c: .14; --rt-stop-h: 318; --rt-stop-c: .17; }
+
+/* ---- the grey buttons, and the ones with a meaning */
+:root:root :is(.rt-util, .rt-act, .rt-x, .rt-rb, .rt-rib-tab) { box-sizing: border-box; margin: 0; font: 600 13px/1.1 var(--font-sans, sans-serif); letter-spacing: normal; text-transform: none; text-shadow: none; white-space: nowrap; cursor: pointer; }
+:root:root :is(.rt-util, .rt-act, .rt-x, .rt-rb) svg { flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+:root:root :is(.rt-util, .rt-act, .rt-x, .rt-rb, .rt-rib-tab, .rt-prefs button, .rt-prefs select, .rt-switch):focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+:root:root :is(.rt-util, .rt-act, .rt-x, .rt-rb):disabled { opacity: .5; cursor: default; }
+
+:root:root .rt-util { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: auto; min-width: 0; height: 34px; padding: 0 14px 0 11px; border-radius: 99px;
+  background: light-dark(oklch(from var(--page) .46 min(c, .02) h), oklch(from var(--page) .86 min(c, .02) h));
+  color: light-dark(#ffffff, #14161c); border: 1px solid light-dark(oklch(from var(--page) .36 min(c, .02) h), oklch(from var(--page) .95 min(c, .02) h)); box-shadow: none; }
+:root:root .rt-util:hover:not(:disabled) { background: light-dark(oklch(from var(--page) .38 min(c, .02) h), oklch(from var(--page) .94 min(c, .02) h)); }
+:root:root .rt-util.rt-small { height: 28px; padding: 0 11px 0 9px; gap: 5px; font-size: 12px; }
+:root:root .rt-util.rt-small svg { width: 15px; height: 15px; }
+
+:root:root .rt-act { display: inline-grid; place-items: center; flex: none; width: 34px; height: 34px; padding: 0; border-radius: 50%; border: 2px solid; }
+:root:root .rt-act svg { width: 16px; height: 16px; fill: currentColor; }
+:root:root .rt-act[data-act="pause"] svg { stroke-width: 4; stroke-linecap: butt; }
+:root:root .rt-act[data-act="play"] { background: light-dark(oklch(.5 var(--rt-go-c) var(--rt-go-h)), oklch(.78 var(--rt-go-c) var(--rt-go-h))); color: light-dark(#ffffff, #14100c); border-color: light-dark(oklch(.38 .1 var(--rt-go-h)), oklch(.92 .08 var(--rt-go-h))); }
+:root:root .rt-act[data-act="pause"] { background: light-dark(oklch(.75 var(--rt-wait-c) var(--rt-wait-h)), oklch(.8 var(--rt-wait-c) var(--rt-wait-h))); color: #14100c; border-color: light-dark(oklch(.4 .1 var(--rt-wait-h)), oklch(.92 .08 var(--rt-wait-h))); }
+:root:root .rt-act[data-act="stop"] { background: light-dark(oklch(.5 var(--rt-stop-c) var(--rt-stop-h)), oklch(.74 var(--rt-stop-c) var(--rt-stop-h))); color: light-dark(#ffffff, #14100c); border-color: light-dark(oklch(.38 .14 var(--rt-stop-h)), oklch(.92 .07 var(--rt-stop-h))); }
+:root:root button.rt-act:hover:not(:disabled) { filter: brightness(1.1); }
+
+/* the close X: plain at rest, a red glow under the pointer or with the keyboard on it */
+:root:root .rt-x { display: inline-grid; place-items: center; flex: none; width: 34px; height: 34px; padding: 0; border-radius: 8px; background: transparent; color: var(--text); border: 1px solid var(--text-soft); box-shadow: none; }
+:root:root .rt-x svg { stroke-width: 2.6; }
+:root:root .rt-x:is(:hover, :focus-visible) { background: light-dark(oklch(.5 var(--rt-stop-c) var(--rt-stop-h)), oklch(.74 var(--rt-stop-c) var(--rt-stop-h))); color: light-dark(#ffffff, #14100c); border-color: light-dark(oklch(.38 .14 var(--rt-stop-h)), oklch(.92 .07 var(--rt-stop-h)));
+  box-shadow: 0 0 0 3px oklch(.6 .2 var(--rt-stop-h) / .35), 0 0 16px 3px oklch(.6 .2 var(--rt-stop-h) / .65); }
+
+/* ---- the pop-up that explains a button */
+:root:root .rt-tip { position: fixed; inset: auto; margin: 0; box-sizing: border-box; width: max-content; max-width: min(300px, 100vw - 16px); padding: 9px 12px; overflow: visible; border: 1px solid var(--page); border-radius: 10px; background: var(--text); color: var(--page); font: 400 13px/1.45 var(--font-sans, sans-serif); text-align: left; white-space: normal; box-shadow: 0 6px 20px rgb(0 0 0 / .3); }
+.rt-tip-top { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; font-weight: 700; }
+.rt-tip kbd { padding: 0; border: 0; background: none; box-shadow: none; color: inherit; font: 600 12px var(--font-sans, sans-serif); }
+.rt-tip p { margin: 2px 0 0; color: inherit; }
+
+/* ---- Preferences */
+:root:root dialog.rt-prefs { box-sizing: border-box; width: min(1010px, 100vw - 32px); max-width: none; height: min(680px, 100dvh - 32px); max-height: none; margin: auto; padding: 0; overflow: hidden; color: var(--text); font-family: var(--font-sans, sans-serif); }
+:root:root dialog.rt-prefs[open] { display: grid; grid-template: auto minmax(0, 1fr) auto / 220px minmax(0, 1fr); }
+.rt-prefs-head { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; padding: 12px 16px 12px 20px; border-bottom: 1px solid var(--rule-strong); }
+:root:root .rt-prefs-head h2 { flex: 1; margin: 0; padding: 0; border: 0; font-size: 19px; color: var(--heading); }
+.rt-prefs-nav { display: flex; flex-direction: column; gap: 2px; padding: 14px 12px; overflow: hidden auto; border-right: 1px solid var(--rule-strong); }
+:root:root .rt-prefs-nav button { flex: none; box-sizing: border-box; min-height: 34px; margin: 0; padding: 6px 12px; border: 0; border-left: 3px solid transparent; border-radius: 6px; background: transparent; color: var(--text-soft); font: 400 14.5px/1.3 var(--font-sans, sans-serif); text-align: left; cursor: pointer; }
+:root:root .rt-prefs-nav button:hover { color: var(--text); background: color-mix(in srgb, var(--text) 8%, transparent); }
+:root:root .rt-prefs-nav button[aria-current="true"] { color: var(--text); font-weight: 700; border-left-color: currentColor; background: color-mix(in srgb, var(--text) 10%, transparent); }
+:root:root .rt-prefs-nav button:focus-visible { outline-offset: -3px; }
+.rt-prefs-nav hr { flex: none; width: auto; height: 1px; margin: 6px 12px; border: 0; background: var(--rule-strong); }
+.rt-prefs-pane { padding: 18px 24px 24px; overflow: hidden auto; overscroll-behavior: contain; }
+.rt-prefs-pane > section > :first-child { margin-top: 0; }
+:root:root .rt-prefs-pane h3.rt-prefs-title { margin: 0 0 14px; padding: 0; border: 0; font-size: 20px; color: var(--heading); outline: none; }
+.rt-prefs-foot { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 20px; border-top: 1px solid var(--rule-strong); }
+:root:root .rt-prefs-done { height: 34px; padding: 0 16px; border-radius: 8px; font: 600 14px var(--font-sans, sans-serif); cursor: pointer; margin-left: auto; border: 1px solid transparent; background: var(--accent-fill, var(--accent)); color: var(--on-fill, var(--on-accent)); }
+.rt-prefs-pick, .rt-prefs-back { display: none; }
+/* one setting: its name, a line about it, and its control */
+.rt-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 11px 14px; border: 1px solid var(--rule-strong); border-radius: 10px; }
+.rt-row + .rt-row { margin-top: 8px; }
+.rt-row-words { display: grid; gap: 3px; min-width: 0; font-size: 14.5px; font-weight: 600; }
+.rt-row-note { font-size: 13px; font-weight: 400; color: var(--text-soft); }
+:root:root .rt-switch { appearance: none; position: relative; flex: none; box-sizing: border-box; width: 44px; height: 26px; margin: 0; border: 2px solid var(--text-soft); border-radius: 99px; background: transparent; cursor: pointer; }
+:root:root .rt-switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--text-soft); }
+:root:root .rt-switch:checked { border-color: var(--text); background: var(--text); }
+:root:root .rt-switch:checked::after { left: 21px; background: var(--page); }
+
+@media (max-width: 700px) {
+  :root:root dialog.rt-prefs[open] { grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr); }
+  .rt-prefs-nav { display: none; }
+  .rt-prefs-pane { padding: 14px 16px 20px; }
+  :root:root .rt-prefs-pick { display: block; box-sizing: border-box; min-width: 0; height: 42px; margin: 12px 16px 0; padding: 0 12px; border: 1px solid var(--text-soft); border-radius: 8px; background: var(--page); color: var(--text); font: 600 15px var(--font-sans, sans-serif); }
+  /* a phone: the whole screen, first the list, then the section with a way back */
+  :root:root dialog.rt-prefs[data-touch] { width: 100vw; height: 100dvh; border: 0; border-radius: 0; }
+  :root:root dialog.rt-prefs[data-touch][open] { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); }
+  :root:root dialog.rt-prefs[data-touch] .rt-prefs-pick { display: none; }
+  .rt-prefs[data-touch][data-view="list"] .rt-prefs-pane, .rt-prefs[data-touch][data-view="section"] .rt-prefs-nav { display: none; }
+  .rt-prefs[data-touch][data-view="list"] .rt-prefs-nav { display: flex; padding: 0; border: 0; }
+  :root:root .rt-prefs[data-touch] .rt-prefs-nav button { min-height: 52px; padding: 10px 20px; border-radius: 0; border-left: 0; border-bottom: 1px solid var(--rule-strong); font-size: 16px; color: var(--text); font-weight: 400; background: transparent; }
+  .rt-prefs[data-touch] .rt-prefs-nav hr { display: none; }
+  .rt-prefs[data-touch][data-view="section"] .rt-prefs-back { display: inline-grid; }
+}
+:root:root .rt-prefs-back { place-items: center; width: 48px; height: 48px; margin: -6px 0 -6px -12px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--text); cursor: pointer; }
+.rt-prefs-back svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---- the ribbon. It has no background of its own: it goes inside your .toolbar, and the look shows through. */
+.rt-ribbon { box-sizing: border-box; width: 100%; min-width: 0; color: var(--text); font-family: var(--font-sans, sans-serif); }
+.rt-ribbon [hidden] { display: none !important; }
+.rt-rib-top { display: flex; align-items: center; gap: 4px; height: 38px; }
+.rt-rib-tabs { display: flex; min-width: 0; }
+:root:root .rt-rib-tab { height: 38px; padding: 0 13px; border: 0; border-radius: 6px 6px 0 0; background: transparent; color: var(--text-soft); font-size: 14px; }
+:root:root .rt-rib-tab:hover { color: var(--text); background: color-mix(in srgb, var(--text) 10%, transparent); }
+:root:root .rt-rib-tab[aria-selected="true"] { color: var(--text); box-shadow: inset 0 -3px 0 currentColor; }
+:root:root .rt-rib-tab:focus-visible { outline-offset: -3px; }
+:root:root .rt-rib-pick { height: 30px; padding: 0 8px; border: 1px solid var(--text-soft); border-radius: 6px; background: var(--page); color: var(--text); font: 600 14px var(--font-sans, sans-serif); }
+.rt-rib-end { display: flex; align-items: center; gap: 5px; margin-left: auto; }
+.rt-rib-cmds { display: flex; box-sizing: border-box; width: 100%; height: 88px; padding: 6px 4px 4px; overflow: hidden; }
+.rt-rib-group { flex: none; display: grid; grid-template-rows: minmax(0, 1fr) auto; padding: 0 9px; border-right: 1px solid color-mix(in srgb, var(--text) 28%, transparent); }
+.rt-rib-group:not(:has(~ .rt-rib-group:not([hidden]))) { border-right: 0; }
+.rt-rib-items { display: flex; align-items: center; gap: 3px; height: 59px; }
+.rt-rib-items[data-rows] { display: grid; grid-template-columns: repeat(var(--rt-across), auto); justify-items: center; align-content: center; }     /* small ones: two rows, read across */
+.rt-rib-name { font-size: 11.5px; line-height: 17px; text-align: center; color: var(--text-soft); }
+:root:root .rt-rb { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-width: 30px; height: 28px; padding: 0 6px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--text); box-shadow: none; }
+:root:root .rt-rb:hover:not(:disabled) { background: color-mix(in srgb, var(--text) 12%, transparent); }
+:root:root .rt-rb[aria-pressed="true"] { background: color-mix(in srgb, var(--text) 12%, transparent); box-shadow: inset 0 0 0 2px currentColor; }
+.rt-rb-glyph { font-size: 15px; } .rt-rb-glyph[data-style="italic"] { font-family: Georgia, serif; font-style: italic; } .rt-rb-glyph[data-style="strike"] { text-decoration: line-through; } .rt-rb-glyph[data-style="underline"] { text-decoration: underline; } .rt-rb-glyph[data-style="bold"] { font-weight: 800; }
+.rt-rb[data-show="icon"] .rt-rb-word { display: none; }
+:root:root .rt-rb[data-show="big"] { flex-direction: column; gap: 4px; min-width: 52px; height: 59px; font-size: 12px; }
+:root:root .rt-rb[data-show="big"] > svg { width: 22px; height: 22px; }
+:root:root .rt-rb .rt-act { width: 30px; height: 30px; }
+:root:root .rt-rb .rt-act svg { width: 13px; height: 13px; }
+:root:root .rt-rib-more { flex: none; align-self: center; margin-left: 4px; }
+/* what did not fit; and a tab opened over the page while the ribbon is minimised */
+:root:root .rt-rib-over[popover] { position: fixed; inset: auto; box-sizing: border-box; margin: 0; padding: 10px; overflow: hidden auto; color: var(--text); border: 1px solid var(--rule-strong); border-radius: 0 0 10px 10px; box-shadow: 0 12px 30px rgb(0 0 0 / .3); }
+:root:root .rt-rib-over[popover]:not(:popover-open) { display: none; }
+:root:root .rt-rib-cmds.rt-rib-over:popover-open { display: flex; height: 96px; padding: 8px; background-color: var(--page); overflow: hidden; }
+:root:root .rt-rib-rest.rt-rib-over { border-radius: 10px; background-color: var(--page); }
+.rt-rib-rest .rt-rib-group { padding: 4px 0; border: 0; } .rt-rib-rest .rt-rib-group + .rt-rib-group { border-top: 1px solid var(--rule-strong); }
+.rt-rib-rest .rt-rib-name { order: -1; padding: 2px 6px; text-align: left; }
+.rt-rib-rest .rt-rib-items { display: grid; height: auto; }
+:root:root .rt-rib-rest .rt-rb { flex-direction: row; justify-content: flex-start; gap: 9px; width: 100%; min-width: 170px; height: 34px; font-size: 13.5px; }
+:root:root .rt-rib-rest .rt-rb > svg { width: 18px; height: 18px; } .rt-rib-rest .rt-rb .rt-rb-word { display: inline; } .rt-rib-rest .rt-rb-glyph { min-width: 18px; text-align: center; }
+:root:root .rt-rib-show { display: none; }
+.rt-ribbon[data-state="hidden"]:not([data-mode="touch"]) .rt-rib-sheet { display: none; }
+:root:root .rt-ribbon[data-state="hidden"]:not([data-mode="touch"]) .rt-rib-show { display: inline-flex; float: right; }
+/* one row in a narrow window */
+.rt-ribbon[data-mode="narrow"] .rt-rib-cmds { height: 42px; padding: 5px 2px; }
+.rt-ribbon[data-mode="narrow"] .rt-rib-cmds > .rt-rib-group { display: block; padding: 0 4px; } .rt-ribbon[data-mode="narrow"] .rt-rib-cmds > .rt-rib-group > .rt-rib-name { display: none; }
+.rt-ribbon[data-mode="narrow"] .rt-rib-cmds > .rt-rib-group > .rt-rib-items { display: flex; height: 30px; }
+/* the shared buttons beside a menu of tabs: small, and with no room for the words, the icon alone (the name stays for a screen reader) */
+:root:root .rt-ribbon[data-mode="narrow"] .rt-rib-end .rt-util { height: 28px; padding: 0 9px 0 7px; gap: 4px; font-size: 12px; }
+:root:root .rt-ribbon[data-mode="narrow"] .rt-rib-end .rt-util svg { width: 15px; height: 15px; }
+.rt-ribbon[data-mode="narrow"] .rt-rib-top { gap: 3px; } .rt-ribbon[data-mode="narrow"] .rt-rib-end { gap: 3px; }
+@media (max-width: 419px) {
+  :root:root .rt-ribbon[data-mode="narrow"] .rt-rib-end .rt-util { width: 30px; padding: 0; }
+  .rt-ribbon[data-mode="narrow"] .rt-rib-end .rt-util span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+:root:root .rt-ribbon[data-mode="narrow"] .rt-rib-cmds > .rt-rib-group .rt-rb[data-show="big"] { flex-direction: row; min-width: 30px; height: 28px; } .rt-ribbon[data-mode="narrow"] .rt-rib-cmds > .rt-rib-group .rt-rb[data-show="big"] .rt-rb-word { display: none; }
+:root:root .rt-ribbon[data-mode="narrow"] .rt-rib-cmds > .rt-rib-group .rt-rb > svg { width: 18px; height: 18px; } :root:root .rt-ribbon[data-mode="narrow"] .rt-rib-cmds > .rt-rib-group .rt-act { width: 26px; height: 26px; }
+:root:root .rt-ribbon[data-mode="narrow"] .rt-rib-cmds.rt-rib-over:popover-open { height: 52px; }
+/* a phone: a bar over the keyboard with the most used, and the rest in a sheet that comes up from it */
+.rt-ribbon[data-mode="touch"] { position: fixed; inset: auto 0 var(--rt-keyboard, 0px); z-index: 40; background: var(--page); border-top: 1px solid var(--rule-strong); }
+.rt-rib-quick { display: none; }
+.rt-ribbon[data-mode="touch"] .rt-rib-quick { display: flex; align-items: center; justify-content: space-around; height: 52px; padding: 0 4px; }
+:root:root .rt-ribbon[data-mode="touch"] .rt-rb, :root:root .rt-ribbon[data-mode="touch"] .rt-rb[data-show="big"] { min-width: 48px; height: 48px; }
+:root:root .rt-ribbon[data-mode="touch"] .rt-rib-sheet[popover] { position: fixed; inset: auto 0 var(--rt-keyboard, 0px); box-sizing: border-box; width: 100%; max-width: none; max-height: 70dvh; margin: 0; padding: 8px 10px 12px; overflow: hidden auto; border: 0; border-top: 1px solid var(--rule-strong); border-radius: 18px 18px 0 0; background-color: var(--page); color: var(--text); }
+:root:root .rt-ribbon[data-mode="touch"] .rt-rib-sheet[popover]:not(:popover-open) { display: none; }
+:root:root .rt-ribbon[data-mode="touch"] .rt-rib-sheet[popover]:popover-open { display: flex; flex-direction: column; gap: 6px; }
+.rt-ribbon[data-mode="touch"] .rt-rib-top { display: contents; }
+.rt-ribbon[data-mode="touch"] .rt-rib-tabs { flex: none; overflow: auto hidden; scrollbar-width: none; border-bottom: 1px solid var(--rule-strong); }
+.rt-ribbon[data-mode="touch"] .rt-rib-end { order: 1; flex-wrap: wrap; margin: 0; padding: 8px 6px 0; border-top: 1px solid var(--rule-strong); }     /* the shared buttons, under the commands */
+.rt-ribbon[data-mode="touch"] .rt-rib-end:empty { display: none; } :root:root .rt-ribbon[data-mode="touch"] .rt-rib-tab { height: 48px; padding: 0 11px; font-size: 15px; }
+.rt-ribbon[data-mode="touch"] .rt-rib-cmds { flex-wrap: wrap; gap: 4px 0; height: auto; } .rt-ribbon[data-mode="touch"] .rt-rib-items { display: flex; flex-wrap: wrap; height: auto; } .rt-ribbon[data-mode="touch"] .rt-rib-group { border: 0; padding: 0 6px; }
+
+/* ---- a phone's finger */
+@media (pointer: coarse) {
+  :root:root .rt-util { height: 48px; padding: 0 18px 0 15px; }
+  :root:root :is(button.rt-act, .rt-x) { width: 48px; height: 48px; }
+  :root:root .rt-switch { width: 52px; height: 32px; } :root:root .rt-switch::after { width: 22px; height: 22px; } :root:root .rt-switch:checked::after { left: 23px; }
+}
+
+/* ---- High Contrast has no greys and no colours: black, with a white line round it */
+:root:root[data-theme|="contrast"] :is(.rt-util, .rt-act) { background: var(--page); color: var(--text); border-color: var(--text); }
+:root:root[data-theme|="contrast"] .rt-x { border-color: var(--text); }
+:root:root[data-theme|="contrast"] :is(.rt-util:hover, .rt-x:hover, .rt-x:focus-visible) { background: var(--text); color: var(--page); border-color: var(--text); box-shadow: none; }
+
+@media (forced-colors: active) {
+  .rt-rb[aria-pressed="true"], .rt-rib-tab[aria-selected="true"], .rt-prefs-nav button[aria-current="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
+  :root:root .rt-switch { forced-color-adjust: none; border-color: ButtonText; background: ButtonFace; } :root:root .rt-switch::after { background: ButtonText; } :root:root .rt-switch:checked { background: Highlight; } :root:root .rt-switch:checked::after { background: HighlightText; }
+}

@@ -1,6 +1,6 @@
 // Bills and subscriptions: what is coming up, a month calendar, the funds-ready warnings, and the forms for them.
 import { h, clear, call, field, modal, announce, confirmBox } from './dom.js';
-import { money, date, monthName } from './format.js';
+import { money, date, monthName, dayWithMonth } from './format.js';
 import { state, hooks } from './state.js';
 import { categorySelect, actions, transactionForm } from './forms.js';
 import { payItemDialog } from './jobs.js';
@@ -146,7 +146,7 @@ export async function calendarView(host) {
   const days = []; for (let d = from; d <= to; d = addDays(d, 1)) days.push(d);
   const cell = (d) => {
     const holiday = v.holidays.find((x) => x.date === d), items = v.items.filter((i) => i.date === d), pay = v.pay.filter((p) => p.date === d);
-    return h('td', { class: `${d.slice(0, 7) === month ? '' : 'other'}${d === today ? ' today' : ''}`, dataset: { day: d }, on: { click: (e) => { if (e.target.tagName === 'TD') dayDialog(d); } } }, h('button', { type: 'button', class: 'n day-num', 'aria-label': `Add on ${day(d)}`, title: 'Add on this day', on: { click: () => dayDialog(d) }, text: String(Number(d.slice(8))) }), holiday ? h('span', { class: 'sub', text: holiday.name || 'Holiday' }) : null,
+    return h('td', { class: `${d.slice(0, 7) === month ? '' : 'other'}${d === today ? ' today' : ''}`, dataset: { day: d }, on: { click: (e) => { if (e.target.tagName === 'TD') dayDialog(d); } } }, h('button', { type: 'button', class: 'n day-num', 'aria-label': `Add on ${day(d)}`, title: 'Add on this day', on: { click: () => dayDialog(d) }, text: d.slice(0, 7) === month ? String(Number(d.slice(8))) : dayWithMonth(d, state.locale) }), holiday ? h('span', { class: 'sub', text: holiday.name || 'Holiday' }) : null,
       ...pay.map((p) => { const words = p.status === 'received' ? 'Pay arrived' : p.late ? 'Pay is late' : 'Pay expected'; return h('button', { type: 'button', class: `cal-item cal-pay${p.late ? ' overdue' : ''}`, 'aria-label': `${words}: ${p.name}, ${fmt(p)}`, on: { click: () => payItemDialog(p) } }, h('span', { text: `+ ${p.name}` }), h('span', { class: 'a', text: fmt(p) })); }),
       ...items.map((i) => h('button', { type: 'button', class: `cal-item due-${i.status}${i.overdue ? ' overdue' : ''}`, 'aria-label': `${i.name}, ${fmt(i)}, ${statusWords(i)}`, on: { click: () => itemDialog(i) } }, h('span', { text: i.status === 'skipped' ? `${i.name} (skipped)` : i.status === 'paid' ? `${i.name} (paid)` : i.name }), h('span', { class: 'a', text: fmt(i) }))));
   };

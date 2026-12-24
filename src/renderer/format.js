@@ -20,5 +20,7 @@ export const isNegative = (minor) => String(minor).startsWith('-') && !/^-0+$/.t
 
 export const date = (iso, locale = 'en-US') => new Date(`${iso}T00:00:00Z`).toLocaleDateString(locale, { timeZone: 'UTC', year: 'numeric', month: 'short', day: 'numeric' });
 export const monthName = (m, locale = 'en-US') => new Date(Date.UTC(2026, m - 1, 1)).toLocaleDateString(locale, { timeZone: 'UTC', month: 'long' });
+/** A day of another month in a month calendar: it says which month, so it can't be taken for one of this month's. */
+export const dayWithMonth = (iso, locale = 'en-US') => new Date(`${iso}T00:00:00Z`).toLocaleDateString(locale, { timeZone: 'UTC', month: 'short', day: 'numeric' });
 export const currencyName = (code, locale = 'en-US') => { try { return new Intl.DisplayNames([locale], { type: 'currency' }).of(code) || code; } catch { return code; } };
 export const groups = (key) => String(key).replace(/-/g, ' ');

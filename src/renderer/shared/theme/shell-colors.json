@@ -1,0 +1,931 @@
+{
+ "about": "Written by scripts/shell-values.mjs: do not edit. themes[id].page and .bar: is it a light or a dark surface (`on`), the grey shared buttons, and the close X at rest. meanings: play, pause, stop and the close X under the pointer, by `on`; use `safe` with Colour-safe on and in the themes with safe: true. In a flat theme (High Contrast) every shared button is the plain one in `grey`, and only the grey ones and the close X turn round under the pointer.",
+ "sizes": {
+  "height": 34,
+  "small": 28,
+  "touch": 48,
+  "corner": 17,
+  "closeCorner": 8,
+  "icon": 18,
+  "greyLine": 1,
+  "meaningLine": 2
+ },
+ "glow": {
+  "inner": {
+   "spread": 3,
+   "blur": 0,
+   "alpha": 0.35
+  },
+  "outer": {
+   "spread": 3,
+   "blur": 16,
+   "alpha": 0.65
+  }
+ },
+ "meanings": {
+  "usual": {
+   "light": {
+    "play": {
+     "fill": "#00792b",
+     "hover": "#00852f",
+     "line": "#0f5021",
+     "ink": "#ffffff"
+    },
+    "pause": {
+     "fill": "#f6922e",
+     "hover": "#ffa133",
+     "line": "#6d3800",
+     "ink": "#14100c"
+    },
+    "stop": {
+     "fill": "#bb081a",
+     "hover": "#ce091d",
+     "line": "#7c1215",
+     "ink": "#ffffff"
+    },
+    "close": {
+     "fill": "#bb081a",
+     "line": "#7c1215",
+     "ink": "#ffffff",
+     "glow": "#de3c3a"
+    }
+   },
+   "dark": {
+    "play": {
+     "fill": "#6dd17f",
+     "hover": "#78e68c",
+     "line": "#c1f4c7",
+     "ink": "#14100c"
+    },
+    "pause": {
+     "fill": "#ffa242",
+     "hover": "#ffb249",
+     "line": "#ffd9af",
+     "ink": "#14100c"
+    },
+    "stop": {
+     "fill": "#ff6d65",
+     "hover": "#ff786f",
+     "line": "#ffd3cc",
+     "ink": "#14100c"
+    },
+    "close": {
+     "fill": "#ff6d65",
+     "line": "#ffd3cc",
+     "ink": "#14100c",
+     "glow": "#de3c3a"
+    }
+   }
+  },
+  "safe": {
+   "light": {
+    "play": {
+     "fill": "#0465af",
+     "hover": "#046fc1",
+     "line": "#0a4475",
+     "ink": "#ffffff"
+    },
+    "pause": {
+     "fill": "#f6922e",
+     "hover": "#ffa133",
+     "line": "#6d3800",
+     "ink": "#14100c"
+    },
+    "stop": {
+     "fill": "#8a3aa0",
+     "hover": "#9840b0",
+     "line": "#602171",
+     "ink": "#ffffff"
+    },
+    "close": {
+     "fill": "#8a3aa0",
+     "line": "#602171",
+     "ink": "#ffffff",
+     "glow": "#b04ecc"
+    }
+   },
+   "dark": {
+    "play": {
+     "fill": "#6dbdff",
+     "hover": "#78d0ff",
+     "line": "#bde9ff",
+     "ink": "#14100c"
+    },
+    "pause": {
+     "fill": "#ffa242",
+     "hover": "#ffb249",
+     "line": "#ffd9af",
+     "ink": "#14100c"
+    },
+    "stop": {
+     "fill": "#d785ef",
+     "hover": "#ed92ff",
+     "line": "#f9d7ff",
+     "ink": "#14100c"
+    },
+    "close": {
+     "fill": "#d785ef",
+     "line": "#f9d7ff",
+     "ink": "#14100c",
+     "glow": "#b04ecc"
+    }
+   }
+  }
+ },
+ "themes": {
+  "light": {
+   "page": {
+    "on": "light",
+    "grey": {
+     "fill": "#585858",
+     "hover": "#424242",
+     "line": "#3d3d3d",
+     "ink": "#ffffff"
+    },
+    "close": {
+     "ink": "#1d2330",
+     "line": "#4b5466"
+    }
+   },
+   "bar": {
+    "on": "light",
+    "grey": {
+     "fill": "#555861",
+     "hover": "#3f424b",
+     "line": "#3a3d45",
+     "ink": "#ffffff"
+    },
+    "close": {
+     "ink": "#1d2330",
+     "line": "#3f4859"
+    }
+   }
+  },
+  "dark": {
+   "page": {
+    "on": "dark",
+    "grey": {
+     "fill": "#cdd1db",
+     "hover": "#e7ebf5",
+     "line": "#eaeef9",
+     "ink": "#14161c"
+    },
+    "close": {
+     "ink": "#dfe3ea",
+     "line": "#b4bccb"
+    }
+   },
+   "bar": {
+    "on": "dark",
+    "grey": {
+     "fill": "#ccd1df",
+     "hover": "#e6ebf9",
+     "line": "#e9eefc",
+     "ink": "#14161c"
+    },
+    "close": {
+     "ink": "#dfe3ea",
+     "line": "#b4bccb"
+    }
+   }
+  },
+  "blue": {
+   "page": {
+    "on": "light",
+    "grey": {
+     "fill": "#55585c",
+     "hover": "#3f4347",
+     "line": "#3a3d41",
+     "ink": "#ffffff"
+    },
+    "close": {
+     "ink": "#16253b",
+     "line": "#33475f"
+    }
+   },
+   "bar": {
+    "on": "dark",
+    "grey": {
+     "fill": "#c9d2de",
+     "hover": "#e3ecf9",
+     "line": "#e6effc",
+     "ink": "#14161c"
+    },
+    "close": {
+     "ink": "#f1f6fd",
+     "line": "#dbe8f7"
+    }
+   }
+  },
+  "ocean": {
+   "page": {
+    "on": "dark",
+    "grey": {
+     "fill": "#c9d2de",
+     "hover": "#e3ecf9",
+     "line": "#e7effc",
+     "ink": "#14161c"
+    },
+    "close": {
+     "ink": "#f0f7ff",
+     "line": "#d4e6fb"
+    }
+   },
+   "bar": {
+    "on": "dark",
+    "grey": {
+     "fill": "#cad1df",
+     "hover": "#e4ecf9",
+     "line": "#e7effc",
+     "ink": "#14161c"
+    },
+    "close": {
+     "ink": "#f0f7ff",
+     "line": "#d4e6fb"
+    }
+   }
+  },
+  "forest-light": {
+   "page": {
+    "on": "light",
+    "grey": {
+     "fill": "#555954",
+     "hover": "#40443f",
+     "line": "#3a3e3a",
+     "ink": "#ffffff"
+    },
+    "close": {
+     "ink": "#16281d",
+     "line": "#314638"
+    }
+   },
+   "bar": {
+    "on": "dark",
+    "grey": {
+     "fill": "#c5d5ce",
+     "hover": "#dff0e8",
+     "line": "#e3f3eb",
+     "ink": "#14161c"
+    },
+    "close": {
+     "ink": "#fcfdfe",
+     "line": "#ecf0f3"
+    }
+   }
+  },
+  "forest": {
+   "page": {
+    "on": "dark",
+    "grey": {
+     "fill": "#c7d5cc",
+     "hover": "#e1efe6",
+     "line": "#e5f3ea",
+     "ink": "#14161c"
+    },
+    "close": {
+     "ink": "#d6e4da",
+     "line": "#a9bdb0"
+    }
+   },
+   "bar": {
+    "on": "dark",
+    "grey": {
+     "fill": "#c7d5cb",
+     "hover": "#e1efe5",
+     "line": "#e5f3e9",
+     "ink": "#14161c"
+    },
+    "close": {
+     "ink": "#d6e4da",
+     "line": "#bdd0c2"
+    }
+   }
+  },
+  "red": {
+   "page": {
+    "on": "light",
+    "grey": {
+     "fill": "#5d5753",
+     "hover": "#47413d",
+     "line": "#413c38",
+     "ink": "#ffffff"
+    },
+    "close": {
+     "ink": "#2b1518",
+     "line": "#4f2f33"
+    }
+   },
+   "bar": {
+    "on": "dark",
+    "grey": {
+     "fill": "#decccc",
+     "hover": "#f8e6e7",
+     "line": "#fce9ea",
+     "ink": "#14161c"
+    },
+    "close": {
+     "ink": "#fff1ee",
+     "line": "#f7dcd8"
+    }
+   }
+  },
+  "crimson": {
+   "page": {
+    "on": "dark",
+    "grey": {
+     "fill": "#decccc",
+     "hover": "#f8e6e6",
+     "line": "#fce9ea",
+     "ink": "#14161c"
+    },
+    "close": {
+     "ink": "#fff5f5",
+     "line": "#fbe0e3"
+    }
+   },
+   "bar": {
+    "on": "dark",
+    "grey": {
+     "fill": "#decccc",
+     "hover": "#f8e6e6",
+     "line": "#fce9ea",
+     "ink": "#14161c"
+    },
+    "close": {
+     "ink": "#fff5f5",
+     "line": "#fbe0e3"
+    }
+   }
+  },
+  "yellow": {
+   "page": {
+    "on": "light",
+    "grey": {
+     "fill": "#5a584f",
+     "hover": "#44433a",
+     "line": "#3f3d35",
+     "ink": "#ffffff"
+    },
+    "close": {
+     "ink": "#2a2410",
+     "line": "#4a4020"
+    }
+   },
+   "bar": {
+    "on": "light",
+    "grey": {
+     "fill": "#5b584c",
+     "hover": "#454337",
+     "line": "#403d31",
+     "ink": "#ffffff"
+    },
+    "close": {
+     "ink": "#2a2208",
+     "line": "#3d3212"
+    }
+   }
+  },
+  "blue-orange": {
+   "page": {
+    "on": "dark",
+    "grey": {
+     "fill": "#c8d2de",
+     "hover": "#e2ecf9",
+     "line": "#e5f0fc",
+     "ink": "#14161c"
+    },
+    "close": {
+     "ink": "#ffe4c4",
+     "line": "#ecd2b2"
+    }
+   },
+   "bar": {
+    "on": "dark",
+    "grey": {
+     "fill": "#c7d2de",
+     "hover": "#e1edf8",
+     "line": "#e5f0fc",
+     "ink": "#14161c"
+    },
+    "close": {
+     "ink": "#ffe4c4",
+     "line": "#ecd2b2"
+    }
+   }
+  },
+  "plum-light": {
+   "page": {
+    "on": "light",
+    "grey": {
+     "fill": "#5a575c",
+     "hover": "#444146",
+     "line": "#3f3c40",
+     "ink": "#ffffff"
+    },
+    "close": {
+     "ink": "#2a1836",
+     "line": "#483455"
+    }
+   },
+   "bar": {
+    "on": "dark",
+    "grey": {
+     "fill": "#d5cedb",
+     "hover": "#efe8f5",
+     "line": "#f3ebf9",
+     "ink": "#14161c"
+    },
+    "close": {
+     "ink": "#f8fafc",
+     "line": "#ecf0f3"
+    }
+   }
+  },
+  "plum": {
+   "page": {
+    "on": "dark",
+    "grey": {
+     "fill": "#d5cedb",
+     "hover": "#efe8f5",
+     "line": "#f3ebf9",
+     "ink": "#14161c"
+    },
+    "close": {
+     "ink": "#f1e4f7",
+     "line": "#d9c5e2"
+    }
+   },
+   "bar": {
+    "on": "dark",
+    "grey": {
+     "fill": "#d5cedb",
+     "hover": "#efe8f6",
+     "line": "#f2ebf9",
+     "ink": "#14161c"
+    },
+    "close": {
+     "ink": "#f1e4f7",
+     "line": "#d9c5e2"
+    }
+   }
+  },
+  "sepia": {
+   "page": {
+    "on": "light",
+    "grey": {
+     "fill": "#5c584f",
+     "hover": "#46423a",
+     "line": "#413d35",
+     "ink": "#ffffff"
+    },
+    "close": {
+     "ink": "#3b2f22",
+     "line": "#5c4a36"
+    }
+   },
+   "bar": {
+    "on": "dark",
+    "grey": {
+     "fill": "#dccec5",
+     "hover": "#f6e8de",
+     "line": "#f9ece2",
+     "ink": "#14161c"
+    },
+    "close": {
+     "ink": "#fbf3e4",
+     "line": "#efdfc6"
+    }
+   }
+  },
+  "parchment-dark": {
+   "page": {
+    "on": "dark",
+    "grey": {
+     "fill": "#dacfc3",
+     "hover": "#f4e9dd",
+     "line": "#f8ece0",
+     "ink": "#14161c"
+    },
+    "close": {
+     "ink": "#eadcc3",
+     "line": "#d2c1a4"
+    }
+   },
+   "bar": {
+    "on": "dark",
+    "grey": {
+     "fill": "#d9cfc3",
+     "hover": "#f4e9dd",
+     "line": "#f7ede0",
+     "ink": "#14161c"
+    },
+    "close": {
+     "ink": "#eadcc3",
+     "line": "#d2c1a4"
+    }
+   }
+  },
+  "mist": {
+   "page": {
+    "on": "light",
+    "grey": {
+     "fill": "#56585a",
+     "hover": "#414244",
+     "line": "#3c3d3f",
+     "ink": "#ffffff"
+    },
+    "close": {
+     "ink": "#26313f",
+     "line": "#3c4655"
+    }
+   },
+   "bar": {
+    "on": "dark",
+    "grey": {
+     "fill": "#c8d2de",
+     "hover": "#e2ecf9",
+     "line": "#e6f0fc",
+     "ink": "#14161c"
+    },
+    "close": {
+     "ink": "#f8fafc",
+     "line": "#ecf0f3"
+    }
+   }
+  },
+  "slate": {
+   "page": {
+    "on": "dark",
+    "grey": {
+     "fill": "#c9d2de",
+     "hover": "#e3ecf9",
+     "line": "#e6effc",
+     "ink": "#14161c"
+    },
+    "close": {
+     "ink": "#f1f5f9",
+     "line": "#d2dbe7"
+    }
+   },
+   "bar": {
+    "on": "dark",
+    "grey": {
+     "fill": "#c8d2de",
+     "hover": "#e2ecf9",
+     "line": "#e6f0fc",
+     "ink": "#14161c"
+    },
+    "close": {
+     "ink": "#f1f5f9",
+     "line": "#d2dbe7"
+    }
+   }
+  },
+  "christmas-light": {
+   "page": {
+    "on": "light",
+    "grey": {
+     "fill": "#575857",
+     "hover": "#424341",
+     "line": "#3d3d3c",
+     "ink": "#ffffff"
+    },
+    "close": {
+     "ink": "#14281c",
+     "line": "#304537"
+    }
+   },
+   "bar": {
+    "on": "dark",
+    "grey": {
+     "fill": "#decccc",
+     "hover": "#f8e6e6",
+     "line": "#fceae9",
+     "ink": "#14161c"
+    },
+    "close": {
+     "ink": "#f8fafc",
+     "line": "#ecf0f3"
+    }
+   }
+  },
+  "christmas-dark": {
+   "page": {
+    "on": "dark",
+    "grey": {
+     "fill": "#c7d5cc",
+     "hover": "#e1f0e6",
+     "line": "#e4f3ea",
+     "ink": "#14161c"
+    },
+    "close": {
+     "ink": "#f3f7ee",
+     "line": "#cedfd0"
+    }
+   },
+   "bar": {
+    "on": "dark",
+    "grey": {
+     "fill": "#c7d5cc",
+     "hover": "#e1efe6",
+     "line": "#e4f3e9",
+     "ink": "#14161c"
+    },
+    "close": {
+     "ink": "#f8fafc",
+     "line": "#ecf0f3"
+    }
+   }
+  },
+  "cyber-light": {
+   "page": {
+    "on": "light",
+    "grey": {
+     "fill": "#58585b",
+     "hover": "#424245",
+     "line": "#3d3d40",
+     "ink": "#ffffff"
+    },
+    "close": {
+     "ink": "#181a2e",
+     "line": "#363954"
+    }
+   },
+   "bar": {
+    "on": "dark",
+    "grey": {
+     "fill": "#cfcfde",
+     "hover": "#e9eaf9",
+     "line": "#ededfc",
+     "ink": "#14161c"
+    },
+    "close": {
+     "ink": "#f8fafc",
+     "line": "#ecf0f3"
+    }
+   }
+  },
+  "cyber": {
+   "page": {
+    "on": "dark",
+    "grey": {
+     "fill": "#d0d0d9",
+     "hover": "#eaeaf4",
+     "line": "#ededf7",
+     "ink": "#14161c"
+    },
+    "close": {
+     "ink": "#f8fafc",
+     "line": "#c9d0dd"
+    }
+   },
+   "bar": {
+    "on": "dark",
+    "grey": {
+     "fill": "#d0cfde",
+     "hover": "#eae9f8",
+     "line": "#ededfc",
+     "ink": "#14161c"
+    },
+    "close": {
+     "ink": "#f8fafc",
+     "line": "#c9d0dd"
+    }
+   }
+  },
+  "aurora-light": {
+   "page": {
+    "on": "light",
+    "grey": {
+     "fill": "#535a5a",
+     "hover": "#3d4444",
+     "line": "#383f3f",
+     "ink": "#ffffff"
+    },
+    "close": {
+     "ink": "#0f2a33",
+     "line": "#2b454e"
+    }
+   },
+   "bar": {
+    "on": "light",
+    "grey": {
+     "fill": "#4d5c57",
+     "hover": "#384641",
+     "line": "#33413c",
+     "ink": "#ffffff"
+    },
+    "close": {
+     "ink": "#0f2a33",
+     "line": "#2b454e"
+    }
+   }
+  },
+  "aurora-dark": {
+   "page": {
+    "on": "dark",
+    "grey": {
+     "fill": "#c6d3dd",
+     "hover": "#e0edf7",
+     "line": "#e3f1fb",
+     "ink": "#14161c"
+    },
+    "close": {
+     "ink": "#effcff",
+     "line": "#cce6ee"
+    }
+   },
+   "bar": {
+    "on": "dark",
+    "grey": {
+     "fill": "#c3d5d9",
+     "hover": "#ddeff4",
+     "line": "#e0f2f7",
+     "ink": "#14161c"
+    },
+    "close": {
+     "ink": "#effcff",
+     "line": "#cce6ee"
+    }
+   }
+  },
+  "contrast-light": {
+   "flat": true,
+   "page": {
+    "on": "light",
+    "grey": {
+     "fill": "#ffffff",
+     "hover": "#000000",
+     "line": "#000000",
+     "ink": "#000000",
+     "hoverInk": "#ffffff"
+    },
+    "close": {
+     "ink": "#000000",
+     "line": "#000000"
+    }
+   },
+   "bar": {
+    "on": "light",
+    "grey": {
+     "fill": "#ffffff",
+     "hover": "#000000",
+     "line": "#000000",
+     "ink": "#000000",
+     "hoverInk": "#ffffff"
+    },
+    "close": {
+     "ink": "#000000",
+     "line": "#000000"
+    }
+   }
+  },
+  "contrast": {
+   "flat": true,
+   "page": {
+    "on": "dark",
+    "grey": {
+     "fill": "#000000",
+     "hover": "#ffffff",
+     "line": "#ffffff",
+     "ink": "#ffffff",
+     "hoverInk": "#000000"
+    },
+    "close": {
+     "ink": "#ffffff",
+     "line": "#ffffff"
+    }
+   },
+   "bar": {
+    "on": "dark",
+    "grey": {
+     "fill": "#000000",
+     "hover": "#ffffff",
+     "line": "#ffffff",
+     "ink": "#ffffff",
+     "hoverInk": "#000000"
+    },
+    "close": {
+     "ink": "#ffffff",
+     "line": "#ffffff"
+    }
+   }
+  },
+  "colour-blind-blue-orange-light": {
+   "safe": true,
+   "page": {
+    "on": "light",
+    "grey": {
+     "fill": "#56585b",
+     "hover": "#414245",
+     "line": "#3c3d3f",
+     "ink": "#ffffff"
+    },
+    "close": {
+     "ink": "#14202e",
+     "line": "#303f4f"
+    }
+   },
+   "bar": {
+    "on": "dark",
+    "grey": {
+     "fill": "#c7d2de",
+     "hover": "#e1edf8",
+     "line": "#e5f0fc",
+     "ink": "#14161c"
+    },
+    "close": {
+     "ink": "#f8fafc",
+     "line": "#ecf0f3"
+    }
+   }
+  },
+  "colour-blind-blue-orange": {
+   "safe": true,
+   "page": {
+    "on": "dark",
+    "grey": {
+     "fill": "#c8d2de",
+     "hover": "#e2ecf9",
+     "line": "#e6f0fc",
+     "ink": "#14161c"
+    },
+    "close": {
+     "ink": "#f8fafc",
+     "line": "#d8e3f2"
+    }
+   },
+   "bar": {
+    "on": "dark",
+    "grey": {
+     "fill": "#c8d2de",
+     "hover": "#e2ecf9",
+     "line": "#e6f0fc",
+     "ink": "#14161c"
+    },
+    "close": {
+     "ink": "#f8fafc",
+     "line": "#d8e3f2"
+    }
+   }
+  },
+  "colour-blind-cyan-magenta-light": {
+   "safe": true,
+   "page": {
+    "on": "light",
+    "grey": {
+     "fill": "#5b565b",
+     "hover": "#454145",
+     "line": "#3f3c40",
+     "ink": "#ffffff"
+    },
+    "close": {
+     "ink": "#2a1830",
+     "line": "#47344d"
+    }
+   },
+   "bar": {
+    "on": "dark",
+    "grey": {
+     "fill": "#d8cdd8",
+     "hover": "#f3e7f2",
+     "line": "#f6eaf6",
+     "ink": "#14161c"
+    },
+    "close": {
+     "ink": "#f8fafc",
+     "line": "#ecf0f3"
+    }
+   }
+  },
+  "colour-blind-cyan-magenta": {
+   "safe": true,
+   "page": {
+    "on": "dark",
+    "grey": {
+     "fill": "#d2cedd",
+     "hover": "#ece9f7",
+     "line": "#f0ecfb",
+     "ink": "#14161c"
+    },
+    "close": {
+     "ink": "#fbf7fc",
+     "line": "#e5deec"
+    }
+   },
+   "bar": {
+    "on": "dark",
+    "grey": {
+     "fill": "#d2cfdd",
+     "hover": "#ece9f7",
+     "line": "#efecfb",
+     "ink": "#14161c"
+    },
+    "close": {
+     "ink": "#fbf7fc",
+     "line": "#e5deec"
+    }
+   }
+  }
+ }
+}

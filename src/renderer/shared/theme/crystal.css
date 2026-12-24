@@ -17,24 +17,24 @@
 
 @media screen and (forced-colors: none) and (prefers-contrast: no-preference) {
   /* ---- the colour it's all made from, and which layer this is: each layer's hue is turned a little from the next */
-  :root[data-surface="crystal"]:not([data-theme="contrast"]) { --c-base: var(--btn-base, var(--desk)); }
-  :root[data-surface="crystal"]:not([data-theme="contrast"])[data-theme="obsidian"] { --c-base: var(--btn-base, var(--accent)); }
+  :root[data-surface="crystal"]:not([data-theme|="contrast"]) { --c-base: var(--btn-base, var(--desk)); }
+  :root[data-surface="crystal"]:not([data-theme|="contrast"])[data-theme="cyber"] { --c-base: var(--btn-base, var(--accent)); }
   /* Sapphire: blue on every theme, with orange buttons. Chosen with data-crystal="sapphire", and what Colour-safe gets. */
-  :root[data-surface="crystal"]:not([data-theme="contrast"]):is([data-crystal="sapphire"], [data-colors="safe"]) { --c-base: #3b63b5; --btn-base: #3b63b5; --c-sel: oklch(from #3b63b5 0.42 0.13 h); --c-sel-ink: #ffffff; }
-  :root[data-surface="crystal"]:not([data-theme="contrast"]) :is(.toolbar),
-  :root[data-surface="crystal"]:not([data-theme="contrast"]):where([data-app="story-tracker"]) :where(.room-header, .library-bar) { --c-shift: 0; }
-  :root[data-surface="crystal"]:not([data-theme="contrast"]) :is(.tabstrip),
-  :root[data-surface="crystal"]:not([data-theme="contrast"]):where([data-app="story-tracker"]) :where(.format-bar, .page-footer) { --c-shift: 35; }
-  :root[data-surface="crystal"]:not([data-theme="contrast"]) :is(.sidebar),
-  :root[data-surface="crystal"]:not([data-theme="contrast"]):where([data-app="story-tracker"]) :where(.column:not(.page-column), .comments) { --c-shift: -55; }
-  :root[data-surface="crystal"]:not([data-theme="contrast"]) :is(.speak-bar, .audio-job, dialog.shortcuts, .popover, .find-bar, .palette, .tab.active),
-  :root[data-surface="crystal"]:not([data-theme="contrast"]):where([data-app="story-tracker"]) :where(.dialog, .home-card, .popup-menu, .more-menu, .column-menu, .mention-pop, .record-picker, .page-find) { --c-shift: 60; }
-  :root[data-tone="light"][data-surface="crystal"]:not([data-theme="contrast"]) :is(.speak-bar, .audio-job) { color-scheme: dark; }
-  :root[data-tone="dark"][data-surface="crystal"]:not([data-theme="contrast"]) :is(.speak-bar, .audio-job) { color-scheme: light; }
+  :root[data-surface="crystal"]:not([data-theme|="contrast"]):is([data-crystal="sapphire"], [data-colors="safe"]) { --c-base: #3b63b5; --btn-base: #3b63b5; --c-sel: oklch(from #3b63b5 0.42 0.13 h); --c-sel-ink: #ffffff; }
+  :root[data-surface="crystal"]:not([data-theme|="contrast"]) :is(.toolbar),
+  :root[data-surface="crystal"]:not([data-theme|="contrast"]):where([data-app="story-tracker"]) :where(.room-header, .library-bar) { --c-shift: 0; }
+  :root[data-surface="crystal"]:not([data-theme|="contrast"]) :is(.tabstrip),
+  :root[data-surface="crystal"]:not([data-theme|="contrast"]):where([data-app="story-tracker"]) :where(.format-bar, .page-footer) { --c-shift: 35; }
+  :root[data-surface="crystal"]:not([data-theme|="contrast"]) :is(.sidebar),
+  :root[data-surface="crystal"]:not([data-theme|="contrast"]):where([data-app="story-tracker"]) :where(.column:not(.page-column), .comments) { --c-shift: -55; }
+  :root[data-surface="crystal"]:not([data-theme|="contrast"]) :is(.speak-bar, .audio-job, dialog.shortcuts, .popover, .find-bar, .palette, .tab.active),
+  :root[data-surface="crystal"]:not([data-theme|="contrast"]):where([data-app="story-tracker"]) :where(.dialog, .home-card, .popup-menu, .more-menu, .column-menu, .mention-pop, .record-picker, .page-find) { --c-shift: 60; }
+  :root[data-tone="light"][data-surface="crystal"]:not([data-theme|="contrast"]) :is(.speak-bar, .audio-job) { color-scheme: dark; }
+  :root[data-tone="dark"][data-surface="crystal"]:not([data-theme|="contrast"]) :is(.speak-bar, .audio-job) { color-scheme: light; }
 
   /* ---- the colours and the cuts, made where they're used (a bar's buttons inherit its) */
-  :root[data-surface="crystal"]:not([data-theme="contrast"]) :is(.toolbar, .tabstrip, .sidebar, .speak-bar, .audio-job, dialog.shortcuts, .popover, .find-bar, .palette, .tab.active, .seg, .seg button.active, .row-selected, .tb-round, .tb-play, input, select, textarea),
-  :root[data-surface="crystal"]:not([data-theme="contrast"]):where([data-app="story-tracker"]) :where(.room-header, .library-bar, .format-bar, .page-footer, .column:not(.page-column), .comments, .dialog, .home-card, .popup-menu, .more-menu, .column-menu, .mention-pop, .record-picker, .page-find, .room-header .mode-tabs, .room-header .mode-tab.active, .row-main.active) {
+  :root[data-surface="crystal"]:not([data-theme|="contrast"]) :is(.toolbar, .tabstrip, .sidebar, .speak-bar, .audio-job, dialog.shortcuts, .popover, .find-bar, .palette, .tab.active, .seg, .seg button.active, .row-selected, .tb-round, .tb-play, input, select, textarea),
+  :root[data-surface="crystal"]:not([data-theme|="contrast"]):where([data-app="story-tracker"]) :where(.room-header, .library-bar, .format-bar, .page-footer, .column:not(.page-column), .comments, .dialog, .home-card, .popup-menu, .more-menu, .column-menu, .mention-pop, .record-picker, .page-find, .room-header .mode-tabs, .room-header .mode-tab.active, .row-main.active) {
     /* from crystal.json */
     --c-tint: light-dark(oklch(from var(--c-base) 0.945 0.045 calc(h + var(--c-shift, 0)) / 0.78), oklch(from var(--c-base) 0.205 0.09 calc(h + var(--c-shift, 0)) / 0.76));
     --c-facet-cyan: light-dark(oklch(from var(--c-base) 0.85 0.12 calc(h + var(--c-shift, 0) + -60) / 0.12), oklch(from var(--c-base) 0.88 0.1 calc(h + var(--c-shift, 0) + -60) / 0.075));
@@ -56,7 +56,7 @@
     --c-tint-layer: linear-gradient(var(--c-tint), var(--c-tint));
   }
 
-  :root[data-surface="crystal"]:not([data-theme="contrast"]) {
+  :root[data-surface="crystal"]:not([data-theme|="contrast"]) {
     /* the toolbar, the tab strip: facets over the cut, over the sapphire cast, over the theme's own fill */
     :is(.toolbar, .tabstrip),
     &:where([data-app="story-tracker"]) .room-header, &:where([data-app="story-tracker"]) .library-bar, &:where([data-app="story-tracker"]) .format-bar, &:where([data-app="story-tracker"]) .page-footer {

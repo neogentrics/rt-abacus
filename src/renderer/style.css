@@ -43,11 +43,12 @@ dialog.modal { width: min(520px, 94vw); max-height: 92vh; overflow: auto; paddin
 dialog.modal.wide { width: min(680px, 94vw); }
 dialog.modal::backdrop { background: rgba(5, 3, 20, .62); }
 /* a long form keeps its Save and Cancel in sight, and a button shows when the pointer is on it */
-dialog.modal > .dialog-actions:last-child, dialog.modal > form > .dialog-actions:last-child { position: sticky; bottom: -22px; background: var(--page); padding: 10px 0; }
-.create-form > .dialog-actions:last-child { position: sticky; bottom: -24px; background: var(--page); padding: 10px 0; }
+dialog.modal > .dialog-actions:last-child, dialog.modal > form > .dialog-actions:last-child { position: sticky; bottom: -22px; background: var(--page); border-top: 1px solid var(--rule); padding: 10px 0; }
+.create-form > .dialog-actions:last-child { position: sticky; bottom: -24px; background: var(--page); border-top: 1px solid var(--rule); padding: 10px 0; }
 /* tabbing or jumping to something never leaves it behind those buttons */
 dialog.modal, .screen.create { scroll-padding-bottom: 80px; }
 button:not(:disabled):hover { filter: brightness(1.15); box-shadow: inset 0 0 0 1px var(--heading); }
+button.big-btn:not(:disabled):hover, button.tb-primary:not(:disabled):hover { filter: brightness(1.05); outline-offset: 2px; } /* a main button: brightening it more takes contrast from its words, so its line steps out instead */
 dialog.modal section { border-top: 1px solid var(--rule); padding-top: 12px; margin-top: 14px; }
 .parts { display: grid; gap: 8px; margin: 8px 0; } .part { display: grid; grid-template-columns: 1fr 9em auto; gap: 8px; }
 .seg { display: inline-flex; border: 1px solid var(--rule-strong); border-radius: 8px; overflow: hidden; } .seg button { font: inherit; background: transparent; color: var(--text); border: 0; padding: 6px 14px; cursor: pointer; } .seg button.active { background: var(--accent-fill, var(--accent)); color: var(--on-fill, var(--on-accent)); }
@@ -64,7 +65,7 @@ dialog.modal section { border-top: 1px solid var(--rule); padding-top: 12px; mar
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 8px 12px; background: var(--toolbar-fill); color: var(--text); }
 .toolbar h1 { font-size: 1.05em; margin: 0 8px 0 0; }
 .tb-btn { font: inherit; background: transparent; color: var(--heading); border: 1px solid var(--rule-strong); border-radius: 8px; padding: 5px 11px; cursor: pointer; }
-.tb-btn:hover { box-shadow: inset 0 0 0 1px var(--accent); } .tb-btn:disabled { opacity: .5; cursor: default; }
+.tb-btn:hover { box-shadow: inset 0 0 0 1px var(--accent); } .tb-btn:disabled { cursor: default; } /* how a switched-off button looks is the theme's */
 .tb-btn.small { padding: 2px 8px; font-size: .88em; }
 .tb-primary, .big-btn { background: var(--accent-fill, var(--accent)); color: var(--on-fill, var(--on-accent)); border-color: transparent; }
 .big-btn { font: inherit; font-weight: 600; border-radius: 8px; padding: 8px 18px; cursor: pointer; border: 1px solid transparent; }
@@ -91,10 +92,11 @@ table.tx tr.is-void td { color: var(--muted); text-decoration: line-through; } t
 .tag { display: inline-block; margin-left: 8px; padding: 0 7px; border: 1px solid var(--rule-strong); border-radius: 99px; font-size: .78em; color: var(--text-soft); } .tag.void { color: color-mix(in srgb, var(--bad, #ff4d4d) 40%, currentColor); border-color: currentColor; }
 .empty { color: var(--text-soft); padding: 28px 4px; } .more { text-align: center; margin: 14px 0; }
 .statusbar { display: flex; gap: 14px; align-items: center; padding: 5px 14px; background: var(--toolbar-fill); color: var(--text-soft); font-size: .88em; border-top: 1px solid var(--chrome-border); }
-.statusbar .bad { color: color-mix(in srgb, var(--bad, #ff4d4d) 40%, currentColor); } .flash { color: var(--heading); }
+.statusbar .bad { color: color-mix(in srgb, var(--bad, #ff4d4d) 22%, currentColor); } .flash { color: var(--heading); }
 
 /* ---- views, bills, the warnings and the calendar ---- */
-.views { display: flex; gap: 4px; } .toolbar .views button.tb-btn.active { font-weight: 700; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; box-shadow: inset 0 0 0 2px var(--accent); }
+.views { display: flex; gap: 4px; } .toolbar .views button.tb-btn.active { font-weight: 700; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; } /* the ring or light round it is the theme's, from aria-pressed */
+.toolbar .views button.tb-btn.active:hover, .help-nav button.tb-btn.active:hover { text-decoration: underline; text-decoration-thickness: 4px; } /* the chosen one answers the pointer too, in the looks that keep it lit */
 .warnings { border: 1px solid var(--bad, #ff8080); border-radius: 10px; padding: 10px 14px; margin: 4px 0 14px; } .warnings h3 { margin: 0 0 4px; } .warnings ul { margin: 0; padding-left: 18px; } .warnings li { margin: 3px 0; } .warnings .sub { color: var(--text-soft); }
 table.tx tr.overdue .state { color: color-mix(in srgb, var(--bad, #ff4d4d) 40%, currentColor); font-weight: 600; } table.tx tr.due-paid .state { color: color-mix(in srgb, var(--good, #22b35e) 40%, currentColor); }
 table.tx tr.due-skipped td:not(.row-actions), table.tx tr.ended td:not(.row-actions) { color: var(--muted); }
@@ -127,7 +129,7 @@ table.calendar .n { display: block; font-size: .85em; color: var(--text-soft); }
 .help-nav .tb-btn { text-align: left; }
 .help-page { max-height: 60vh; overflow: auto; padding-right: .5rem; }
 .help-page h3 { margin-top: 0; }
-.help-nav button.tb-btn.active { background: var(--accent-fill, var(--accent)); color: var(--on-fill, var(--on-accent)); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+.help-nav button.tb-btn.active { font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
 #save-copy { flex: none; white-space: nowrap; }
 
 /* other currencies */
@@ -154,7 +156,7 @@ table.calendar td { cursor: pointer; }
 .import-top, .import-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 0 14px; }
 .import-cols { border: 1px solid var(--rule); border-radius: 10px; padding: 8px 12px; margin: 8px 0; } .import-cols summary { cursor: pointer; }
 #import-preview select { max-width: 200px; } .import-note { font-size: .9em; } .import-note .check { display: block; }
-dialog.modal.full form .dialog-actions:last-child { position: sticky; bottom: -22px; background: var(--page); padding: 10px 0; }
+dialog.modal.full form .dialog-actions:last-child { position: sticky; bottom: -22px; background: var(--page); border-top: 1px solid var(--rule); padding: 10px 0; }
 /* the What's new window's two plain buttons, outlined like the others (recon-core leaves their look to the app) */
 dialog.wn .wn-foot-links button { font: inherit; background: transparent; color: var(--heading); border: 1px solid var(--rule-strong); border-radius: 8px; padding: 6px 12px; cursor: pointer; } dialog.wn .wn-foot-links button:hover { box-shadow: inset 0 0 0 1px var(--accent); }
 /* budgets */

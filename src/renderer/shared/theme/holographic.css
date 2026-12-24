@@ -1,8 +1,7 @@
-/* Holographic (recon-theme): an iridescent foil sheen of three hues, with prismatic edges.
+/* Holographic (recon-theme): crumpled tin foil with a rainbow in it, like a foil trading card.
 
-   The look is laid over each theme's own fill (and over a colour chosen in Customize Theme): a veil toward the surface's own
-   end (lighter on a light bar, deeper on a dark one), then the texture. buttons.css, loaded after this, gives the buttons their
-   colour; this file only gives them their shape and shadow. Nothing is see-through, so there is no blur.
+   buttons.css, loaded after this, gives the buttons their colour, and shape.css every part its corners; this file gives the bars, dialogs and
+   pop-ups their finish. Nothing is see-through, so there is no blur.
 
    What stays flat: the page and the editor, printing and exports, High Contrast, forced colours, and people who've asked
    their computer for more contrast. test/looks/looks.e2e.cjs measures the text on it.
@@ -10,12 +9,14 @@
    RT Story Tracker's parts are named in the same rules, as in the other looks. */
 
 @media screen and (forced-colors: none) and (prefers-contrast: no-preference) {
-  :root[data-surface="holographic"]:not([data-theme="contrast"]) { --k-base: var(--btn-base, var(--accent)); }
-  :root[data-surface="holographic"]:not([data-theme="contrast"])[data-theme="obsidian"] { --k-base: var(--btn-base, var(--accent)); }
+  :root[data-surface="holographic"]:not([data-theme|="contrast"]) {
+    --k-base: var(--btn-base, var(--accent));
+  }
+  :root[data-surface="holographic"]:not([data-theme|="contrast"])[data-theme="cyber"] { --k-base: var(--btn-base, var(--accent)); }
 
   /* the colours, made where they're used, so each surface gets those of its own light or dark */
-  :root[data-surface="holographic"]:not([data-theme="contrast"]) :is(.toolbar, .tabstrip, .sidebar, .speak-bar, .audio-job, dialog.shortcuts, .popover, .find-bar, .palette, .tab.active, .seg, .row-selected, .tb-primary, .big-btn),
-  :root[data-surface="holographic"]:not([data-theme="contrast"]):where([data-app="story-tracker"]) :where(.room-header, .library-bar, .format-bar, .page-footer, .column:not(.page-column), .comments, .dialog, .home-card, .popup-menu, .more-menu, .column-menu, .mention-pop, .record-picker, .page-find, button.primary, .row-main.active, .room-header .mode-tabs) {
+  :root[data-surface="holographic"]:not([data-theme|="contrast"]) :is(.toolbar, .tabstrip, .sidebar, .speak-bar, .audio-job, dialog.shortcuts, .popover, .find-bar, .palette, .tab.active, .seg, .row-selected, .tb-primary, .big-btn),
+  :root[data-surface="holographic"]:not([data-theme|="contrast"]):where([data-app="story-tracker"]) :where(.room-header, .library-bar, .format-bar, .page-footer, .column:not(.page-column), .comments, .dialog, .home-card, .popup-menu, .more-menu, .column-menu, .mention-pop, .record-picker, .page-find, button.primary, .row-main.active, .room-header .mode-tabs) {
     --k-tint: light-dark(oklch(from var(--k-base) 0.96 0.03 h / 0.5), oklch(from var(--k-base) 0.17 0.05 h / 0.5));
     --k-a: light-dark(oklch(from var(--k-base) 0.88 0.14 calc(h - 55) / 0.42), oklch(from var(--k-base) 0.42 0.18 calc(h - 55) / 0.42));
     --k-b: light-dark(oklch(from var(--k-base) 0.88 0.14 calc(h + 65) / 0.4), oklch(from var(--k-base) 0.42 0.18 calc(h + 65) / 0.42));
@@ -23,33 +24,63 @@
     --k-edge: light-dark(oklch(from var(--k-base) 0.65 0.16 calc(h + 40) / 0.65), oklch(from var(--k-base) 0.8 0.16 calc(h + 40) / 0.6));
   }
 
-  :root[data-tone="light"][data-surface="holographic"]:not([data-theme="contrast"]) :is(.speak-bar, .audio-job) { color-scheme: dark; }
-  :root[data-tone="dark"][data-surface="holographic"]:not([data-theme="contrast"]) :is(.speak-bar, .audio-job) { color-scheme: light; }
 
-  :root[data-surface="holographic"]:not([data-theme="contrast"]) {
+  /* The bars are pale foil in every theme, with dark words of their own. */
+  :root:root[data-surface="holographic"]:not([data-theme|="contrast"]) :is(.toolbar, .tabstrip, .sidebar, .speak-bar, .audio-job),
+  :root:root[data-surface="holographic"]:not([data-theme|="contrast"]):where([data-app="story-tracker"]) :where(.room-header, .library-bar, .format-bar, .page-footer, .column:not(.page-column), .comments) {
+    color-scheme: light;
+    --page: oklch(from var(--k-base) 0.975 0.006 h);
+    --chrome: oklch(from var(--k-base) 0.975 0.006 h);
+    --chrome-border: oklch(from var(--k-base) 0.67 0.03 h);
+    --btn-deep: 0.43;
+    --text: oklch(from var(--k-base) 0.19 0.012 h);
+    --text-soft: oklch(from var(--k-base) 0.22 0.012 h);
+    --muted: oklch(from var(--k-base) 0.25 0.014 h);
+    --heading: oklch(from var(--k-base) 0.15 0.01 h);
+    --accent: oklch(from var(--k-base) 0.29 0.11 h);
+    --on-accent: #ffffff;
+    --accent-soft: oklch(from var(--k-base) 0.97 0.02 h);
+    --link: oklch(from var(--k-base) 0.29 0.11 h);
+    --rule: oklch(from var(--k-base) 0.6 0.02 h);
+    --rule-strong: oklch(from var(--k-base) 0.42 0.03 h);
+    --code-bg: #ffffff;
+    --code-border: oklch(from var(--k-base) 0.5 0.03 h);
+    --btn-hover: rgb(0 0 0 / 0.12);
+    --sel: oklch(from var(--k-base) 0.88 0.06 h);
+    --k-bar: linear-gradient(105deg, transparent 30%, rgb(255 255 255 / 0.8) 42%, transparent 52%), linear-gradient(oklch(from var(--k-base) 0.9 0.06 h / 0.25) 0 0), url("foil.svg") 0 0 / 300px, linear-gradient(112deg, #ffd3ea, #ffeccb 13%, #f5ffd3 25%, #ccffe5 38%, #c9f5ff 51%, #dcdcff 64%, #ffd6f8 77%, #ffe5cf 89%, #f0ffd8);
+    background-blend-mode: normal, normal, multiply, normal;
+    --k-bar-shadow: inset 0 0 0 1px #ffffff, inset 0 2px 2px #ffffff, inset 0 -3px 5px rgb(0 0 0 / 0.22), 0 4px 10px rgb(0 0 0 / 0.35);
+    text-shadow: 0 0 3px #ffffff, 0 0 6px #ffffff;
+  }
+  :root:root[data-surface="holographic"]:not([data-theme|="contrast"]) :is(.speak-bar, .audio-job) { --inverse-bg: var(--page); --inverse-fg: var(--text); color: var(--text); }
+  /* what has a surface of its own takes no glow or engraving from the bar it is in; no weight, so an app's own shadow wins */
+  :where(:root[data-surface="holographic"]:not([data-theme|="contrast"])) :where(.popover, .tab.active),
+  :where(:root[data-surface="holographic"]:not([data-theme|="contrast"])[data-app="story-tracker"]) :where(.popup-menu, .more-menu, .column-menu, .mention-pop) { text-shadow: none; }
+
+  :root[data-surface="holographic"]:not([data-theme|="contrast"]) {
     .toolbar,
     &:where([data-app="story-tracker"]) .room-header,
     &:where([data-app="story-tracker"]) .library-bar {
       --holographic-finish: on;
-      background: linear-gradient(125deg, var(--k-a) 0%, var(--k-b) 48%, var(--k-c) 100%), linear-gradient(var(--k-tint), var(--k-tint)), var(--toolbar-fill);
+      background: var(--k-bar);
       border-bottom-color: var(--k-edge);
-      box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), inset 0 -1px 0 var(--k-edge), 0 2px 10px color-mix(in srgb, var(--k-edge) 40%, transparent);
+      box-shadow: var(--k-bar-shadow);
     }
     .tabstrip,
     &:where([data-app="story-tracker"]) .format-bar,
     &:where([data-app="story-tracker"]) .page-footer {
       --holographic-finish: on;
-      background: linear-gradient(125deg, var(--k-a) 0%, var(--k-b) 48%, var(--k-c) 100%), linear-gradient(var(--k-tint), var(--k-tint)), var(--tabstrip-fill);
+      background: var(--k-bar);
       border-bottom-color: var(--k-edge);
-      box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), inset 0 -1px 0 var(--k-edge);
+      box-shadow: var(--k-bar-shadow);
     }
     .sidebar,
     &:where([data-app="story-tracker"]) .column:not(.page-column),
     &:where([data-app="story-tracker"]) .comments {
       --holographic-finish: on;
-      background: linear-gradient(125deg, var(--k-a) 0%, var(--k-b) 48%, var(--k-c) 100%), linear-gradient(var(--k-tint), var(--k-tint)), var(--sidebar-fill);
+      background: var(--k-bar);
       border-right-color: var(--k-edge);
-      box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), inset 0 -1px 0 var(--k-edge);
+      box-shadow: var(--k-bar-shadow);
     }
     .side-foot,
     &:where([data-app="story-tracker"]) .column-actions {
@@ -57,9 +88,9 @@
     }
     :is(.speak-bar, .audio-job) {
       --holographic-finish: on;
-      background: linear-gradient(125deg, var(--k-a) 0%, var(--k-b) 48%, var(--k-c) 100%), linear-gradient(var(--k-tint), var(--k-tint)), var(--inverse-bg);
+      background: var(--k-bar);
       border-color: var(--k-edge);
-      box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), inset 0 -1px 0 var(--k-edge), 0 2px 10px color-mix(in srgb, var(--k-edge) 40%, transparent);
+      box-shadow: var(--k-bar-shadow);
     }
     .tab.active {
       --holographic-finish: on;

@@ -16,29 +16,30 @@ export const BACKGROUNDS = ['#14161c', '#0f2a43', '#123a2c', '#2d1a47', '#4d1518
 /** Every colour each theme's panels run through. test/colors.test.mjs checks these against theme.css. */
 export const THEME_PANELS = {
   light: ['#dde5ff', '#e2ebf7', '#cdeee4', '#dde5ff', '#e9eeff', '#dcf1ea'],
-  sepia: ['#3f2411', '#6a3f18', '#56601f', '#3f2411', '#4a2c14', '#33200f'],
-  mist: ['#cdd9e8', '#d6e0ea', '#c3e6de', '#cdd9e8', '#dbe4ee', '#cfe9e2'],
   dark: ['#12172c', '#1b2550', '#0f4444', '#12172c', '#171e3a', '#11162a'],
-  forest: ['#0f2a1c', '#174a30', '#3f5018', '#0f2a1c', '#14301f', '#0e2116'],
-  dusk: ['#201739', '#43246b', '#7a2a5e', '#201739', '#2a1f4f', '#1c1533'],
   blue: ['#0e2c57', '#16528f', '#0f6e72', '#0e2c57', '#123a6b', '#0e2c57'],
+  ocean: ['#0a2458', '#0c3f7c', '#0b5570', '#0a2458', '#10357a', '#0a2350'],
+  'forest-light': ['#0d3a25', '#19573a', '#2f6322', '#0d3a25', '#164736', '#0d2f22'],
+  forest: ['#0f2a1c', '#174a30', '#3f5018', '#0f2a1c', '#14301f', '#0e2116'],
   red: ['#4a0c18', '#8c1a1f', '#a63e16', '#4a0c18', '#5c0f1e', '#3f0a14'],
-  yellow: ['#ffd23f', '#ffc02e', '#ffa53c', '#ffd23f', '#fff0b3', '#ffe27a'],
-  cyber: ['#0e1019', '#2d2655', '#153b4c', '#0e1019', '#181d2c', '#0e111a'],
-  obsidian: ['#060606', '#2d1c3d', '#103137', '#060606', '#121212', '#060606'],
-  slate: ['#1d252d', '#364353', '#284255', '#1d252d', '#252e39', '#1e252d'],
-  plum: ['#410c22', '#6a2d4e', '#6a2a47', '#410c22', '#531731', '#420c22'],
-  ocean: ['#0b162a', '#1e3b70', '#233e69', '#0b162a', '#142546', '#0c162b'],
-  azure: ['#081f2b', '#0f475d', '#14445c', '#081f2b', '#0e2f42', '#091f2c'],
-  evergreen: ['#0d281e', '#194934', '#144638', '#0d281e', '#12392b', '#0d291f'],
-  'evergreen-soft': ['#142d23', '#234936', '#264839', '#142d23', '#1c372c', '#142e23'],
   crimson: ['#390710', '#752827', '#6d1f1f', '#390710', '#580c1b', '#3b0711'],
-  scarlet: ['#2e090d', '#731c27', '#6d232c', '#2e090d', '#4c1117', '#300a0e'],
-  solar: ['#201a08', '#553e0f', '#513f10', '#201a08', '#34290e', '#211b08'],
-  aero: ['#cfe3f5', '#e0eefa', '#c6e8df', '#cfe3f5', '#e0eefa', '#cbe6e0'],
-  'aero-sky': ['#c6dcf1', '#d9e8f7', '#c3e4ea', '#c6dcf1', '#d9e8f7', '#c8e0ec'],
+  yellow: ['#ffd23f', '#ffc02e', '#ffa53c', '#ffd23f', '#fff0b3', '#ffe27a'],
   'blue-orange': ['#0f2236', '#32434c', '#2e414f', '#0f2236', '#123351', '#0f2338'],
+  'plum-light': ['#3a1550', '#5a2168', '#742860', '#3a1550', '#4a1f63', '#331247'],
+  plum: ['#2a1139', '#4a1c5c', '#631f58', '#2a1139', '#371a4a', '#241031'],
+  sepia: ['#3f2411', '#6a3f18', '#56601f', '#3f2411', '#4a2c14', '#33200f'],
+  'parchment-dark': ['#2c1d0e', '#4a3115', '#474316', '#2c1d0e', '#35250f', '#221708'],
+  'mist': ['#2f3946', '#3d4a5a', '#435363', '#2f3946', '#3a4553', '#2f3946'],
+  slate: ['#1d252d', '#364353', '#284255', '#1d252d', '#252e39', '#1e252d'],
+  'christmas-light': ['#0c4a2a', '#105a33', '#146238', '#0c4a2a', '#96162a', '#750e1d'],
+  'christmas-dark': ['#6d0e1c', '#851526', '#8f1a29', '#6d0e1c', '#0f4027', '#09291a'],
+  'cyber-light': ['#15132e', '#2b2060', '#08384a', '#15132e', '#231d4c', '#141230'],
+  cyber: ['#0b0a18', '#241a4d', '#063240', '#0b0a18', '#15122a', '#0a0914'],
+  'aurora-light': ['#b8f2d4', '#c0dcec', '#cdc4f7', '#b8f2d4', '#d5f6ea', '#dcd8fa'],
+  'aurora-dark': ['#0c4a43', '#1f3f63', '#43266f', '#0c4a43', '#0f3b45', '#1d1d47'],
+  'colour-blind-blue-orange-light': ['#0f3a5e', '#174a72', '#1d5480', '#0f3a5e', '#123f66', '#0d3050'],
   'colour-blind-blue-orange': ['#121c2a', '#1d3f5f', '#404239', '#121c2a', '#1d2f45', '#121d2c'],
+  'colour-blind-cyan-magenta-light': ['#4a1f4a', '#473a5e', '#0f5566', '#4a1f4a', '#4f2450', '#351638'],
   'colour-blind-cyan-magenta': ['#1a1526', '#4b3457', '#223947', '#1a1526', '#29213d', '#1b1527'],
 };
 
@@ -46,7 +47,7 @@ const WHITE = '#ffffff';
 const BLACK = '#000000';
 const PANEL_SCOPE = ':is(.toolbar, .tabstrip, .sidebar)';
 // High Contrast keeps its own panels and background, because plain contrast is the point of it.
-const NOT_CONTRAST = ':root[data-theme]:not([data-theme="contrast"])';
+const NOT_CONTRAST = ':root[data-theme]:not([data-theme|="contrast"])';
 
 const channels = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 const blend = (a, b, t) => {

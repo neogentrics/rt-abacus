@@ -7,6 +7,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 Nothing yet. The roadmap lists what is planned.
 
+## [0.12.4] - 2026-12-24
+
+### In short
+
+- A new set of colours and looks, the same as in the other Recon Towers apps: each colour comes light and dark, and Auto follows your computer.
+- Some old colour themes are gone. If you had one, you are moved to its new name and told once.
+
+### Changed
+
+- The shared theme is now version 0.12.0: 14 colour families, Light, Dark or Auto, redrawn looks, and new button colours. The bars look quite different, above all in Metallic, Neon Glow, Retro CRT, Holographic and Carbon.
+- In the month calendar, days of the month before and after say which month they are in.
+- The strip that holds Save or Done at the bottom of a window has a line above it.
+
+### Fixed
+
+- The calendar's days from other months could hardly be told from this month's in most colour themes.
+
 ## [0.12.3] - 2026-12-24
 
 ### In short

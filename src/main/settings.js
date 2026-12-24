@@ -25,7 +25,7 @@ function clean(raw) {
   if (raw.importMappings && typeof raw.importMappings === 'object') for (const [k, v] of Object.entries(raw.importMappings).slice(-20)) if (/^[0-9a-f]{24}$/.test(k)) { try { out.importMappings[k] = validateProfile(v); } catch { /* left out */ } }
   // the version whose notes were last shown: only the app writes it
   if (typeof raw.seenVersion === 'string' && /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]{1,30})?$/.test(raw.seenVersion)) out.seenVersion = raw.seenVersion;
-  const c = raw.choice; if (c && typeof c === 'object') { if (typeof c.theme === 'string' && THEME_ID.test(c.theme)) out.choice.theme = c.theme; if (typeof c.look === 'string' && THEME_ID.test(c.look)) out.choice.look = c.look; if (typeof c.crystal === 'boolean') out.choice.crystal = c.crystal; if (typeof c.font === 'string' && FONT_ID.test(c.font)) out.choice.font = c.font; }
+  const c = raw.choice; if (c && typeof c === 'object') { if (typeof c.theme === 'string' && THEME_ID.test(c.theme)) out.choice.theme = c.theme; if (typeof c.look === 'string' && THEME_ID.test(c.look)) out.choice.look = c.look; if (typeof c.crystal === 'boolean') out.choice.crystal = c.crystal; if (['light', 'dark', 'auto'].includes(c.mode)) out.choice.mode = c.mode; if (typeof c.font === 'string' && FONT_ID.test(c.font)) out.choice.font = c.font; }
   return out;
 }
 
@@ -42,7 +42,7 @@ function makeSettings({ dir, fsApi = require('node:fs') }) {
     set(patch) { // only these can be set from outside; a bad value is ignored and the old one stays
       const next = { ...value, choice: { ...value.choice } }; patch = patch && typeof patch === 'object' ? patch : {};
       for (const k of ['idleMinutes', 'noticeAccepted', 'autoTheme', 'updateChecks', 'textSize', 'rateUpdates', 'totalCurrency']) if (k in patch && clean({ [k]: patch[k] })[k] === patch[k]) next[k] = patch[k];
-      if (patch.choice && typeof patch.choice === 'object') for (const k of ['theme', 'look', 'crystal', 'font']) if (k in patch.choice && clean({ choice: { [k]: patch.choice[k] } }).choice[k] === patch.choice[k]) next.choice[k] = patch.choice[k];
+      if (patch.choice && typeof patch.choice === 'object') for (const k of ['theme', 'mode', 'look', 'crystal', 'font']) if (k in patch.choice && clean({ choice: { [k]: patch.choice[k] } }).choice[k] === patch.choice[k]) next.choice[k] = patch.choice[k];
       value = clean(next); save(); return JSON.parse(JSON.stringify(value));
     },
     mapping: (key) => (value.importMappings[key] ? JSON.parse(JSON.stringify(value.importMappings[key])) : null),

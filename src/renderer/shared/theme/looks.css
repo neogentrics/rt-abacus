@@ -1,0 +1,18 @@
+/* Every look, in one line (recon-theme 0.8.0). Load theme.css and fonts.css, then your own styles, then only this file:
+
+     <link rel="stylesheet" href="shared/theme/looks.css">
+
+   It takes the place of a <link> for each look, backdrop.css, picker.css, settings.css and buttons.css, in the order they need. A
+   file left out used to go unnoticed: RT Stinger had backdrop.css beside its page but did not load it, so its window stayed flat. */
+@import url("glass.css");
+@import url("metallic.css");
+@import url("crystal.css");
+@import url("neon.css");
+@import url("matte.css");
+@import url("retro.css");
+@import url("holographic.css");
+@import url("carbon.css");
+@import url("backdrop.css");
+@import url("picker.css");
+@import url("settings.css");
+@import url("buttons.css");

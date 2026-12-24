@@ -1,16 +1,16 @@
 {
   "source": "neogentrics/recon-theme",
-  "tag": "v0.7.1",
-  "commit": "95fdda852d3d738afd53acbbb691d9264064fad2",
+  "tag": "v0.8.0",
+  "commit": "dd8afd7f67bfb39121d811b089c15d648eb97ab5",
   "into": "src/renderer/shared",
   "pieces": {
     "theme": {
       "dependencies": {},
       "files": {
-        "backdrop.css": "459d65b1be05700743ede50714f5a661978242bc19cd4df60cf968debe5fd389",
+        "backdrop.css": "5c2903b146e27b8a0757e9a5c5a73382b52c12a15358e337f5667f49d4d010a4",
         "brand.js": "ea3fe941098cb553f1d7f49e4335057e696959ca572b2a4821b9c719d7214392",
-        "buttons.css": "af4ed2bf65d9241d7ee21e8e83fe27ac6b16f1d09910b9bf81b63ede1b72ca5b",
-        "carbon.css": "f48b39a84636242d398fca5b9af54f51792ff483134bb7de0cd0daad63fb6794",
+        "buttons.css": "4d75c19a8af70536f2772cd94f68ab9404c3c759417f831928a3ac531b0839d7",
+        "carbon.css": "6c4aa4e10e503c869446c185077bd71b4986616cac6d15d07bb0172ef95924e9",
         "crystal-colors.json": "dec6cd37311748b49b8aae88b455343d2dc1e8fe3e7daa842c94fb765e142e09",
         "crystal.css": "a389aaa33eed3e12ad49f3bff2fb85d04615357ecf889b031fd622e3c8309328",
         "crystal.json": "b6a3e0ba8487594fc576dbc8c32c8e6dcce2e8cb867bf732d7ca22c99e4588aa",
@@ -42,19 +42,22 @@
         "fonts/opendyslexic/font.css": "26265db3250102c5a64e8865f5149df24f8e33743dd0fcffd035fe2c4ad7a7fc",
         "fonts/opendyslexic/opendyslexic-latin-400-normal.woff2": "f007004af3cda5d8076e57c943f8cc8d00a0da25988b1ae1048683d60e7cac1a",
         "fonts/opendyslexic/opendyslexic-latin-700-normal.woff2": "dd9fa9c7991113b0dddefe9506a30ad26b48e302b7a8fb91719a4726e8fde85b",
-        "glass.css": "18944e09cf98dea09f0412e8be22f6d034db31a7a8081e8c95cabd94126d2df2",
-        "holographic.css": "f5472d0b3b479402fdcb57c6fc35ca72f135f24758ee47b38ae03ca5fa9477ec",
+        "glass.css": "62265c1fbcaf60906cba6bc56ffc49985349e301adc5347789e655cdf984a47a",
+        "holographic.css": "b29b9d004c85be13d02c3ccbb6b9d69e148a7d7acbb49f441548b4c00a373023",
+        "look-check.js": "aca420367e699d85b83788e8415b88641bd3199b494cefd5fc54798147622833",
+        "looks.css": "9569e20c80851999883eb4704c09768068ca7c293251538457f38b26cbe1ad29",
         "looks.json": "7ee05e202fdb7f14c548b9e7995dee564697d37c28b6f8cc29f91365764fafcf",
-        "matte.css": "50cb24f73211d6972a22b09567a8a0bc43edfbd8303d01092a83b4d1de9cc3fa",
-        "metallic.css": "5ef548dda65fca39c99768c675a1db045ff111e534fc96d904307be98e158f02",
-        "neon.css": "7eeceb9b26758176d2259d48997ae765808d3462fdaa914adc6d3551b0404e49",
-        "picker.css": "34aa6b825159776c28542c26ebbd57dde42e8c87065f5ad52ad396731a57cffe",
-        "picker.js": "672a8ad7bd8d333fa280c83404eae5e213cbba4d7d5f2180626fdc0ac5114dae",
-        "retro.css": "089c6b97cdec95550c71b01f3c83b081486db9d1ad67c5ab88d3e7c7c3e4771c",
+        "matte.css": "311a4ad14de4a872cb8c00d19300153c929f23324a9fbb1632f5088f4a26e04e",
+        "metallic.css": "16692b3383e6349be29f72aa7ed9c22ba59652ba7b24083faaed40cc6e7b7b37",
+        "neon.css": "ad526fed54d06ec4905e1d2d40e3a61e9e24111cefc3328adbe6a0fac3d40a31",
+        "picker.css": "5b5ed49d966200f3bac92efa728c1c6aa1b7fe98790870e04eeee8880a3b6718",
+        "picker.js": "0c2ee3723e7ae10067b2b6feb129a4585068fe94bf7544218cf07227f3fc5ab2",
+        "retro.css": "e9dc476652bcacfcad260439ae4ce905424da11c596950efce57887fb1e32c03",
+        "settings.css": "9d5bbf24bbbe726995988d2de655162b449b1f31cbe66f7c9013223757a9766c",
         "theme.css": "d7fa0046e75833279f17d71687d9cea620ad99527d1a6e41ecf5c2121498f661",
         "themes.json": "46b80aa14e10a27752c83af77f8ccd51db18e1519f4e57719366977f732be9e0"
       }
     }
   },
-  "hash": "8d2914d509f20746b93dc195e4063364c21284604fbf8fd202b0cfe1c1a53b32"
+  "hash": "2e220aec178c73123793f651db635f7abbc3829d1dbf9922cb31da4d70498de7"
 }

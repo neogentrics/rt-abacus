@@ -62,7 +62,9 @@ function onEvent({ name, info, status }) {
   if (['saved', 'changed', 'save-error'].includes(name)) current?.status?.();
   if (name === 'rates') { current?.refresh?.(); ratesChanged(); } // new rates: the total beside "All accounts" and Settings follow
 }
-function onUpdate(status) { notice.update(status); notice.refresh?.(); }
+// The shared card and window are made by recon-core: they are told here to take the look, as the theme asks (recon-theme 0.8.0).
+const dressed = () => { document.querySelector('.rt-update-notice')?.classList.add('look-card'); document.getElementById('whatsNew')?.classList.add('shortcuts'); };
+function onUpdate(status) { notice.update(status); notice.refresh?.(); dressed(); }
 // The card for a new version (recon-core's update notice). Nothing here asks the network: the app's main process tells it what the updater found.
 const notice = window.RTUpdate.createUpdateNotice({
   text: () => ({ ready: 'Version {version} is ready to install.', available: 'Version {version} is available.', restart: 'Restart to update', download: 'Open the download page', later: 'Later', label: 'Update', dot: 'Update ready' }),
@@ -75,6 +77,7 @@ const whatsNew = window.RTWhatsNew.create({ openOnline: () => call('whatsNew.ope
 async function showWhatsNew(onStart) {
   const notes = await call('whatsNew.get', { onStart });
   if (notes || !onStart) whatsNew.show({ heading: `What’s new in RT Abacus ${state.version}`, entries: notes?.entries ?? [] });
+  dressed();
 }
 function onMenu(cmd) {
   if (cmd === 'whats-new') { showWhatsNew(false).catch(() => {}); return; }
@@ -103,4 +106,4 @@ async function boot() {
   if (!state.settings.noticeAccepted) await noticeDialog(true);
   showWhatsNew(true).catch(() => {});
 }
-boot().catch((e) => { clear($('#root')).append(h('main', { class: 'screen' }, h('div', { class: 'welcome-card' }, h('h1', { text: 'RT Abacus could not start' }), h('p', { text: String(e && e.message || e) })))); document.documentElement.dataset.ready = '1'; });
+boot().catch((e) => { clear($('#root')).append(h('main', { class: 'screen' }, h('div', { class: 'welcome-card look-card' }, h('h1', { text: 'RT Abacus could not start' }), h('p', { text: String(e && e.message || e) })))); document.documentElement.dataset.ready = '1'; });

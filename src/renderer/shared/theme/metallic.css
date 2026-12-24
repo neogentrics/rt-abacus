@@ -49,6 +49,9 @@
     --m-brush-3: oklch(from var(--m-ink) .15 0 0 / clamp(.07, calc(-.017 + .289 * l), .20));
     --m-brush-4: oklch(from var(--m-ink) 1 0 0 / clamp(.08, calc(.537 - .622 * l), .38));
     --m-brush-5: oklch(from var(--m-ink) .15 0 0 / clamp(.09, calc(-.05 + .467 * l), .30));
+    /* The brushed grain, in fine lines. On a bar they lean away from the words, over a sheen that leans toward them; the sidebar has little sheen, so there they are dark on any theme. */
+    --m-hair: oklch(from var(--m-ink) clamp(0, (.6 - l) * 99, 1) 0 0 / clamp(.20, calc(.62 - .5 * l), .45));
+    --m-hair-side: oklch(from var(--m-ink) .15 0 0 / clamp(.07, calc(.5 * l - .13), .30));
     --m-line-hi: oklch(from var(--m-ink) 1 0 0 / clamp(.40, calc(1.303 - 1.178 * l), .95));     /* the one-pixel line on the top edges */
     --m-line-lo: oklch(from var(--m-ink) .15 0 0 / clamp(.22, calc(-.067 + .956 * l), .40));    /* and the dark one on the bottom edges */
     --m-drop: oklch(from var(--m-ink) .15 0 0 / clamp(.20, calc(.667 * l), .50));
@@ -62,12 +65,13 @@
     --m-btn-rim: oklch(from var(--m-ink) .15 0 0 / clamp(.24, calc(-.06 + .62 * l), .45));     /* a plate's edge is dark: a pale one all round flattens the bevel */
     --m-bevel: oklch(from var(--m-ink) .1 0 0 / clamp(.14, calc(-.05 + .45 * l), .34));        /* the shaded lower lip of a plate */
     /* A bar: highlight, band, reflection, by proportion. A panel: five bands, corner to corner. */
-    --m-sheen-bar: linear-gradient(180deg, var(--m-top) 0%, var(--m-top-2) 30%, var(--m-band) 70%, var(--m-low) 100%);
+    --m-sheen-bar: repeating-linear-gradient(90deg, var(--m-hair) 0 1px, transparent 1px 3px), linear-gradient(180deg, var(--m-top) 0%, var(--m-top-2) 30%, var(--m-band) 70%, var(--m-low) 100%);
     /* A button on a bar: a plate of its own, lit from above. */
     --m-sheen-btn: linear-gradient(180deg, var(--m-btn-hi) 0%, var(--m-top-2) 50%, var(--m-btn-lo) 100%);
     --m-sheen-panel: linear-gradient(135deg, var(--m-brush-1) 0%, var(--m-brush-2) 30%, var(--m-brush-3) 60%, var(--m-brush-4) 80%, var(--m-brush-5) 100%);
     /* The sidebar is tall and narrow, where diagonal bands would turn into stripes: lit from the top, shaded at the foot. */
     --m-sheen-side:
+      repeating-linear-gradient(90deg, var(--m-hair-side) 0 1px, transparent 1px 3px),
       linear-gradient(180deg, var(--m-top) 0, var(--m-top-2) 56px, transparent 120px),
       linear-gradient(0deg, var(--m-band) 0, var(--m-low) 28px, transparent 90px),
       linear-gradient(100deg, transparent 20%, var(--m-brush-2) 48%, transparent 76%);
@@ -139,6 +143,10 @@
       box-shadow: inset 0 1px 1px var(--m-line-hi), inset -1px 0 0 var(--m-line-hi), 0 20px 50px -8px var(--m-deep);
     }
 
+    /* the quieter words on what floats over the window, a shade stronger, as in the other looks (v0.8.0): Night, Dusk and Mist fell to 4.6:1 */
+    --m-muted: color-mix(in oklab, var(--muted) 70%, var(--text));
+    :is(dialog.shortcuts, .popover, .find-bar, .palette),
+    &:where([data-app="story-tracker"]) :where(.dialog, .home-card, .popup-menu, .more-menu, .column-menu, .mention-pop, .record-picker, .page-find) { --muted: var(--m-muted); }
     /* small hints named .hint (RT Press's name): the quietest text colour falls just under AA on the brightest bands of a
        brushed dialog or pop-up in Night, Dusk and Mist, so they're set one step stronger. Reader names its own .hint-text,
        which this leaves alone. */

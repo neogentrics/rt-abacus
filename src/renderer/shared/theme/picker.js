@@ -147,7 +147,7 @@ export function mountPicker(host, options) {
         const members = themes.themes.filter((t) => t.group === g.id);
         if (!members.length) continue;
         container.append(el('h4', { class: 'rt-group', text: g.label }));
-        const grid = el('div', { class: 'rt-grid' });
+        const grid = el('div', { class: members.some((t) => t.label.length > 18) ? 'rt-grid rt-grid-long' : 'rt-grid' });
         container.append(grid);
         for (const t of members) {
           const s = t.swatch || {};

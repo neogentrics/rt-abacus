@@ -16,10 +16,10 @@
   /* the colours, made where they're used, so each surface gets those of its own light or dark */
   :root[data-surface="neon"]:not([data-theme="contrast"]) :is(.toolbar, .tabstrip, .sidebar, .speak-bar, .audio-job, dialog.shortcuts, .popover, .find-bar, .palette, .tab.active, .seg, .row-selected, .tb-primary, .big-btn),
   :root[data-surface="neon"]:not([data-theme="contrast"]):where([data-app="story-tracker"]) :where(.room-header, .library-bar, .format-bar, .page-footer, .column:not(.page-column), .comments, .dialog, .home-card, .popup-menu, .more-menu, .column-menu, .mention-pop, .record-picker, .page-find, button.primary, .row-main.active, .room-header .mode-tabs) {
-    --k-tint: light-dark(oklch(from var(--k-base) 0.97 0.02 h / 0.6), oklch(from var(--k-base) 0.13 0.035 h / 0.6));
+    --k-tint: light-dark(oklch(from var(--k-base) 0.945 0.06 h / 0.8), oklch(from var(--k-base) 0.16 0.085 h / 0.75));
     --k-edge: light-dark(oklch(from var(--k-base) 0.56 0.22 h), oklch(from var(--k-base) 0.78 0.22 h));
     --k-bloom: light-dark(oklch(from var(--k-base) 0.62 0.22 h / 0.28), oklch(from var(--k-base) 0.74 0.25 h / 0.45));
-    --k-bloom-soft: light-dark(oklch(from var(--k-base) 0.62 0.2 h / 0.1), oklch(from var(--k-base) 0.74 0.23 h / 0.14));
+    --k-bloom-soft: light-dark(oklch(from var(--k-base) 0.72 0.2 h / 0.28), oklch(from var(--k-base) 0.6 0.25 h / 0.26));
   }
 
   :root[data-tone="light"][data-surface="neon"]:not([data-theme="contrast"]) :is(.speak-bar, .audio-job) { color-scheme: dark; }

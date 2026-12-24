@@ -5,7 +5,8 @@
    theme and every look, Solid included, without a colour being picked by hand: the hue comes from --desk (or --btn-base, if
    set) and the lightness from the surface's colour-scheme, which theme.css and brand.js already set on every panel.
 
-   The main button (.tb-primary, .big-btn) keeps the theme's accent. High Contrast and forced colours are left alone.
+   The main button (.tb-primary, .big-btn) keeps the theme's accent. Forced colours are left alone, and High Contrast has no
+   colours or finish here: its buttons are black with a white line round every one (last rule).
    test/looks/looks.e2e.cjs measures each button against what's behind it (3:1) and its words on it. */
 
 @media screen and (forced-colors: none) {
@@ -64,6 +65,10 @@
     &:where([data-app="story-tracker"]) .room-header .mode-tab.active { background-image: none; }
   }
   :root:root[data-surface="crystal"]:not([data-theme="contrast"]) {
+    /* the lit switch: Crystal shines away from its words, and here the words are --btn-ink, not the accent's own (#12: white on a
+       white shine fell to 2.9:1 with a pale accent from Customize Theme) */
+    .seg button.active,
+    &:where([data-app="story-tracker"]) .room-header .mode-tab.active { --c-words: oklch(from var(--btn-ink) clamp(0, calc((l - .6) * 1000), 1) 0 0); }
     .tb-btn:not(.tb-primary, .tb-round, .tb-play, :disabled):not(.speak-bar .tb-btn:has(> svg:only-child)),
     &:where([data-app="story-tracker"]) :is(.room-header, .library-bar) :is(.bar-button:not(.in-menu), .bar-primary):not(:disabled),
     &:where([data-app="story-tracker"]) :is(.column-actions, .format-bar, .page-find, .dialog-actions, .prefs-foot) button:not(.primary, .quiet, :disabled) {
@@ -72,5 +77,22 @@
     /* a round button's rim and centre are crystal.css's: only the icon's colour is set here, to go with the centre */
     .tb-btn.tb-round:not(.tb-play, :disabled), .speak-bar .tb-btn:not(.tb-primary, .speak-play, :disabled):has(> svg:only-child) { background-color: transparent; }
     .tb-btn.tb-play:not(:disabled), .speak-bar .tb-btn.speak-play:not(:disabled) { color: light-dark(#ffffff, oklch(from var(--accent-fill, var(--accent)) 0.2 0.04 h)); background-color: transparent; }
+  }
+
+  /* High Contrast: a white line round every button, and a filled one for what is on. Until v0.7.2 the icon buttons on a bar had no edge at
+     all there. The words stay the theme's own, and the focus ring still wins. */
+  :root:root[data-theme="contrast"] {
+    .tb-btn:not(.tb-primary),
+    .big-btn,
+    .seg button,
+    &:where([data-app="story-tracker"]) :is(.room-header, .library-bar) :is(.bar-button:not(.in-menu), .bar-primary, .mode-tab),
+    &:where([data-app="story-tracker"]) :is(.column-actions, .format-bar, .page-find, .dialog-actions, .prefs-foot) button:not(.quiet) {
+      border: 1px solid var(--chrome-border);
+    }
+    .tb-btn:not(.tb-primary):disabled,
+    &:where([data-app="story-tracker"]) :is(.room-header, .library-bar) :is(.bar-button:not(.in-menu), .bar-primary):disabled,
+    &:where([data-app="story-tracker"]) :is(.column-actions, .format-bar, .page-find, .dialog-actions, .prefs-foot) button:not(.quiet):disabled { border-style: dashed; }
+    .tb-btn[aria-pressed="true"]:not(.tb-primary, :disabled),
+    &:where([data-app="story-tracker"]) .format-bar button[aria-pressed="true"]:not(:disabled) { background: var(--text); color: var(--page); }
   }
 }

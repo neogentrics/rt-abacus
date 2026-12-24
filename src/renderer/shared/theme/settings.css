@@ -1,0 +1,30 @@
+/* The header of a Settings window: the title and the close X, which stay at the top while the window scrolls (recon-theme 0.8.0).
+   The behaviour is settings-ux in recon-core. Load before buttons.css, which gives the X (a .tb-btn) its colour.
+
+   Where the dialog itself scrolls and has padding, the app sets --recon-settings-pad on the dialog to that padding, so the
+   header reaches the dialog's top edge and nothing shows through above it. */
+
+.recon-settings-head {
+  --recon-pad: var(--recon-settings-pad, 0px);
+  position: sticky;
+  top: calc(-1 * var(--recon-pad));
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: calc(-1 * var(--recon-pad));
+  padding-top: var(--recon-pad);
+  background-color: var(--recon-settings-bg, var(--page));
+  color: var(--text);
+}
+
+.recon-settings-x {
+  flex: none;
+  min-width: 32px;
+  min-height: 32px;
+}
+
+@media (forced-colors: active) {
+  .recon-settings-head { background-color: Canvas; color: CanvasText; }
+}

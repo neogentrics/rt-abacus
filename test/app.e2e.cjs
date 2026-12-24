@@ -23,7 +23,10 @@ async function launch() {
   win.on('pageerror', (err) => errors.push(err.message)); win.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   await win.waitForSelector('html[data-ready="1"]'); await win.setViewportSize({ width: 1200, height: 800 });
 }
-const shot = async (name) => { if (shots) await win.screenshot({ path: path.join(shots, `${name}.png`) }); };
+// what a look leaves plain, looked for wherever a picture is taken: every screen and most pop-ups (recon-theme's own check)
+const plain = new Map();
+const picture = async (name) => { if (shots) await win.screenshot({ path: path.join(shots, `${name}.png`) }); };
+const shot = async (name) => { await picture(name); const checkLooks = (await import('../src/renderer/shared/theme/look-check.js')).checkLooks; for (const x of await win.evaluate(checkLooks)) if (!plain.has(x.part)) plain.set(x.part, `${x.part} on ${name}: ${x.looks.join(' ')}; ${x.do}`); };
 const next = (p) => app.evaluate((_, x) => { globalThis.__rt.next = x; }, p);
 const step = async (name, fn) => { await fn(); console.log('ok -', name); };
 const rows = () => win.$$eval('#tx-table tbody tr', (trs) => trs.map((tr) => [...tr.querySelectorAll('td')].map((td) => td.textContent.trim().replace(/\s+/g, ' ')).filter(Boolean))); // empty cells (no memo) are left out
@@ -321,6 +324,7 @@ async function namedControls(where) {
     assert.equal(r.unknown.ok, false); assert.equal(r.proto.ok, false); assert.equal(r.extra.ok, false); assert.match(r.extra.message, /unknown argument/); assert.equal(r.path.ok, false);
     assert.equal(r.fetch, 'refused', 'no network from the page'); assert.equal(r.file, 'refused'); assert.equal(r.open, true, 'no new windows'); assert.equal(r.stayed, true, 'no going to another page'); assert.equal(r.eval, 'blocked', 'no eval: the content policy refuses it');
   });
+  await step('every look reaches every part of every screen', async () => { assert.deepEqual([...plain.values()], []); });
   await step('no errors on the page, and no secret ever in what it was told', async () => { assert.deepEqual(errors.filter((e) => !/Electron Security Warning|Refused to evaluate|Failed to load resource|ERR_NAME_NOT_RESOLVED|net::ERR|violates the following Content Security Policy|Refused to connect|Fetch API cannot load/.test(e)), [], 'page errors'); });
   await app.close(); console.log('app e2e: all steps passed'); // closing goes through the guard: it returns only if the app let itself go
 })().catch(async (e) => { console.error('FAILED:', e && e.stack || e); if (shots && win) await win.screenshot({ path: path.join(shots, 'failure.png') }).catch(() => {}); try { await app.close(); } catch { /* gone */ } process.exit(1); });

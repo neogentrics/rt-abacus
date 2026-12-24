@@ -16,10 +16,10 @@
   /* the colours, made where they're used, so each surface gets those of its own light or dark */
   :root[data-surface="carbon"]:not([data-theme="contrast"]) :is(.toolbar, .tabstrip, .sidebar, .speak-bar, .audio-job, dialog.shortcuts, .popover, .find-bar, .palette, .tab.active, .seg, .row-selected, .tb-primary, .big-btn),
   :root[data-surface="carbon"]:not([data-theme="contrast"]):where([data-app="story-tracker"]) :where(.room-header, .library-bar, .format-bar, .page-footer, .column:not(.page-column), .comments, .dialog, .home-card, .popup-menu, .more-menu, .column-menu, .mention-pop, .record-picker, .page-find, button.primary, .row-main.active, .room-header .mode-tabs) {
-    --k-tint: light-dark(oklch(from var(--k-base) 0.9 0.012 h / 0.5), oklch(from var(--k-base) 0.15 0.012 h / 0.65));
+    --k-tint: light-dark(oklch(from var(--k-base) 0.91 0.004 h / 0.85), oklch(from var(--k-base) 0.17 0.004 h / 0.85));
     --k-edge: light-dark(oklch(from var(--k-base) 0.65 0.02 h), oklch(from var(--k-base) 0.42 0.02 h));
-    --k-weave-a: light-dark(rgb(0 0 0 / 0.04), rgb(255 255 255 / 0.045));
-    --k-weave-b: light-dark(rgb(255 255 255 / 0.16), rgb(0 0 0 / 0.28));
+    --k-weave-a: light-dark(rgb(0 0 0 / 0.09), rgb(255 255 255 / 0.1));
+    --k-weave-b: light-dark(rgb(255 255 255 / 0.4), rgb(0 0 0 / 0.35));
   }
 
   :root[data-tone="light"][data-surface="carbon"]:not([data-theme="contrast"]) :is(.speak-bar, .audio-job) { color-scheme: dark; }
@@ -30,7 +30,7 @@
     &:where([data-app="story-tracker"]) .room-header,
     &:where([data-app="story-tracker"]) .library-bar {
       --carbon-finish: on;
-      background: repeating-linear-gradient(45deg, var(--k-weave-a) 0 2px, transparent 2px 4px), repeating-linear-gradient(-45deg, var(--k-weave-b) 0 2px, transparent 2px 4px), linear-gradient(var(--k-tint), var(--k-tint)), var(--toolbar-fill);
+      background: repeating-conic-gradient(var(--k-weave-a) 0 25%, var(--k-weave-b) 0 50%) 0 0 / 6px 6px, linear-gradient(var(--k-tint), var(--k-tint)), var(--toolbar-fill);
       border-bottom-color: var(--k-edge);
       box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14), inset 0 -1px 0 var(--k-edge), 0 2px 6px rgb(0 0 0 / 0.3);
     }
@@ -38,7 +38,7 @@
     &:where([data-app="story-tracker"]) .format-bar,
     &:where([data-app="story-tracker"]) .page-footer {
       --carbon-finish: on;
-      background: repeating-linear-gradient(45deg, var(--k-weave-a) 0 2px, transparent 2px 4px), repeating-linear-gradient(-45deg, var(--k-weave-b) 0 2px, transparent 2px 4px), linear-gradient(var(--k-tint), var(--k-tint)), var(--tabstrip-fill);
+      background: repeating-conic-gradient(var(--k-weave-a) 0 25%, var(--k-weave-b) 0 50%) 0 0 / 6px 6px, linear-gradient(var(--k-tint), var(--k-tint)), var(--tabstrip-fill);
       border-bottom-color: var(--k-edge);
       box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14), inset 0 -1px 0 var(--k-edge);
     }
@@ -46,7 +46,7 @@
     &:where([data-app="story-tracker"]) .column:not(.page-column),
     &:where([data-app="story-tracker"]) .comments {
       --carbon-finish: on;
-      background: repeating-linear-gradient(45deg, var(--k-weave-a) 0 2px, transparent 2px 4px), repeating-linear-gradient(-45deg, var(--k-weave-b) 0 2px, transparent 2px 4px), linear-gradient(var(--k-tint), var(--k-tint)), var(--sidebar-fill);
+      background: repeating-conic-gradient(var(--k-weave-a) 0 25%, var(--k-weave-b) 0 50%) 0 0 / 6px 6px, linear-gradient(var(--k-tint), var(--k-tint)), var(--sidebar-fill);
       border-right-color: var(--k-edge);
       box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14), inset 0 -1px 0 var(--k-edge);
     }
@@ -56,13 +56,13 @@
     }
     :is(.speak-bar, .audio-job) {
       --carbon-finish: on;
-      background: repeating-linear-gradient(45deg, var(--k-weave-a) 0 2px, transparent 2px 4px), repeating-linear-gradient(-45deg, var(--k-weave-b) 0 2px, transparent 2px 4px), linear-gradient(var(--k-tint), var(--k-tint)), var(--inverse-bg);
+      background: repeating-conic-gradient(var(--k-weave-a) 0 25%, var(--k-weave-b) 0 50%) 0 0 / 6px 6px, linear-gradient(var(--k-tint), var(--k-tint)), var(--inverse-bg);
       border-color: var(--k-edge);
       box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14), inset 0 -1px 0 var(--k-edge), 0 2px 6px rgb(0 0 0 / 0.3);
     }
     .tab.active {
       --carbon-finish: on;
-      background: linear-gradient(color-mix(in srgb, var(--page) 60%, transparent), color-mix(in srgb, var(--page) 60%, transparent)), repeating-linear-gradient(45deg, var(--k-weave-a) 0 2px, transparent 2px 4px), repeating-linear-gradient(-45deg, var(--k-weave-b) 0 2px, transparent 2px 4px), linear-gradient(var(--k-tint), var(--k-tint)), var(--page);
+      background: linear-gradient(color-mix(in srgb, var(--page) 74%, transparent), color-mix(in srgb, var(--page) 74%, transparent)), repeating-conic-gradient(var(--k-weave-a) 0 25%, var(--k-weave-b) 0 50%) 0 0 / 6px 6px, linear-gradient(var(--k-tint), var(--k-tint)), var(--page);
       border-color: var(--k-edge);
       box-shadow: 0 2px 6px rgb(0 0 0 / 0.3);
     }
@@ -76,7 +76,7 @@
     &:where([data-app="story-tracker"]) .record-picker,
     &:where([data-app="story-tracker"]) .page-find {
       --carbon-finish: on;
-      background: linear-gradient(color-mix(in srgb, var(--page) 60%, transparent), color-mix(in srgb, var(--page) 60%, transparent)), repeating-linear-gradient(45deg, var(--k-weave-a) 0 2px, transparent 2px 4px), repeating-linear-gradient(-45deg, var(--k-weave-b) 0 2px, transparent 2px 4px), linear-gradient(var(--k-tint), var(--k-tint)), var(--page);
+      background: linear-gradient(color-mix(in srgb, var(--page) 74%, transparent), color-mix(in srgb, var(--page) 74%, transparent)), repeating-conic-gradient(var(--k-weave-a) 0 25%, var(--k-weave-b) 0 50%) 0 0 / 6px 6px, linear-gradient(var(--k-tint), var(--k-tint)), var(--page);
       border-color: var(--k-edge);
       box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14), inset 0 -1px 0 var(--k-edge), 0 2px 6px rgb(0 0 0 / 0.3), 0 20px 50px -12px rgb(0 0 20 / 0.45);
     }

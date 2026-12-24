@@ -7,6 +7,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 Nothing released yet. These are test builds. The roadmap lists what is planned.
 
+## [0.10.0-alpha.2] - 2026-12-23
+
+### In short
+- **Looks.** Metallic, Glass and the other looks now show on the whole window, and are easier to see.
+
+### Changes
+- The shared theme is at 0.8.0, with its two checks in the tests: the start screens, the status line, the update card and the What’s new window now take the look.
+
 ## [0.10.0-alpha.1] - 2026-12-23
 
 ### In short

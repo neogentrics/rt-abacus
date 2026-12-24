@@ -18,8 +18,8 @@
   :root[data-surface="retro"]:not([data-theme="contrast"]):where([data-app="story-tracker"]) :where(.room-header, .library-bar, .format-bar, .page-footer, .column:not(.page-column), .comments, .dialog, .home-card, .popup-menu, .more-menu, .column-menu, .mention-pop, .record-picker, .page-find, button.primary, .row-main.active, .room-header .mode-tabs) {
     --k-tint: light-dark(oklch(from var(--k-base) 0.95 0.03 h / 0.6), oklch(from var(--k-base) 0.13 0.035 h / 0.6));
     --k-edge: light-dark(oklch(from var(--k-base) 0.48 0.16 h), oklch(from var(--k-base) 0.8 0.18 h));
-    --k-scan: light-dark(rgb(0 0 0 / 0.035), rgb(0 0 0 / 0.24));
-    --k-glow: light-dark(oklch(from var(--k-base) 0.55 0.16 h / 0.16), oklch(from var(--k-base) 0.78 0.2 h / 0.24));
+    --k-scan: light-dark(oklch(from var(--k-base) 0.5 0.13 h / 0.16), oklch(from var(--k-base) 0.8 0.16 h / 0.18));
+    --k-glow: light-dark(oklch(from var(--k-base) 0.55 0.16 h / 0.3), oklch(from var(--k-base) 0.78 0.2 h / 0.4));
   }
 
   :root[data-tone="light"][data-surface="retro"]:not([data-theme="contrast"]) :is(.speak-bar, .audio-job) { color-scheme: dark; }
@@ -32,7 +32,7 @@
       --retro-finish: on;
       background: repeating-linear-gradient(0deg, transparent 0 2px, var(--k-scan) 2px 3px), linear-gradient(var(--k-tint), var(--k-tint)), var(--toolbar-fill);
       border-bottom-color: var(--k-edge);
-      box-shadow: inset 0 0 10px var(--k-glow), 0 1px 0 var(--k-edge);
+      box-shadow: inset 0 0 14px var(--k-glow), 0 1px 0 var(--k-edge);
     }
     .tabstrip,
     &:where([data-app="story-tracker"]) .format-bar,
@@ -40,7 +40,7 @@
       --retro-finish: on;
       background: repeating-linear-gradient(0deg, transparent 0 2px, var(--k-scan) 2px 3px), linear-gradient(var(--k-tint), var(--k-tint)), var(--tabstrip-fill);
       border-bottom-color: var(--k-edge);
-      box-shadow: inset 0 0 10px var(--k-glow);
+      box-shadow: inset 0 0 14px var(--k-glow);
     }
     .sidebar,
     &:where([data-app="story-tracker"]) .column:not(.page-column),
@@ -48,7 +48,7 @@
       --retro-finish: on;
       background: repeating-linear-gradient(0deg, transparent 0 2px, var(--k-scan) 2px 3px), linear-gradient(var(--k-tint), var(--k-tint)), var(--sidebar-fill);
       border-right-color: var(--k-edge);
-      box-shadow: inset 0 0 10px var(--k-glow);
+      box-shadow: inset 0 0 14px var(--k-glow);
     }
     .side-foot,
     &:where([data-app="story-tracker"]) .column-actions {
@@ -58,11 +58,11 @@
       --retro-finish: on;
       background: repeating-linear-gradient(0deg, transparent 0 2px, var(--k-scan) 2px 3px), linear-gradient(var(--k-tint), var(--k-tint)), var(--inverse-bg);
       border-color: var(--k-edge);
-      box-shadow: inset 0 0 10px var(--k-glow), 0 1px 0 var(--k-edge);
+      box-shadow: inset 0 0 14px var(--k-glow), 0 1px 0 var(--k-edge);
     }
     .tab.active {
       --retro-finish: on;
-      background: linear-gradient(color-mix(in srgb, var(--page) 60%, transparent), color-mix(in srgb, var(--page) 60%, transparent)), repeating-linear-gradient(0deg, transparent 0 2px, var(--k-scan) 2px 3px), linear-gradient(var(--k-tint), var(--k-tint)), var(--page);
+      background: linear-gradient(color-mix(in srgb, var(--page) 74%, transparent), color-mix(in srgb, var(--page) 74%, transparent)), repeating-linear-gradient(0deg, transparent 0 2px, var(--k-scan) 2px 3px), linear-gradient(var(--k-tint), var(--k-tint)), var(--page);
       border-color: var(--k-edge);
       box-shadow: 0 1px 0 var(--k-edge);
     }
@@ -76,9 +76,9 @@
     &:where([data-app="story-tracker"]) .record-picker,
     &:where([data-app="story-tracker"]) .page-find {
       --retro-finish: on;
-      background: linear-gradient(color-mix(in srgb, var(--page) 60%, transparent), color-mix(in srgb, var(--page) 60%, transparent)), repeating-linear-gradient(0deg, transparent 0 2px, var(--k-scan) 2px 3px), linear-gradient(var(--k-tint), var(--k-tint)), var(--page);
+      background: linear-gradient(color-mix(in srgb, var(--page) 74%, transparent), color-mix(in srgb, var(--page) 74%, transparent)), repeating-linear-gradient(0deg, transparent 0 2px, var(--k-scan) 2px 3px), linear-gradient(var(--k-tint), var(--k-tint)), var(--page);
       border-color: var(--k-edge);
-      box-shadow: inset 0 0 10px var(--k-glow), 0 1px 0 var(--k-edge), 0 20px 50px -12px rgb(0 0 20 / 0.45);
+      box-shadow: inset 0 0 14px var(--k-glow), 0 1px 0 var(--k-edge), 0 20px 50px -12px rgb(0 0 20 / 0.45);
     }
     :is(.shortcuts, .popover, .sidebar, .find-bar, .palette) :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), select, textarea),
     .seg,

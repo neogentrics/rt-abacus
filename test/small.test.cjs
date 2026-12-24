@@ -73,3 +73,8 @@ test('the AppImage trim still fits the installed electron-builder, and takes onl
   for (const f of ['libnotify.so.4', 'libXss.so.1', 'libXtst.so.6']) assert.ok(!DROP.test(f), f);
 });
 
+
+test('every stylesheet a look needs is linked, in order', async () => {
+  const { checkLinks } = await import('../src/renderer/shared/theme/look-check.js');
+  assert.deepEqual(checkLinks(require('node:fs').readFileSync(require('node:path').join(__dirname, '../src/renderer/index.html'), 'utf8')), []);
+});

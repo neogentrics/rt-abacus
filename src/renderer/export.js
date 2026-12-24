@@ -7,11 +7,12 @@ const BOOKS = [['monthly', 'Monthly summary', 'Income and spending by category a
 
 export async function exportDialog() {
   await modal('Export to Excel', (dlg, close) => {
-    const pick = h('select', { id: 'export-workbook' }, ...BOOKS.map(([v, l]) => h('option', { value: v, text: l })));
+    const books = lg().kind === 'business' ? [['business', 'Business book', 'Profit and loss for the year, each account with a running balance, and every transaction.', true], ...BOOKS] : BOOKS;
+    const pick = h('select', { id: 'export-workbook' }, ...books.map(([v, l]) => h('option', { value: v, text: l })));
     const thisYear = Number(state.books.today.slice(0, 4));
     const year = h('select', { id: 'export-year' }, ...[0, 1, 2, 3, 4, 5].map((n) => h('option', { value: String(thisYear - n), text: String(thisYear - n) })));
     const about = h('p', { class: 'hint', id: 'export-about' }), yearRow = h('div', { class: 'field' }, h('label', { for: 'export-year', text: 'Year' }), year);
-    const show = () => { const b = BOOKS.find(([v]) => v === pick.value); about.textContent = b[2]; yearRow.hidden = !b[3]; };
+    const show = () => { const b = books.find(([v]) => v === pick.value); about.textContent = b[2]; yearRow.hidden = !b[3]; };
     pick.addEventListener('change', show); show();
     const error = h('p', { class: 'field-error form-error', role: 'alert', id: 'form-error' });
     dlg.append(h('form', { on: { submit: async (e) => {

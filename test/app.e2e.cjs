@@ -43,6 +43,8 @@ async function namedControls(where) {
 (async () => {
   await launch();
 
+  // a file with two sets asks which to open after unlocking; most steps only want to get past that
+  const pastChooser = async () => { if (await win.locator('.choose-set').count()) { await win.keyboard.press('Escape'); await win.waitForSelector('.choose-set', { state: 'detached' }); } };
   await step('first run: the plain notice, then the welcome screen', async () => {
     await win.waitForSelector('#notice-ok'); assert.match(await dlg().textContent(), /not give financial, tax or legal advice/); assert.equal(await win.isChecked('#update-first'), false, 'update checks are off unless the person ticks the box'); assert.match(await dlg().textContent(), /Nothing is sent anywhere unless you tick/); await shot('00-notice'); await win.click('#notice-ok'); await win.waitForFunction(() => !document.querySelector('dialog[open]')); assert.equal((await win.evaluate(() => window.abacus.call('state.get'))).value.settings.updateChecks, false, 'saying I understand is not a yes to update checks');
     assert.equal(await win.textContent('h1'), 'Your books', 'the name is in the title bar, not repeated in the window'); await shot('01-welcome'); await namedControls('welcome');
@@ -217,23 +219,23 @@ async function namedControls(where) {
     assert.equal((await win.evaluate(() => window.abacus.call('state.get'))).value.state, 'unlocked'); assert.ok((await win.content()).includes('Grocer') || (await side()).length > 0);
     await app.evaluate(() => { globalThis.__rt.session.idleMs = 1200; globalThis.__rt.session.touch(); }); // the real timer, a short quiet time
     await win.waitForSelector('#unlock-go', { timeout: 15000 }); assert.match(await win.textContent('.notice-line, [role=alert]'), /Locked after/); assert.ok(!(await win.content()).includes('Grocer'), 'nothing of the books stays on the page'); assert.equal((await win.evaluate(() => window.abacus.call('tx.list', { ledgerId: 'x' }))).ok, false, 'the app refuses book commands while locked');
-    await shot('10a-idle-locked'); await win.getByLabel('Passphrase').fill(PASS); await win.click('#unlock-go'); await win.waitForSelector('#add-tx'); await app.evaluate(() => { globalThis.__rt.session.idleMs = 600000; globalThis.__rt.session.touch(); });
+    await shot('10a-idle-locked'); await win.getByLabel('Passphrase').fill(PASS); await win.click('#unlock-go'); await win.waitForSelector('#add-tx'); await pastChooser(); await app.evaluate(() => { globalThis.__rt.session.idleMs = 600000; globalThis.__rt.session.touch(); });
   });
   await step('locking: the books vanish from the page; a wrong passphrase says so; the right one opens them', async () => {
     await win.click('#lock'); await win.waitForSelector('#unlock-go'); assert.ok(!(await win.content()).includes('Grocer'), 'nothing of the books stays on the page'); assert.match(await win.textContent('h2'), /Open .*\.rtlg/); await shot('10-unlock'); await namedControls('unlock');
     await win.getByLabel('Passphrase').fill('not the passphrase at all'); await win.click('#unlock-go'); await win.waitForFunction(() => /Wrong passphrase/.test(document.getElementById('unlock-error').textContent));
     await win.click('#use-key'); await win.getByLabel('Recovery key').fill('AAAA-AAAA-AAAA-AAAA-AAAA-AAAA-AAAA-AAAA'); await win.click('#unlock-go'); await win.waitForFunction(() => /does not open/.test(document.getElementById('unlock-error').textContent)); await win.click('#use-key');
-    await win.getByLabel('Passphrase').fill(PASS); await win.click('#unlock-go'); await win.waitForSelector('#add-tx'); assert.ok((await side()).some((s) => /Checking/.test(s)));
+    await win.getByLabel('Passphrase').fill(PASS); await win.click('#unlock-go'); await win.waitForSelector('#add-tx'); await pastChooser(); assert.ok((await side()).some((s) => /Checking/.test(s)));
   });
   await step('after a restart: the recent list, the passphrase, and the same books (everything was saved)', async () => {
     await app.close(); await launch(); assert.equal(await win.locator('.recent-item').count(), 1); await shot('11-welcome-recent');
-    await win.click('.recent-item'); await win.waitForSelector('#unlock-go'); await win.getByLabel('Passphrase').fill(PASS); await win.click('#unlock-go'); await win.waitForSelector('#add-tx');
+    await win.click('.recent-item'); await win.waitForSelector('#unlock-go'); await win.getByLabel('Passphrase').fill(PASS); await win.click('#unlock-go'); await win.waitForSelector('#add-tx'); await pastChooser();
     await win.waitForSelector('#tx-table'); assert.ok((await rows()).length >= 5, 'All accounts lists its transactions as soon as the books open');
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.send('rt:menu', 'close-books')); await win.waitForSelector('#new-books'); assert.equal(await win.locator('#unlock-go').count(), 0); assert.ok(!(await win.content()).includes('Grocer'), 'Close books goes back to the start screen'); assert.equal(await win.locator('.recent-item').count(), 1);
-    await win.click('.recent-item'); await win.waitForSelector('#unlock-go'); await win.getByLabel('Passphrase').fill(PASS); await win.click('#unlock-go'); await win.waitForSelector('#tx-table');
+    await win.click('.recent-item'); await win.waitForSelector('#unlock-go'); await win.getByLabel('Passphrase').fill(PASS); await win.click('#unlock-go'); await win.waitForSelector('#tx-table'); await pastChooser();
     const s = await side(); assert.match(s.join('|'), /Checking.*\$/); assert.match(s.join('|'), /UK bank.*£129\.00/); await shot('12-workspace');
     await app.close(); await launch(); await win.click('#open-books'); /* the dialog is stubbed: nothing chosen */ await next(books); await win.click('#open-books'); await win.waitForSelector('#unlock-go');
-    await win.click('#use-key'); await win.getByLabel('Recovery key').fill(recoveryKey.toLowerCase().replace(/-/g, ' ')); await win.click('#unlock-go'); await win.waitForSelector('#add-tx'); assert.ok((await side()).length >= 5, 'the recovery key opens the same books');
+    await win.click('#use-key'); await win.getByLabel('Recovery key').fill(recoveryKey.toLowerCase().replace(/-/g, ' ')); await win.click('#unlock-go'); await win.waitForSelector('#add-tx'); await pastChooser(); assert.ok((await side()).length >= 5, 'the recovery key opens the same books');
   });
   await step('earlier copies: a damaged file is refused in plain words, and an earlier copy is put back with the passphrase; the damaged file is kept', async () => {
     await win.click('#lock'); await win.waitForSelector('#unlock-go'); await app.close();
@@ -244,7 +246,7 @@ async function namedControls(where) {
     await dlg().getByLabel('Passphrase', { exact: true }).fill('not the passphrase at all'); await win.click('#restore-go'); await win.waitForFunction(() => /Wrong passphrase/.test(document.getElementById('restore-error').textContent)); assert.equal(fs.readFileSync(books).length, 300, 'a refused restore changes nothing');
     await dlg().getByLabel('Passphrase', { exact: true }).fill(PASS); await win.click('#restore-go'); await win.waitForFunction(() => /^Done\./.test(document.getElementById('restore-result').textContent)); await shot('12b-restored');
     assert.ok(fs.readdirSync(os.tmpdir()).some((n) => n.startsWith(`${path.basename(books)}.replaced-`)), 'the damaged file was kept'); await win.click('#restore-close');
-    await win.getByLabel('Passphrase').fill(PASS); await win.click('#unlock-go'); await win.waitForSelector('#add-tx'); assert.ok((await side()).some((s) => /Checking/.test(s)), 'the books open with their accounts');
+    await win.getByLabel('Passphrase').fill(PASS); await win.click('#unlock-go'); await win.waitForSelector('#add-tx'); await pastChooser(); assert.ok((await side()).some((s) => /Checking/.test(s)), 'the books open with their accounts');
   });
   await step('other currencies: nothing is downloaded until asked; then the rate of the day, the total, and where it came from', async () => {
     const day = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
@@ -284,6 +286,16 @@ async function namedControls(where) {
   await step('a workbook is exported from the File menu, with the warning that it is not locked', async () => {
     const out = path.join(path.dirname(books), 'out.xlsx'); await next(out); await menu('export'); await win.waitForSelector('#export-warning'); await shot('34-export'); await win.selectOption('#export-workbook', 'bills'); await win.click('#export-save'); await win.waitForSelector('dialog[open]', { state: 'detached' });
     assert.equal(fs.readFileSync(out).subarray(0, 2).toString(), 'PK');
+  });
+  await step('a business beside personal money: added, paid from, seen side by side, with a payee rule, and asked for on unlocking', async () => {
+    await menu('money'); await win.selectOption('#ledger-select', { label: 'Press (business)' }); await win.waitForSelector('#add-account');
+    await win.click('#add-account'); await win.locator('dialog[open]').getByLabel('Name').fill('Till'); await win.click('dialog[open] #form-save'); await win.waitForSelector('dialog[open]', { state: 'detached' });
+    await win.click('#open-categories'); await win.locator('dialog[open]').getByLabel('Payee contains').fill('printer'); await win.locator('dialog[open]').getByLabel('Goes in').selectOption({ label: 'Office and supplies' }); await win.click('#rule-add'); await win.waitForSelector('.rule-list li'); await shot('35-rules'); await win.getByRole('button', { name: 'Done' }).click();
+    await win.click('#pay-yourself'); await win.locator('dialog[open]').getByLabel('Amount', { exact: true }).fill('25.00'); await win.click('dialog[open] #form-save'); await win.waitForSelector('dialog[open]', { state: 'detached' });
+    await menu('split'); await win.waitForSelector('.split-col'); assert.equal(await win.locator('.split-col').count(), 2); await shot('36-side-by-side');
+    await menu('export'); await win.waitForSelector('#export-warning'); assert.equal(await win.locator('#export-workbook').inputValue(), 'business'); await shot('37-business-export'); await win.getByRole('button', { name: 'Cancel' }).click();
+    await win.click('#lock'); await win.waitForSelector('#unlock-go'); await win.getByLabel('Passphrase').fill(PASS); await win.click('#unlock-go'); await win.waitForSelector('.choose-set'); await shot('38-which-books');
+    await win.locator('.choose-set', { hasText: 'Personal' }).click(); await win.waitForSelector('dialog[open]', { state: 'detached' }); await win.waitForSelector('#tx-table');
   });
   await step('Help, What’s new shows this version in plain points', async () => {
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.send('rt:menu', 'whats-new')); await win.waitForSelector('dialog.wn[open]'); assert.match(await win.textContent('dialog.wn'), /What’s new in RT Abacus 0\.\d+\.\d+[\s\S]*Version 0\.\d+\.\d+/); await shot('28-whats-new'); await win.keyboard.press('Escape'); await win.waitForSelector('dialog.wn[open]', { state: 'detached' }).catch(() => win.waitForFunction(() => !document.querySelector('dialog.wn[open]')));

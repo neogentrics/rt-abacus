@@ -1,7 +1,7 @@
 {
   "name": "rt-abacus",
   "productName": "RT Abacus",
-  "version": "0.9.0-alpha.1",
+  "version": "0.10.0-alpha.1",
   "description": "A budget and money tracker kept in one file on your own computer, locked with your own passphrase.",
   "author": "Recon Towers Dev Department <author@neogentrics.com>",
   "license": "SEE LICENSE IN LICENSE",

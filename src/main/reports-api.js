@@ -14,6 +14,7 @@ const WORKBOOKS = Object.freeze({
   bills: { title: 'Bills and subscriptions', make: presets.workbookBills },
   pay: { title: 'Pay by job', make: presets.workbookPay, year: true },
   networth: { title: 'Net worth', make: presets.workbookBalances },
+  business: { title: 'Business book', make: presets.workbookBusiness, year: true, business: true },
 });
 
 const MONEY_TYPES = Object.freeze(['checking', 'savings', 'cash']);
@@ -177,8 +178,11 @@ function reportCommands({ Args, LIMIT, AppError, ledgerOf, wrapLedger, commit, p
     'excel.export': async (a) => {
       const A = new Args(a, 'excel.export'), book = booksOf(A), which = A.oneOf('workbook', Object.keys(WORKBOOKS)), year = A.int('year', { min: 1970, max: 2999, optional: true }) ?? +today().slice(0, 4); A.done();
       const w = WORKBOOKS[which], now = today();
+      if (w.business && book.kind !== 'business') throw new AppError('bad_request', 'The business book is for a business set of books.');
+      // the business book is for the year it is asked for: up to today in this year, to the year's end otherwise
+      const asOf = w.business && year !== +now.slice(0, 4) ? `${year}-12-31` : now;
       // made first, so a workbook that cannot be made never asks where to put it
-      const bytes = wrapLedger(() => w.make(ledgerOf(), { money, ledgerId: book.id, year, today: now, asOf: now, created: `${now}T00:00:00Z` }));
+      const bytes = wrapLedger(() => w.make(ledgerOf(), { money, ledgerId: book.id, year, today: now, asOf, created: `${now}T00:00:00Z` }));
       const file = await dialogs.saveWorkbook(`${book.name} - ${w.title}${w.year ? ` ${year}` : ` ${now}`}`.replace(/[^\p{L}\p{N} -]+/gu, ' ').replace(/\s+/g, ' ').trim() + '.xlsx');
       if (!file) return { saved: false };
       try { fsApi.writeFileSync(file, bytes); } catch { throw new AppError('save_failed', 'The workbook could not be saved there. Is it open in another program?'); }

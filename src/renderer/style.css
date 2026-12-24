@@ -132,7 +132,7 @@ dialog.modal.full[open] { display: flex; flex-direction: column; }
 dialog.modal.full > .dialog-actions { margin-top: auto; padding-top: 12px; }
 .prefs { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 0 2rem; align-items: start; }
 /* the bar stays on one row at the window's usual size: the set of books and the search give way first */
-.toolbar #ledger-select { max-width: 9em; }
+.toolbar #ledger-select { max-width: 11em; }
 .list-head .side-filter { width: 16em; align-self: center; }
 .toolbar .tb-btn { white-space: nowrap; padding-left: 9px; padding-right: 9px; }
 .toolbar { column-gap: 6px; }
@@ -163,3 +163,7 @@ dialog.wn .wn-foot-links button { font: inherit; background: transparent; color:
 .list-head .field { margin: 0; }
 table.tx tbody th { position: static; font-weight: 400; color: inherit; background: transparent; border-bottom: 1px solid var(--rule); }
 #export-excel { margin-left: auto; align-self: center; } /* export sits at the far right */
+.split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; } @media (max-width: 820px) { .split { grid-template-columns: minmax(0, 1fr); } }
+.split-head, .split-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; } .split-col { display: flex; flex-direction: column; gap: 8px; min-width: 0; } .split-col table.tx { width: 100%; }
+.split-total { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; margin: 0; } .split-accounts, .rule-list { list-style: none; margin: 0; padding: 0; } .split-accounts li, .rule-list li { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; } .rule-list li > span { flex: 1; }
+.set-list { display: flex; flex-direction: column; gap: 8px; } .choose-set { display: flex; justify-content: space-between; gap: 12px; } .choose-set .sub { opacity: 0.75; } .split-head #pay-yourself { margin-left: auto; }

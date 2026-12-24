@@ -25,4 +25,6 @@ Under **Balance ahead**, open **What if**. Try a new rate for a job, leave a job
 
 Press **Export to Excel** (File menu, or Ctrl+E) and choose a workbook: monthly summary, transactions, bills and subscriptions, pay by job, or net worth. Totals are live formulas, so they follow any change you make in the spreadsheet.
 
+A business also has a **business book** workbook.
+
 The workbook is not locked: anyone who has the file can read it. Changing it does not change your books.

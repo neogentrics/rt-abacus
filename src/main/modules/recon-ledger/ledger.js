@@ -17,6 +17,7 @@
 
 const crypto = require('node:crypto');
 
+const RULE_TEXT = 100, RULE_LIMIT = 2000;
 const FORMAT = 'rt-ledger', VERSION = 3; // 2 added bills, holidays, jobs and shifts; 3 added what pay needs on a job; older files are brought up when opened
 const LIMITS = Object.freeze({ maxBytes: 200 * 1024 * 1024, name: 100, payee: 200, memo: 2000, splits: 100, transactions: 2000000, users: 20, ledgers: 50, accounts: 500, categories: 2000 });
 const ACCOUNT_TYPES = Object.freeze(['checking', 'savings', 'cash', 'credit', 'loan', 'other']);
@@ -134,6 +135,23 @@ function createLedger({ money, now = () => new Date().toISOString(), newId = () 
       const l = { id: newId(), name: text(name, LIMITS.name, 'name', { required: true }), kind, currency: curOk(currency), fiscalYearStartMonth, createdBy: by, createdAt: now() };
       d.ledgers.push(l); ledgers.set(l.id, l); record(by, 'addLedger', l.id, null, l); return l.id;
     },
+    // Rename a set of books or move the month its year starts in. Its kind and currency stay: figures were entered on the strength of them.
+    updateLedger(id, { name, fiscalYearStartMonth } = {}, opt) {
+      const by = actor(opt), l = need(ledgers, id, 'ledger'), next = { name: name === undefined ? l.name : text(name, LIMITS.name, 'name', { required: true }), fiscalYearStartMonth: fiscalYearStartMonth === undefined ? l.fiscalYearStartMonth : fiscalYearStartMonth };
+      if (!Number.isInteger(next.fiscalYearStartMonth) || next.fiscalYearStartMonth < 1 || next.fiscalYearStartMonth > 12) throw bad('invalid', 'year start month is 1 to 12');
+      const before = {}, after = {}; for (const k of ['name', 'fiscalYearStartMonth']) if (l[k] !== next[k]) { before[k] = l[k]; after[k] = next[k]; }
+      if (!Object.keys(after).length) return null; Object.assign(l, after); return record(by, 'updateLedger', id, before, after);
+    },
+    // Only a set with no accounts, bills or jobs can go, and never the last one. Its categories and rules go with it.
+    removeLedger(id, opt) {
+      const by = actor(opt), l = need(ledgers, id, 'ledger');
+      if (d.ledgers.length === 1) throw bad('last_ledger', 'the books need at least one set');
+      const accounts_ = new Set(d.accounts.filter((a) => a.ledgerId === id).map((a) => a.id));
+      if (accounts_.size || (d.jobs || []).some((j) => j.ledgerId === id) || (d.bills || []).some((b) => b.ledgerId === id)) throw bad('ledger_in_use', `${l.name} has accounts in it, so it cannot be deleted`);
+      for (const c of d.categories.filter((c) => c.ledgerId === id)) categories.delete(c.id);
+      d.categories = d.categories.filter((c) => c.ledgerId !== id); if (d.rules) d.rules = d.rules.filter((r) => r.ledgerId !== id);
+      d.ledgers.splice(d.ledgers.indexOf(l), 1); ledgers.delete(id); return record(by, 'removeLedger', id, l, null);
+    },
     addAccount({ ledgerId, name, type = 'checking', currency, openedOn, openingBalance = 0n } = {}, opt) {
       const by = actor(opt), lg = need(ledgers, ledgerId, 'ledger'); if (d.accounts.length >= LIMITS.accounts) throw bad('limit');
       if (!ACCOUNT_TYPES.includes(type)) throw bad('invalid', `account type must be one of ${ACCOUNT_TYPES.join(', ')}`); if (!isDay(openedOn)) throw bad('invalid', 'openedOn must be a day');
@@ -194,11 +212,28 @@ function createLedger({ money, now = () => new Date().toISOString(), newId = () 
       const before = { monthly: c.monthly ?? null }; if (next === undefined) delete c.monthly; else c.monthly = next;
       return record(by, 'setBudget', id, before, { monthly: next ?? null });
     },
+    // The person's own payee rules: "a payee containing this goes in that category". The app applies them; the books only keep them.
+    // `rules` is absent until the first one is made, so books without rules are written exactly as before.
+    rules(ledgerId) { return clone((d.rules || []).filter((r) => (!ledgerId || r.ledgerId === ledgerId) && categories.has(r.categoryId))); },
+    addRule({ ledgerId, contains, categoryId }, opt) {
+      const by = actor(opt); need(ledgers, ledgerId, 'ledger'); const c = need(categories, categoryId, 'category');
+      if (c.ledgerId !== ledgerId) throw bad('invalid', 'that category belongs to another set of books');
+      const words = typeof contains === 'string' ? contains.trim() : '';
+      if (!words || words.length > RULE_TEXT) throw bad('invalid', `a rule needs some words from the payee, up to ${RULE_TEXT} characters`);
+      const list = (d.rules ||= []);
+      if (list.length >= RULE_LIMIT) throw bad('limit', 'too many rules');
+      if (list.some((r) => r.ledgerId === ledgerId && r.contains.toLowerCase() === words.toLowerCase() && categories.get(r.categoryId)?.kind === c.kind)) throw bad('invalid', `there is already a rule for “${words}”`);
+      const rule = { id: newId(), ledgerId, contains: words, categoryId }; list.push(rule); record(by, 'addRule', rule.id, null, rule); return rule.id;
+    },
+    removeRule(id, opt) {
+      const by = actor(opt), i = (d.rules || []).findIndex((r) => r.id === id); if (i < 0) throw bad('not_found', `no such rule: ${id}`);
+      const [rule] = d.rules.splice(i, 1); return record(by, 'removeRule', id, rule, null);
+    },
     removeCategory(id, opt) {
       const by = actor(opt), c = need(categories, id, 'category');
       const used = d.categories.some((x) => x.parentId === id) || d.transactions.some((t) => t.type === 'entry' && t.splits.some((s) => s.categoryId === id)) || (d.bills || []).some((b) => b.categoryId === id) || (d.jobs || []).some((j) => j.categoryId === id);
       if (used) throw bad('category_in_use', `${c.name} is in use: hide it instead`);
-      d.categories.splice(d.categories.indexOf(c), 1); categories.delete(id); return record(by, 'removeCategory', id, c, null);
+      d.categories.splice(d.categories.indexOf(c), 1); categories.delete(id); if (d.rules) d.rules = d.rules.filter((r) => r.categoryId !== id); return record(by, 'removeCategory', id, c, null);
     },
 
     // ---------- transactions ----------
@@ -315,6 +350,14 @@ function createLedger({ money, now = () => new Date().toISOString(), newId = () 
       }
       for (const [acc, n] of openings) if (n > 1) add('dup_opening', acc, 'two opening balances');
       d.history.forEach((e, i) => { if (e.seq !== i + 1) add('history_gap', String(i + 1), 'history numbers are not 1, 2, 3 ...'); if (e.undoneBy && !(d.history[e.undoneBy - 1] && d.history[e.undoneBy - 1].op === 'undo')) add('undone_ref', String(e.seq), 'undone by something that is not an undo'); });
+      if (d.rules !== undefined) {
+        const ids = new Set();
+        if (!Array.isArray(d.rules) || d.rules.length > RULE_LIMIT) add('bad_rule', 'rules', 'the payee rules are not a list');
+        else for (const r of d.rules) {
+          if (!r || typeof r.id !== 'string' || ids.has(r.id) || !ledgers.has(r.ledgerId) || typeof r.categoryId !== 'string' || typeof r.contains !== 'string' || !r.contains.trim() || r.contains.length > RULE_TEXT) add('bad_rule', String(r?.id), 'a payee rule that cannot be read');
+          else ids.add(r.id);
+        }
+      }
       api._checkPlans(add);
       return problems;
     },

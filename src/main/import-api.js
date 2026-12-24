@@ -95,10 +95,14 @@ function importCommands({ Args, AppError, ledgerOf, wrapLedger, commit, rollback
         profile = profileFrom(raw);
         ({ items, problems, warnings } = read(() => I.csvToCandidates(p.rows, profile, { money, currency })));
       }
-      const plan = I.buildPlan({ accountId, currency, items, existing: ledger.transactions({ accountId, status: 'any' }), ledger, rules: [] });
+      // the person's own rules come first (the longest words are the most particular), then what the payee was given last time
+      const cats = new Map(ledger.categories().filter((c) => !c.archived).map((c) => [c.id, c]));
+      const rules = ledger.rules(account.ledgerId).filter((r) => cats.has(r.categoryId)).sort((a, b) => b.contains.length - a.contains.length)
+        .map((r) => ({ id: r.id, if: { payeeContains: r.contains, direction: cats.get(r.categoryId).kind === 'income' ? 'in' : 'out' }, then: { categoryId: r.categoryId } }));
+      const plan = I.buildPlan({ accountId, currency, items, existing: ledger.transactions({ accountId, status: 'any' }), ledger, rules });
       const guesses = lastCategories(account.ledgerId), halves = otherHalves(account, plan.items);
       for (const it of plan.items) {
-        it.categoryId = it.status === 'new' ? guesses.get(`${it.amount < 0n}|${plainPayee(it.payee)}`) || null : null;
+        it.categoryId = it.status === 'new' ? it.categoryId || guesses.get(`${it.amount < 0n}|${plainPayee(it.payee)}`) || null : null;
         it.early = it.date < account.openedOn; if (it.early) it.selected = false; // the opening balance may already hold it
       }
       p.plan = plan; p.halves = halves; p.accountId = accountId; p.profile = profile; p.bank = bank;

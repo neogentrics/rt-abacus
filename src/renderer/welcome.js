@@ -46,7 +46,7 @@ export function createScreen() {
   // what the new books start with: both can be changed afterwards
   const AREAS = { USD: 'United States', GBP: 'England and Wales', EUR: 'euro payment days' };
   const starters = h('input', { type: 'checkbox', id: 'starter-categories', checked: true }), holidays = h('input', { type: 'checkbox', id: 'starter-holidays', checked: true }), holidayWords = h('span', {});
-  const starterRow = h('label', { class: 'check' }, starters, ' Start with a plain set of categories (for personal books)'), holidayRow = h('label', { class: 'check' }, holidays, holidayWords);
+  const starterRow = h('label', { class: 'check' }, starters, ' Start with a plain set of categories'), holidayRow = h('label', { class: 'check' }, holidays, holidayWords);
   const areaSync = () => { const where_ = AREAS[currency.control.value]; holidayRow.hidden = !where_; holidayWords.textContent = ` Add the usual bank holidays (${where_ || ''}), so bills are ready before the banks close`; };
   currency.control.addEventListener('change', areaSync); areaSync();
   const form = h('form', { class: 'create-form', novalidate: true, on: { submit: async (e) => {

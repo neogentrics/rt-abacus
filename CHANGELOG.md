@@ -7,6 +7,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 Nothing released yet. These are test builds. The roadmap lists what is planned.
 
+## [0.10.0-alpha.1] - 2026-12-23
+
+### In short
+- **Business.** Keep a business next to your own money, pay yourself from it, and see both side by side.
+- **Payee rules.** Say which category a payee belongs in.
+- **Business workbook.** Profit and loss for the year, with a register for each account.
+
+### Changes
+- Asked which set of books to open when the file has more than one. Rename a set, or delete one with no accounts.
+- A new business starts with business categories.
+- Side by side view (Ctrl+7) and Pay yourself.
+- Money moved between a business and your own accounts shows as out on one side and in on the other.
+- Payee rules, in Categories: used when typing a payee and when importing a statement.
+- Business book workbook.
+
 ## [0.9.0-alpha.1] - 2026-12-23
 
 ### In short

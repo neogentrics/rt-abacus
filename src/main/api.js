@@ -18,7 +18,10 @@ const { usualHolidays, SETS } = require('./holidays');
 const { isSynced } = require('./places');
 
 // A plain set to start from; every one can be renamed, moved, hidden or deleted.
-const STARTERS = Object.freeze({ expense: ['Housing', 'Utilities', 'Groceries', 'Eating out', 'Transport', 'Health', 'Insurance', 'Phone and internet', 'Subscriptions', 'Shopping', 'Fun', 'Gifts', 'Other spending'], income: ['Pay', 'Other income'] });
+const STARTERS = Object.freeze({
+  personal: { expense: ['Housing', 'Utilities', 'Groceries', 'Eating out', 'Transport', 'Health', 'Insurance', 'Phone and internet', 'Subscriptions', 'Shopping', 'Fun', 'Gifts', 'Other spending'], income: ['Pay', 'Other income'] },
+  business: { expense: ['Advertising', 'Bank and platform fees', 'Car and mileage', 'Equipment', 'Insurance', 'Office and supplies', 'Phone and internet', 'Professional services', 'Software and subscriptions', 'Travel', 'Other expense'], income: ['Sales', 'Services', 'Gig platform income (1099)', 'Other income'] },
+});
 
 const LIMIT = Object.freeze({ name: 100, payee: 200, memo: 2000, text: 200, ids: 64, rows: 500, splits: 50, secret: 1000 });
 const isDay = (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && new Date(`${s}T00:00:00Z`).toISOString().slice(0, 10) === s && s >= '1901-01-01';
@@ -75,7 +78,7 @@ function createApi({ session, settings, dialogs, money, L, vault, currencies = [
   function booksView() {
     const ledger = ledgerOf(), bal = ledger.balances();
     return { users: ledger.users().map((u) => ({ id: u.id, name: u.name })), ledgers: ledger.ledgers(), today: today(),
-      accounts: ledger.accounts().map((a) => { const u = ledger.accountUse(a.id); return { ...a, digits: money.digits(a.currency), balance: String(bal[a.id] ?? 0n), inUse: Boolean(u.transactions || u.bills || u.jobs), hasOpening: u.opening }; }), categories: ledger.categories(), holidaySets: Object.keys(SETS) };
+      accounts: ledger.accounts().map((a) => { const u = ledger.accountUse(a.id); return { ...a, digits: money.digits(a.currency), balance: String(bal[a.id] ?? 0n), inUse: Boolean(u.transactions || u.bills || u.jobs), hasOpening: u.opening }; }), categories: ledger.categories(), rules: ledger.rules(), holidaySets: Object.keys(SETS) };
   }
   function rowOf(t, accts, cats, accountId, extra = {}) {
     const base = { id: t.id, type: t.type, date: t.date, payee: t.payee, memo: t.memo, status: t.status, cleared: t.cleared, voidReason: t.voidReason, ...extra };
@@ -89,7 +92,11 @@ function createApi({ session, settings, dialogs, money, L, vault, currencies = [
     const accts = accountsMap(), cats = catsMap(); if (accountId && !accts.has(accountId)) throw new AppError('not_found', 'No such account.');
     let rows;
     if (accountId && status === 'active') rows = wrapLedger(() => ledger.register(accountId, { from, to })).map((r) => rowOf(r.transaction, accts, cats, accountId, { balance: String(r.balance) }));
-    else rows = wrapLedger(() => ledger.transactions({ ledgerId, accountId, from, to, status })).map((t) => rowOf(t, accts, cats, accountId));
+    else rows = wrapLedger(() => ledger.transactions({ ledgerId, accountId, from, to, status })).map((t) => {
+      const mine = !accountId && ledgerId && t.type === 'transfer' ? t.legs.filter((l) => accts.get(l.accountId).ledgerId === ledgerId) : [];
+      if (mine.length !== 1) return rowOf(t, accts, cats, accountId);
+      return { ...rowOf(t, accts, cats, mine[0].accountId), accountName: t.legs.map((l) => accts.get(l.accountId).name).join(' \u2192 '), across: true };
+    });
     if (text) { const n = text.toLowerCase(); rows = rows.filter((r) => `${r.payee} ${r.memo} ${r.category} ${r.accountName}`.toLowerCase().includes(n)); }
     rows.reverse(); return { total: rows.length, rows: rows.slice(offset, offset + limit) };
   }
@@ -115,9 +122,9 @@ function createApi({ session, settings, dialogs, money, L, vault, currencies = [
 
   // ----- what new books can start with -----
   function addStarters(ledgerId) {
-    const ledger = ledgerOf(); if (!ledger.ledgers().some((l) => l.id === ledgerId)) throw new AppError('not_found', 'Choose a set of books.');
+    const ledger = ledgerOf(), set = ledger.ledgers().find((l) => l.id === ledgerId); if (!set) throw new AppError('not_found', 'Choose a set of books.');
     const have = new Set(ledger.categories(ledgerId).map((c) => `${c.kind}:${c.name.toLowerCase()}`)); let added = 0;
-    for (const [kind, names] of Object.entries(STARTERS)) for (const name of names) if (!have.has(`${kind}:${name.toLowerCase()}`)) { wrapLedger(() => ledger.addCategory({ ledgerId, name, kind })); added++; }
+    for (const [kind, names] of Object.entries(STARTERS[set.kind])) for (const name of names) if (!have.has(`${kind}:${name.toLowerCase()}`)) { wrapLedger(() => ledger.addCategory({ ledgerId, name, kind })); added++; }
     return added;
   }
   function addHolidays(currency) {
@@ -136,7 +143,7 @@ function createApi({ session, settings, dialogs, money, L, vault, currencies = [
     'file.create': async (a) => {
       const A = new Args(a, 'file.create'), token = A.str('token', { max: 64 }), passphrase = secret(A, 'passphrase'), ledgerName = A.str('ledgerName', { max: LIMIT.name, optional: true }) || 'Personal', kind = A.oneOf('kind', ['personal', 'business'], { optional: true }) || 'personal', currency = A.str('currency', { max: 3, optional: true }) || 'USD', remember = A.bool('remember'), starters = A.bool('starterCategories'), holidays = A.bool('holidays'); A.done();
       const p = peek(token); const r = await session.create({ path: p, passphrase, ledgerName, kind, currency, remember }); grants.delete(token); settings.addRecent(p); session.setIdleMinutes(settings.get().idleMinutes);
-      if (starters && kind === 'personal') addStarters(ledgerOf().ledgers()[0].id); if (holidays) addHolidays(currency); if (starters || holidays) session.commit(); // part of making the books, not something to undo
+      if (starters) addStarters(ledgerOf().ledgers()[0].id); if (holidays) addHolidays(currency); if (starters || holidays) session.commit(); // part of making the books, not something to undo
       return { info: session.info(), recoveryKey: r.recoveryKey };
     },
     // Choosing a file and opening it are two steps, so the unlock screen can say which file and whether a key is remembered for it.
@@ -287,7 +294,11 @@ function createApi({ session, settings, dialogs, money, L, vault, currencies = [
     'holiday.addUsual': (a) => { const A = new Args(a, 'holiday.addUsual'), id = A.id('ledgerId'); A.done(); const lg = ledgerOf().ledgers().find((l) => l.id === id); if (!lg) throw new AppError('not_found', 'Choose a set of books.'); return commit({ added: addHolidays(lg.currency) }); },
     'category.add': (a) => { const A = new Args(a, 'category.add'), ledgerId = A.id('ledgerId'), name = A.str('name', { max: LIMIT.name }), kind = A.oneOf('kind', ['income', 'expense']), parentId = A.id('parentId', { optional: true }) ?? null; A.done(); return commit({ id: wrapLedger(() => ledgerOf().addCategory({ ledgerId, name, kind, parentId })) }); },
     'category.archive': (a) => { const A = new Args(a, 'category.archive'), id = A.id('id'), archived = A.bool('archived', { dflt: true }); A.done(); wrapLedger(() => ledgerOf().archiveCategory(id, archived)); return commit({ id }); },
-    'ledger.add': (a) => { const A = new Args(a, 'ledger.add'), name = A.str('name', { max: LIMIT.name }), kind = A.oneOf('kind', ['personal', 'business']), currency = A.str('currency', { max: 3 }), month = A.int('fiscalYearStartMonth', { min: 1, max: 12, optional: true }) ?? 1, starters = A.bool('starterCategories'); A.done(); try { money.digits(currency); } catch { throw new AppError('bad_currency', `Not a currency: ${currency}`); } const id = wrapLedger(() => ledgerOf().addLedger({ name, kind, currency, fiscalYearStartMonth: month })); if (starters && kind === 'personal') addStarters(id); return commit({ id }); },
+    'ledger.add': (a) => { const A = new Args(a, 'ledger.add'), name = A.str('name', { max: LIMIT.name }), kind = A.oneOf('kind', ['personal', 'business']), currency = A.str('currency', { max: 3 }), month = A.int('fiscalYearStartMonth', { min: 1, max: 12, optional: true }) ?? 1, starters = A.bool('starterCategories'); A.done(); try { money.digits(currency); } catch { throw new AppError('bad_currency', `Not a currency: ${currency}`); } const id = wrapLedger(() => ledgerOf().addLedger({ name, kind, currency, fiscalYearStartMonth: month })); if (starters) addStarters(id); return commit({ id }); },
+    'ledger.update': (a) => { const A = new Args(a, 'ledger.update'), id = A.id('id'), name = A.str('name', { max: LIMIT.name }), month = A.int('fiscalYearStartMonth', { min: 1, max: 12, optional: true }); A.done(); wrapLedger(() => ledgerOf().updateLedger(id, { name, fiscalYearStartMonth: month })); return commit({ id }); },
+    'ledger.remove': (a) => { const A = new Args(a, 'ledger.remove'), id = A.id('id'); A.done(); wrapLedger(() => ledgerOf().removeLedger(id)); return commit({ id }); },
+    'rule.add': (a) => { const A = new Args(a, 'rule.add'), ledgerId = A.id('ledgerId'), contains = A.str('contains', { max: 100 }), categoryId = A.id('categoryId'); A.done(); return commit({ id: wrapLedger(() => ledgerOf().addRule({ ledgerId, contains, categoryId })) }); },
+    'rule.remove': (a) => { const A = new Args(a, 'rule.remove'), id = A.id('id'); A.done(); wrapLedger(() => ledgerOf().removeRule(id)); return commit({ id }); },
 
     // ----- settings, notice -----
     'settings.set': (a) => {

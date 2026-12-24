@@ -88,7 +88,7 @@ Goal: Bring in what the bank already knows. No bank linking.
 - [x] Import OFX and QFX
 - [x] Skip what is already there, and show the near matches for you to decide
 - [x] A payee gets the category you gave it last time
-- [ ] Rules you write yourself that put a payee into a category
+- [x] Rules you write yourself that put a payee into a category
 - [x] Match the two halves of a transfer between your own accounts
 - [x] Preview before anything is saved; one step to undo the whole import
 
@@ -103,25 +103,25 @@ Goal: See where the money goes and where it is heading.
 - [x] Charts saved as pictures
 
 ## v0.8 | Beta: business mode
-Status: planned; starts when the personal side is finished
+Status: in progress (built and tested; not released, and not yet tried by hand)
 Goal: Run a business next to your personal money, and see both.
 
-- [ ] Asked on open: personal or business (and which business)
-- [ ] More than one business in one file
-- [ ] Income and expense categories for a business; money moved to yourself as a transfer
-- [ ] Self-employed gig income (for example Uber 1099) counted in a business and feeding personal
-- [ ] Split screen: personal on one side, business on the other
-- [ ] Not financial advice notice repeated on business reports
+- [x] Asked on open: personal or business (and which business)
+- [x] More than one business in one file
+- [x] Income and expense categories for a business; money moved to yourself as a transfer
+- [x] Self-employed gig income (for example Uber 1099) counted in a business and feeding personal
+- [x] Split screen: personal on one side, business on the other
+- [x] Not financial advice notice repeated on business reports
 
 ## v0.9 | Beta: Excel
 Status: in progress (preset workbooks built and tested; templates not built)
 Goal: Get the numbers out into a spreadsheet.
 
 - [x] Preset workbooks: monthly summary, transactions, bills, pay by job, net worth
-- [ ] Business profit and loss workbook (waits for business mode)
+- [x] Business profit and loss workbook
 - [x] Formulas stay live in the workbook, not pasted numbers, with money rounded to the currency's digits and columns wide enough to read
 - [ ] Custom templates you can import, filled from named tables
-- [ ] Business workbook with one sheet per account and a summary sheet (waits for business mode)
+- [x] Business workbook with one sheet per account and a summary sheet
 - [x] A clear warning that an exported file is not locked
 
 ## v1.0 | Release

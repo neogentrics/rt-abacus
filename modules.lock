@@ -18,10 +18,10 @@
       }
     },
     "recon-ledger": {
-      "tag": "v0.6.0",
-      "commit": "fd2d13bda95b16b0a07580c6a44d5f4dd49783ee",
+      "tag": "v0.8.0",
+      "commit": "4c9cf931bb268024e2bd08fa38effb690da3ec5f",
       "files": {
-        "ledger.js": "c0892dad9c27f2321ff752979911bf14e4074e7218b64e2f0e3f1141defa340d",
+        "ledger.js": "e8f931de154e0b030e6a23ff7c33214c0962ca8ee0958c9b87f8207757aac536",
         "pay.js": "efbaa65a3bdba461b2f241570291fc2f7286b3a1a4a8191ee8f82504263763fd",
         "plans.js": "405d278d4083c5328175cc4cb759ba2843422d9c22d6c12712681e75c684f69c"
       }
@@ -65,5 +65,5 @@
       }
     }
   },
-  "hash": "cd6f93456fec0b5ec34b053850556964b8e33efef10e03d81f305b5ecbcf79dd"
+  "hash": "9a321c8531fe76d1bec5a73e09325202b0d73d0dec87c2a51637463672ef8ac7"
 }

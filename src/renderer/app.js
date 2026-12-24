@@ -24,7 +24,7 @@ async function refreshBooks() {
   const first = !state.books; // just unlocked: the list must be loaded too, or it looks as if the books are empty
   state.books = await call('books.get'); if (!state.books.ledgers.some((l) => l.id === state.ui.ledgerId)) { state.ui.ledgerId = state.books.ledgers[0]?.id || null; state.ui.accountId = null; }
   if (state.ui.accountId && !state.books.accounts.some((a) => a.id === state.ui.accountId)) state.ui.accountId = null;
-  if (first) await refreshRows();
+  if (first) { state.ui.askSet = true; await refreshRows(); }
 }
 async function refreshRows() {
   if (!state.books) return;

@@ -143,8 +143,8 @@ class Session {
   pairFor(id) {
     let a = this.asking.get(id); if (!a) { a = { wrong: new Set(), pair: null }; this.asking.set(id, a); }
     if (a.pair === null) {
-      let left = this.vault.PAIRS.map((_, i) => i).filter((i) => !a.wrong.has(i));
-      if (!left.length) { a.wrong.clear(); left = this.vault.PAIRS.map((_, i) => i); }
+      const all = this.vault.PAIRS.map((_, i) => i); let left = all.filter((i) => !a.wrong.has(i));
+      if (!left.length) { a.wrong.clear(); left = all.filter((i) => i !== a.last); } // a new round never starts with the two just answered
       a.pair = left[this.pick(left.length)];
     }
     return this.vault.PAIRS[a.pair];
@@ -160,8 +160,8 @@ class Session {
     try { dek = await this.vault.openAnswers(set.blob, asked.pair, answers); if (!this.vault.keyMatches(bytes, dek)) { dek.fill(0); throw new AppError('questions_stale', 'Those answers belong to another copy of these books. Use your passphrase or recovery key.'); } }
     catch (e) {
       if (e?.code !== 'wrong_secret') throw this.friendly(e);
-      this.failures.set(target, tries + 1); asked.wrong.add(asked.pair); asked.pair = null;
-      throw new AppError('wrong_answers', 'Those answers do not open the books. Here are two other questions.', { tries: tries + 1, questions: this.pairFor(id).map((i) => set.questions[i]) });
+      this.failures.set(target, tries + 1); asked.wrong.add(asked.pair); asked.last = asked.pair; asked.pair = null;
+      throw new AppError('wrong_answers', 'Those answers do not open the books. Here is a different pair of questions.', { tries: tries + 1, questions: this.pairFor(id).map((i) => set.questions[i]) });
     }
     if (this.state === 'unlocked') { dek.fill(0); throw new AppError('already_open', 'Lock the books you have open first.'); }
     this.asking.delete(id);

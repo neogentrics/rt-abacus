@@ -365,7 +365,7 @@ async function namedControls(where) {
 
     await lock(); await win.click('#use-questions'); await win.waitForSelector('#q-box:not([hidden])'); const before = await asked(); assert.equal(before.length, 2); assert.ok(before.every((q) => first.picks.includes(QUESTIONS.indexOf(q))), 'two of the five chosen');
     await shot('41-unlock-questions'); await namedControls('unlock by questions');
-    await answer(['not this', 'nor this']); await win.waitForFunction(() => /two other/i.test(document.getElementById('unlock-error').textContent)); const two = await asked(); assert.notDeepEqual(two, before, 'another pair');
+    await answer(['not this', 'nor this']); await win.waitForFunction(() => /different pair/.test(document.getElementById('unlock-error').textContent)); const two = await asked(); assert.notDeepEqual(two, before, 'another pair');
     await answer(two.map((q) => ` ${first.answers[first.picks.indexOf(QUESTIONS.indexOf(q))].toUpperCase()}. `));
     const pass = win.locator('#passphrase-window'); await pass.waitFor(); assert.match(await pass.textContent(), /Set a new passphrase[\s\S]*recovery questions/); await shot('42-new-passphrase-after-questions');
     await pass.getByLabel('New passphrase').fill(NEW); await pass.getByLabel('Type the new one again').fill(NEW); await win.click('#change-go'); await win.waitForSelector('#passphrase-window', { state: 'detached' });

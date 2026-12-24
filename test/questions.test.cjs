@@ -13,7 +13,7 @@ const NEW = 'a wholly new passphrase 42';
 // One computer: an app folder, a protected store, and as many sessions on them as a test likes.
 function computer(over = {}) {
   const dir = tmp(), keychain = fakeKeychain(over);
-  const session = () => makeSession({ keychain, questions: makeQuestions({ dir, keychain, vault, params: FAST }) });
+  const session = (more = {}) => makeSession({ keychain, questions: makeQuestions({ dir, keychain, vault, params: FAST }), ...more });
   return { dir, keychain, session, file: (id) => path.join(dir, 'recovery', `${id}.rtrq`) };
 }
 async function books(pc) {
@@ -50,7 +50,8 @@ test('set up after making the books, then in by two answers, and a new passphras
 
 test('wrong answers: two others every time, all ten pairs before one comes back, and slowed', async () => {
   const pc = computer(), { session, target } = await books(pc); await save(session); await session.lock();
-  const { session: s, waits } = pc.session(); const seen = [];
+  // picks that would bring the tenth pair straight back when a new round starts, if it were allowed to
+  let picked = 0; const { session: s, waits } = pc.session({ pick: (n) => (picked++ < 10 ? 0 : n - 1) }); const seen = [];
   let two = (await s.askQuestions(target)).questions;
   for (let i = 0; i < 10; i++) {
     seen.push(two.join('|'));

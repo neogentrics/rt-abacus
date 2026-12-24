@@ -32,7 +32,7 @@ Five questions that you pick from a list, with your own answers. To get in, you 
 first. Saving takes a few seconds. **Not now** skips it.
 
 **Using them.** On the unlock screen, choose **Answer my recovery questions**. Two of your five are asked. Capitals, spaces and punctuation in an answer do
-not matter. After a wrong answer two others are asked. When the books open, set a new passphrase.
+not matter. After a wrong answer a different pair is asked. When the books open, set a new passphrase.
 
 **Afterwards.** Once you have got in by the questions or the recovery key, you are asked to make your answers again. Your five questions are filled in; keep them or pick others. Your
 old answers keep working until the new ones are saved.

@@ -16,7 +16,7 @@ Nothing yet. The roadmap lists what is planned.
 
 ### Added
 
-- Recovery questions. Pick five from a list of 31 when you make your books (**Not now** skips it), or later in Preferences. On the unlock screen, **Answer my recovery questions** asks two of the five, and two others after a wrong answer. Capitals, spaces and punctuation do not matter. Answers are never stored.
+- Recovery questions. Pick five from a list of 31 when you make your books (**Not now** skips it), or later in Preferences. On the unlock screen, **Answer my recovery questions** asks two of the five, and a different pair after a wrong answer. Capitals, spaces and punctuation do not matter. Answers are never stored.
 - After getting in by the questions or by your recovery key, you set a new passphrase and are asked to make your answers again. The old answers keep working until the new ones are saved.
 - The questions are locked to your computer's own protected store as well as to your answers, so a copy of your files taken elsewhere cannot be guessed at. They do not help on a new or wiped computer (your recovery key does), and they are not offered on a Linux desktop with no keyring.
 

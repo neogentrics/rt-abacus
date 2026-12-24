@@ -5,7 +5,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-Nothing released yet. These are test builds. The roadmap lists what is planned.
+Nothing yet. The roadmap lists what is planned.
+
+## [0.11.0] - 2026-12-24
+
+### In short
+- **The first release.** Personal and business books in one locked file, on your own computer.
+- **Pay, bills and budgets.** Shifts to pay days, what is due, warnings when money runs short, and graphs.
+- **Any currency, bank statements and Excel.** CSV and OFX import, ready-made workbooks and your own templates.
+
+### New
+- The first released version. It is what the test builds below added up to.
 
 ## [0.11.0-alpha.1] - 2026-12-23
 

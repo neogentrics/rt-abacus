@@ -1,11 +1,11 @@
 name: Release
 
-# Builds the Windows, macOS and Linux apps and publishes them on GitHub. A version below 1.0.0, or with an early part
-# (0.4.0-alpha.2), is published as a pre-release. Either:
+# Builds the Windows, macOS and Linux apps and publishes them on GitHub. A version with an early part (0.12.0-alpha.1)
+# is published as a pre-release; a plain one (0.11.0) as the latest release, which is what installed copies update to. Either:
 #   - push a tag like v0.4.0-alpha.2, or
 #   - run this workflow by hand (Actions, Release, Run workflow); it tags the commit it was run on
 #     as v<version from package.json>.
-# Either way the owner starts it, and package.json already has to say the version being published.
+# Either way package.json already has to say the version being published, and the checks on main must have passed.
 #
 # The installed Windows app and the Linux AppImage can update themselves. They read latest.yml and latest-linux.yml
 # from the release, and the Windows one the installer's .blockmap too, so those are attached.
@@ -99,12 +99,23 @@ jobs:
       - name: Write the release notes
         run: |
           cat > release-notes.md <<'NOTES'
-          An early build for testing. Keep a copy of your books file (.rtlg) somewhere else. These builds are unsigned,
-          so your computer will warn you.
+          RT Abacus keeps your money records in one file that only your passphrase opens, on your own computer.
+          It is not financial advice.
 
-          - **Windows** (10 22H2 or later, 64-bit): run the Setup file, or the Portable file, which needs no installing.
-          - **Mac:** take arm64 for Apple silicon, x64 for an Intel Mac. It has not been tried on a Mac yet.
+          **Which file**
+          - **Windows** (10 22H2 or later, 64-bit): the Setup file, or the Portable file, which needs no installing.
+          - **Mac:** arm64 for Apple silicon, x64 for an Intel Mac.
           - **Linux:** the .rpm for Fedora, the .deb for Debian and Ubuntu, or the AppImage.
+
+          **Good to know**
+          - The builds are unsigned, so your computer warns you the first time.
+          - Keep a copy of your books file (.rtlg) and your recovery key somewhere else.
+
+          **Not tried yet**
+          - No person has used it on a Mac. The automated walkthrough passes on a Mac build server.
+          - Updating from one version to the next has not been seen working yet.
+          - No statement file from a real bank has been imported.
+          - The Mac app does not update itself; download the new version from this page.
           NOTES
       - uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3
         with:

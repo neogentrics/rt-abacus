@@ -135,7 +135,7 @@ function createApi({ session, settings, dialogs, money, L, vault, currencies = [
 
   const commands = {
     // ----- state, files -----
-    'state.get': (a) => { new Args(a, 'state.get').done(); const { recent, ...safe } = settings.get(); return { ...session.info(), version, settings: safe, locale }; }, // the full paths of recent files stay here
+    'state.get': (a) => { new Args(a, 'state.get').done(); const { recent, templates, ...safe } = settings.get(); return { ...session.info(), version, settings: safe, locale }; }, // the full paths of recent files stay here
     'dialog.saveNew': async (a) => { new Args(a, 'dialog.saveNew').done(); const p = await dialogs.saveNew(); return p ? { token: grant(p), name: path.basename(p), folder: path.dirname(p), synced: isSynced(p) } : null; },
     'dialog.open': async (a) => { new Args(a, 'dialog.open').done(); const p = await dialogs.open(); return p ? { token: grant(p), name: path.basename(p) } : null; },
     'recent.list': (a) => { new Args(a, 'recent.list').done(); return settings.get().recent.map((p, index) => ({ index, name: path.basename(p), folder: path.basename(path.dirname(p)), missing: !fsApi.existsSync(p) })); },
@@ -327,7 +327,7 @@ function createApi({ session, settings, dialogs, money, L, vault, currencies = [
   Object.assign(commands, billCommands({ Args, LIMIT, AppError, ledgerOf, wrapLedger, commit, positive, plainText, money, today }));
   Object.assign(commands, jobCommands({ Args, LIMIT, AppError, ledgerOf, wrapLedger, commit, rollback: () => session.rollback(), positive, plainText, money, locale, today }));
   Object.assign(commands, importCommands({ Args, AppError, ledgerOf, wrapLedger, commit, rollback: () => session.rollback(), session, settings, dialogs, money, fsApi }));
-  Object.assign(commands, reportCommands({ Args, LIMIT, AppError, ledgerOf, wrapLedger, commit, positive, money, locale, today, copyBooks: () => session.fromBefore(ledgerOf().toBytes()), schedule: session.schedule, dialogs, fsApi }));
+  Object.assign(commands, reportCommands({ Args, LIMIT, AppError, ledgerOf, wrapLedger, commit, positive, money, locale, today, copyBooks: () => session.fromBefore(ledgerOf().toBytes()), schedule: session.schedule, dialogs, settings, fsApi }));
   const names = Object.freeze(Object.keys(commands));
   async function call(name, args) {
     if (typeof name !== 'string' || !Object.prototype.hasOwnProperty.call(commands, name)) throw new AppError('bad_request', 'Unknown command.');

@@ -13,6 +13,7 @@
 //    files, no URLs, only sheets and names that exist in this workbook.
 //  - Columns get a width, so a date never shows as ######## (a trap found in step zero).
 //  - The same input gives the same bytes (the stored times are fixed), so an export can be tested.
+//  - A sheet can be an Excel table (`table: { name }`, its first row the headings), and a formula may point at its columns by name.
 //  - Workbooks recalculate when opened (fullCalcOnLoad), and a cached value can be given so viewers that do not calculate still show numbers.
 
 const { zip, unzip } = require('./zip');
@@ -38,13 +39,15 @@ const numText = (n) => { if (typeof n === 'bigint') return n.toString(); if (typ
 const DEC = /^-?\d+(\.\d+)?([eE][+-]?\d+)?$/;
 
 // ---------- formulas ----------
-function checkFormula(f, sheetNames, names) {
+function checkFormula(f, sheetNames, names, tables = new Map()) {
   if (typeof f !== 'string') throw fail('bad_formula', 'a formula is text'); const original = f.startsWith('=') ? f.slice(1) : f; let t = original;
   if (!t.trim() || t.length > LIMITS.maxFormulaChars) throw fail('bad_formula', 'empty or too long');
   if (/[\u0000-\u001f]/.test(t)) throw fail('bad_formula', 'control characters');
   t = t.replace(/"(?:[^"]|"")*"/g, '0'); // string literals may say anything: they are replaced by a plain number for checking
   if (/"/.test(t)) throw fail('bad_formula', 'a text in quotes never ends');
   let depth = 0; for (const ch of t) { if (ch === '(') depth++; else if (ch === ')' && --depth < 0) break; } if (depth !== 0) throw fail('bad_formula', 'brackets do not match');
+  // a column of a table in this workbook, by name: Transactions[Amount]
+  t = t.replace(/(?<![A-Za-z0-9_.])([A-Za-z_][A-Za-z0-9_.]*)\[([^\[\]]+)\]/g, (m, table, column) => (tables.get(table)?.includes(column) ? '0' : m));
   if (/[\[\]{}\\@]/.test(t) || /https?:|file:|ftp:|\.\.\//i.test(t)) throw fail('bad_formula', 'references to other files, arrays and links are not allowed');
   for (const m of t.matchAll(/([A-Za-z_][A-Za-z0-9_.]*)\s*\(/g)) if (!FUNCTIONS.has(m[1].toUpperCase())) throw fail('bad_formula', `the function ${m[1]} is not allowed`);
   for (const m of t.matchAll(/(?:'((?:[^']|'')+)'|([A-Za-z0-9_.]+))!/g)) { const n = (m[1] ?? m[2]).replace(/''/g, "'"); if (!sheetNames.includes(n)) throw fail('bad_formula', `no sheet named ${n}`); }
@@ -89,6 +92,7 @@ class Styles {
 
 // ---------- cells ----------
 // A cell is: null; a string; a number or bigint; a boolean; or an object:
+//   { blank: true }  (a styled empty cell)
 //   { text }  { number }  { money: BigInt, currency | digits }  { date: 'YYYY-MM-DD' }  { f: 'ROUND(SUM(B2:B9),2)', v: cachedValue, digits? }
 // plus style fields: bold italic header fill align wrap indent border format('int'|'percent'|'text'|'money'|'date') digits.
 function normalizeCell(c, digitsOf) {
@@ -98,6 +102,7 @@ function normalizeCell(c, digitsOf) {
   if (typeof c === 'boolean') return { kind: 'b', v: c ? '1' : '0', st: {} };
   if (typeof c !== 'object') throw fail('bad_value', `cannot write a ${typeof c}`);
   const st = {}; for (const k of ['bold', 'italic', 'header', 'fill', 'align', 'wrap', 'indent', 'border']) if (c[k] !== undefined) st[k] = c[k];
+  if (c.blank) return { kind: 'e', st: { ...st, format: c.format, digits: c.digits } };
   if ('text' in c) return { kind: 's', text: String(c.text), st };
   if ('number' in c) return { kind: 'n', v: numText(c.number), st: { ...st, format: c.format, digits: c.digits } };
   if ('money' in c) { const d = c.digits ?? digitsOf(c.currency); return { kind: 'n', v: minorToDecimal(c.money, d), st: { ...st, format: 'money', digits: d } }; }
@@ -114,10 +119,11 @@ function sheetXml(sheet, ctx) {
     row.forEach((raw, c) => {
       const cell = normalizeCell(raw, ctx.digitsOf); if (!cell) return; maxCol = Math.max(maxCol, c + 1);
       const ref = colName(c) + (r + 1), s = styles.get(cell.st), sAttr = s ? ` s="${s}"` : ''; let len = 0, xml;
-      if (cell.kind === 's') { const t = xmlSafe(cell.text).slice(0, LIMITS.maxCellChars); len = Math.max(...t.split('\n').map((l) => l.length), 0); xml = `<c r="${ref}"${sAttr} t="inlineStr"><is><t xml:space="preserve">${esc(t)}</t></is></c>`; }
+      if (cell.kind === 'e') xml = `<c r="${ref}"${sAttr}/>`;
+      else if (cell.kind === 's') { const t = xmlSafe(cell.text).slice(0, LIMITS.maxCellChars); len = Math.max(...t.split('\n').map((l) => l.length), 0); xml = `<c r="${ref}"${sAttr} t="inlineStr"><is><t xml:space="preserve">${esc(t)}</t></is></c>`; }
       else if (cell.kind === 'n') { len = cell.st.format === 'date' ? 10 : cell.v.length + (cell.st.format === 'money' ? Math.floor(cell.v.length / 3) : 0); xml = `<c r="${ref}"${sAttr}><v>${cell.v}</v></c>`; }
       else if (cell.kind === 'b') { len = 5; xml = `<c r="${ref}"${sAttr} t="b"><v>${cell.v}</v></c>`; }
-      else { const f = checkFormula(cell.f, ctx.sheetNames, ctx.definedNames); let v = '', t = '';
+      else { const f = checkFormula(cell.f, ctx.sheetNames, ctx.definedNames, ctx.tables); let v = '', t = '';
         if (cell.v !== undefined && cell.v !== null) { // a cached result, so a viewer that does not calculate still shows numbers
           if (typeof cell.v === 'number' || typeof cell.v === 'bigint') v = `<v>${numText(cell.v)}</v>`;
           else if (typeof cell.v === 'boolean') { t = ' t="b"'; v = `<v>${cell.v ? 1 : 0}</v>`; }
@@ -132,11 +138,22 @@ function sheetXml(sheet, ctx) {
   const fr = sheet.freeze?.rows | 0, fc = sheet.freeze?.cols | 0, top = colName(fc) + (fr + 1);
   const pane = fr || fc ? `<pane${fc ? ` xSplit="${fc}"` : ''}${fr ? ` ySplit="${fr}"` : ''} topLeftCell="${top}" activePane="${fr && fc ? 'bottomRight' : fr ? 'bottomLeft' : 'topRight'}" state="frozen"/>` : '';
   const lastRef = `${colName(Math.max(0, maxCol - 1))}${Math.max(1, rows.length)}`, af = sheet.autofilter && maxCol && rows.length > 1 ? `<autoFilter ref="A1:${lastRef}"/>` : '';
-  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr>${sheet.tabColor && /^[0-9A-Fa-f]{6}$/.test(sheet.tabColor) ? `<tabColor rgb="FF${sheet.tabColor.toUpperCase()}"/>` : ''}<pageSetUpPr fitToPage="1"/></sheetPr><dimension ref="A1:${lastRef}"/>`
-    + `<sheetViews><sheetView workbookViewId="0"${ctx.first ? ' tabSelected="1"' : ''}>${pane}</sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/>${cols ? `<cols>${cols}</cols>` : ''}<sheetData>${out.join('')}</sheetData>${af}<pageMargins left="0.5" right="0.5" top="0.75" bottom="0.75" header="0.3" footer="0.3"/><pageSetup orientation="${sheet.landscape ? 'landscape' : 'portrait'}" fitToWidth="1" fitToHeight="0"/></worksheet>`;
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetPr>${sheet.tabColor && /^[0-9A-Fa-f]{6}$/.test(sheet.tabColor) ? `<tabColor rgb="FF${sheet.tabColor.toUpperCase()}"/>` : ''}<pageSetUpPr fitToPage="1"/></sheetPr><dimension ref="A1:${lastRef}"/>`
+    + `<sheetViews><sheetView workbookViewId="0"${ctx.first ? ' tabSelected="1"' : ''}>${pane}</sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/>${cols ? `<cols>${cols}</cols>` : ''}<sheetData>${out.join('')}</sheetData>${af}<pageMargins left="0.5" right="0.5" top="0.75" bottom="0.75" header="0.3" footer="0.3"/><pageSetup orientation="${sheet.landscape ? 'landscape' : 'portrait'}" fitToWidth="1" fitToHeight="0"/>${sheet.table ? '<tableParts count="1"><tablePart r:id="rId1"/></tableParts>' : ''}</worksheet>`;
 }
 
+// A sheet that is one table: its headings, and what Excel needs to know about them.
+function tableOf(sheet) {
+  const head = (sheet.rows[0] || []).map((c) => (typeof c === 'string' ? c : c && c.text)), name = checkName(sheet.table.name);
+  if (!head.length || head.some((h) => !h || /[\[\]#'\n]/.test(h)) || new Set(head.map((h) => h.toLowerCase())).size !== head.length) throw fail('bad_table', `${name}: every column needs its own plain heading`);
+  if (sheet.rows.length < 2) throw fail('bad_table', `${name}: a table needs a row under its headings`);
+  if (sheet.autofilter) throw fail('bad_table', `${name}: a table has its own filter`);
+  return { name, head, ref: `A1:${colName(head.length - 1)}${sheet.rows.length}` };
+}
+const tableXml = (t, id) => `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<table xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" id="${id}" name="${t.name}" displayName="${t.name}" ref="${t.ref}" totalsRowShown="0"><autoFilter ref="${t.ref}"/><tableColumns count="${t.head.length}">${t.head.map((h, i) => `<tableColumn id="${i + 1}" name="${esc(h)}"/>`).join('')}</tableColumns><tableStyleInfo name="TableStyleMedium2" showFirstColumn="0" showLastColumn="0" showRowStripes="1" showColumnStripes="0"/></table>`;
+
 // workbook = { sheets: [{ name, rows: [[cell...]], columns?: [{ width }], freeze?: { rows, cols }, autofilter?, tabColor?, landscape? }],
+//              table?: { name },
 //              names?: [{ name, ref: "Summary!$B$6" }], properties?: { title, creator, created } }
 function writeXlsx(workbook, { digitsOf = (c) => { throw fail('bad_value', `give digits for ${c}`); } } = {}) {
   const sheetsIn = workbook.sheets || []; if (!sheetsIn.length || sheetsIn.length > LIMITS.maxSheets) throw fail('bad_workbook', 'between 1 and 100 sheets');
@@ -144,13 +161,18 @@ function writeXlsx(workbook, { digitsOf = (c) => { throw fail('bad_value', `give
   const names = (workbook.names || []).map((n) => { checkName(n.name); const m = /^(?:'((?:[^']|'')+)'|([A-Za-z0-9_.]+))!\$?[A-Z]{1,3}\$?\d+(?::\$?[A-Z]{1,3}\$?\d+)?$/.exec(n.ref); if (!m || !titles.includes((m[1] ?? m[2]).replace(/''/g, "'"))) throw fail('bad_name', `${n.name} must point at a cell of a sheet in this workbook`); return n; });
   if (names.length > LIMITS.maxNames || new Set(names.map((n) => n.name.toLowerCase())).size !== names.length) throw fail('bad_name', 'duplicate or too many names');
   const styles = new Styles(), ctx = { styles, sheetNames: titles, definedNames: names.map((n) => n.name), digitsOf, first: false };
+  const tables = sheetsIn.map((s) => (s.table ? tableOf(s) : null)), made = tables.filter(Boolean);
+  if (new Set([...made, ...names].map((x) => x.name.toLowerCase())).size !== made.length + names.length) throw fail('bad_name', 'a table and a name, or two tables, are called the same');
+  ctx.tables = new Map(made.map((t) => [t.name, t.head]));
   const files = []; sheetsIn.forEach((s, i) => { ctx.first = i === 0; files.push({ name: `xl/worksheets/sheet${i + 1}.xml`, data: sheetXml(s, ctx) }); });
+  tables.forEach((t, i) => { if (!t) return; const id = made.indexOf(t) + 1;
+    files.push({ name: `xl/tables/table${id}.xml`, data: tableXml(t, id) }, { name: `xl/worksheets/_rels/sheet${i + 1}.xml.rels`, data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/table" Target="../tables/table${id}.xml"/></Relationships>` }); });
   const p = workbook.properties || {}, created = p.created || new Date().toISOString().replace(/\.\d+Z$/, 'Z');
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(created)) throw fail('bad_workbook', 'created is like 2026-12-22T10:00:00Z');
   const wbXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><workbookPr/><bookViews><workbookView activeTab="0"/></bookViews><sheets>${titles.map((t, i) => `<sheet name="${esc(t)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets>${names.length ? `<definedNames>${names.map((n) => `<definedName name="${esc(n.name)}">${esc(n.ref)}</definedName>`).join('')}</definedNames>` : ''}<calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>`;
   const R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships', n = titles.length;
   const entries = [
-    { name: '[Content_Types].xml', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${titles.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/><Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/></Types>` },
+    { name: '[Content_Types].xml', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${titles.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}${made.map((_, i) => `<Override PartName="/xl/tables/table${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.table+xml"/>`).join('')}<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/><Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/></Types>` },
     { name: '_rels/.rels', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${R}/officeDocument" Target="xl/workbook.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/><Relationship Id="rId3" Type="${R}/extended-properties" Target="docProps/app.xml"/></Relationships>` },
     { name: 'xl/workbook.xml', data: wbXml },
     { name: 'xl/_rels/workbook.xml.rels', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${titles.map((_, i) => `<Relationship Id="rId${i + 1}" Type="${R}/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId${n + 1}" Type="${R}/styles" Target="styles.xml"/></Relationships>` },

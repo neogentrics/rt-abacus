@@ -286,6 +286,13 @@ async function namedControls(where) {
     for (const kind of ['month', 'account', 'job']) { await win.selectOption('#graph-kind', kind); await win.waitForFunction((k) => document.getElementById('graph-kind')?.value === k && document.querySelector('#chart svg, main .hint'), kind); }
     await menu('money'); await win.waitForSelector('#list-title');
   });
+  await step('a starter template is saved, then filled from the books', async () => {
+    const dir = path.dirname(books), mine = path.join(dir, 'mine.xlsx'), filled = path.join(dir, 'filled.xlsx');
+    await next(mine); await menu('export'); await win.waitForSelector('#export-warning'); assert.equal(await win.locator('#export-template').isVisible(), false); await win.selectOption('#export-workbook', 'own');
+    await shot('34b-export-own'); await win.click('#export-starter'); await win.waitForSelector('dialog[open]', { state: 'detached' }); assert.ok(fs.statSync(mine).size > 1000);
+    await next(filled); await menu('export'); await win.selectOption('#export-workbook', 'own'); assert.equal(await win.locator('#export-template option').count(), 2); assert.match(await win.locator('#export-template option').first().textContent(), /^mine\.xlsx/);
+    await win.click('#export-save'); await win.waitForSelector('dialog[open]', { state: 'detached' }); assert.ok(fs.statSync(filled).size > 1000);
+  });
   await step('a workbook is exported from the File menu, with the warning that it is not locked', async () => {
     const out = path.join(path.dirname(books), 'out.xlsx'); await next(out); await menu('export'); await win.waitForSelector('#export-warning'); await shot('34-export'); await win.selectOption('#export-workbook', 'bills'); await win.click('#export-save'); await win.waitForSelector('dialog[open]', { state: 'detached' });
     assert.equal(fs.readFileSync(out).subarray(0, 2).toString(), 'PK');

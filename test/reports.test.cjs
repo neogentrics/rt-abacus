@@ -10,8 +10,8 @@ const { AppError } = require('../src/main/session.js');
 
 const code = async (p) => { try { await p; return null; } catch (e) { assert.ok(e instanceof AppError, `unexpected ${e && e.stack}`); return e.code; } };
 async function rig() {
-  const dir = tmp(), ctx = makeSession(), box = { picture: null, book: null };
-  const api = createApi({ session: ctx.session, settings: makeSettings({ dir }), dialogs: { saveNew: async () => path.join(dir, 'r.rtlg'), savePicture: async () => box.picture, saveWorkbook: async () => box.book }, money, L, vault, locale: 'en-US', now: () => new Date(2026, 11, 15, 12) });
+  const dir = tmp(), ctx = makeSession(), box = { picture: null, book: null, template: null };
+  const api = createApi({ session: ctx.session, settings: makeSettings({ dir }), dialogs: { saveNew: async () => path.join(dir, 'r.rtlg'), savePicture: async () => box.picture, saveWorkbook: async () => box.book, openTemplate: async () => box.template }, money, L, vault, locale: 'en-US', now: () => new Date(2026, 11, 15, 12) });
   const call = (n, a) => api.call(n, a);
   const { token } = await call('dialog.saveNew'); const made = await call('file.create', { token, passphrase: PASS }); await call('recovery.confirm', { tail: made.recoveryKey.slice(-4) });
   const lg = (await call('books.get')).ledgers[0].id;
@@ -74,4 +74,27 @@ test('each workbook is written where chosen, as a spreadsheet file, and nothing 
   }
   r.box.book = null; assert.deepEqual(await r.call('excel.export', { ledgerId: r.lg, workbook: 'bills' }), { saved: false });
   assert.equal(await code(r.call('excel.export', { ledgerId: r.lg, workbook: 'business' })), 'bad_request');
+});
+
+test('a person’s own template: a starter is made, filled from the books, offered again, and never written over', async () => {
+  const r = await rig(), food = await r.category('Food'); await r.spend('2026-12-02', '60.00', food); await r.spend('2026-12-03', '1.50', food);
+  await r.call('bill.add', { ledgerId: r.lg, name: 'Rent', kind: 'bill', accountId: r.chk, amountText: '400.00', weekend: 'none', daysBefore: 0, repeat: 'monthly', firstDate: '2026-12-20' });
+  const { readXlsx } = require('../src/main/modules/recon-sheets/xlsx.js'), { readTemplate } = require('../src/main/modules/recon-sheets/template.js'), { TABLES } = require('../src/main/templates.js');
+  const mine = path.join(r.dir, 'My budget.xlsx'), out = path.join(r.dir, 'filled.xlsx');
+  r.box.book = mine; assert.deepEqual(await r.call('excel.starter', { ledgerId: r.lg }), { saved: true });
+  assert.deepEqual(readTemplate(fs.readFileSync(mine)).map((t) => [t.name, t.columns]), Object.entries(TABLES), 'every table help names, with its columns');
+  assert.deepEqual(await r.call('excel.templates'), [{ index: 0, name: 'My budget.xlsx', folder: path.basename(r.dir) }]);
+  assert.equal(JSON.stringify(await r.call('state.get')).includes('My budget'), false, 'where their files are stays in the main process');
+  const before = fs.readFileSync(mine);
+  r.box.book = out; const done = await r.call('excel.fill', { ledgerId: r.lg, template: 0 });
+  assert.deepEqual(done.filled.map((f) => [f.table, f.rows]), [['Transactions', 3], ['Accounts', 1], ['Bills', 1], ['PayDays', 0]], 'the opening balance is a transaction too');
+  assert.ok(fs.readFileSync(mine).equals(before), 'the template is as it was');
+  const sheet = readXlsx(fs.readFileSync(out)).sheets[1], texts = sheet.cells.map((c) => c.v);
+  assert.ok(texts.includes('-60.00') && texts.includes('-1.50') && texts.includes('Food') && texts.includes('2026-12'), texts.join(' '));
+  r.box.book = mine; assert.equal(await code(r.call('excel.fill', { ledgerId: r.lg, template: 0 })), 'template'); assert.ok(fs.readFileSync(mine).equals(before));
+  r.box.template = out; r.box.book = null; assert.deepEqual(await r.call('excel.fill', { ledgerId: r.lg }), { saved: false }, 'chosen from a dialog, then the save cancelled');
+  r.box.template = null; assert.deepEqual(await r.call('excel.fill', { ledgerId: r.lg }), { saved: false });
+  r.box.template = path.join(r.dir, 'notes.xlsx'); fs.writeFileSync(r.box.template, 'not a workbook'); assert.equal(await code(r.call('excel.fill', { ledgerId: r.lg })), 'template');
+  r.box.template = path.join(r.dir, 'gone.xlsx'); assert.equal(await code(r.call('excel.fill', { ledgerId: r.lg })), 'template');
+  assert.equal(await code(r.call('excel.fill', { ledgerId: r.lg, template: 9 })), 'not_found');
 });

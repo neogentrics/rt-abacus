@@ -68,6 +68,11 @@ const dialogs = {
     const r = await dialog.showOpenDialog(win, { title: 'Choose a bank statement', filters: [{ name: 'Bank statements (CSV, OFX, QFX)', extensions: ['csv', 'ofx', 'qfx', 'txt'] }], properties: ['openFile'] });
     return r.canceled || !r.filePaths[0] ? null : r.filePaths[0];
   },
+  async openTemplate() {
+    if (TEST) { const p = globalThis.__rt.template ?? null; globalThis.__rt.template = null; return p; }
+    const r = await dialog.showOpenDialog(win, { title: 'Choose your template', filters: [{ name: 'Excel workbook', extensions: ['xlsx'] }], properties: ['openFile'] });
+    return r.canceled || !r.filePaths[0] ? null : r.filePaths[0];
+  },
   async closeRecovery() {
     if (TEST) return true;
     const r = await dialog.showMessageBox(win, { type: 'warning', buttons: ['Go back', 'Quit anyway'], defaultId: 0, cancelId: 0, title: 'Your recovery key', message: 'You have not confirmed your recovery key.', detail: 'It is shown only once. If you quit now and forget your passphrase, nobody can open your books.' });

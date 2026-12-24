@@ -31,7 +31,7 @@ Mark each one as worked, or say what happened.
 
 7. **Lock** (Cmd+L) and unlock with the passphrase. Lock again and unlock with the recovery key.
 8. **Preferences** (Cmd+,): change the look and the text size. Turn on **Remember on this PC** (it says PC on a Mac too), lock, and open without the passphrase. Say what macOS asked, if anything.
-9. **Budget**: set a target on a category. **Graphs**: try each chart, open **What if**, and use **Save as picture**. Then **Export to Excel** (Cmd+E): save one workbook and open it in Numbers or Excel.
+9. **Budget**: set a target on a category. **Graphs**: try each chart, open **What if**, and use **Save as picture**. Then **Export to Excel** (Cmd+E): save one workbook and open it in Numbers or Excel. In the same window, choose **My own template**, save a starter template, then fill it and open the result.
 10. **Help > What's new**, and **Help > Help pages**.
 11. Press Cmd+1 to Cmd+6. Make the window small, then full screen.
 12. Close the window with the red button. Open the app again: your books should be in the list and hold everything.

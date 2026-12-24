@@ -6,12 +6,14 @@ const path = require('node:path');
 const { validateProfile } = require('./modules/recon-import/import.js');
 
 const MAX_RECENT = 8, FILE = 'settings.json';
-const DEFAULTS = Object.freeze({ recent: [], idleMinutes: 10, noticeAccepted: false, updateChecks: false, textSize: 'normal', rateUpdates: false, totalCurrency: '', seenVersion: '', importMappings: {}, choice: { theme: 'dark', look: 'solid', crystal: false, font: 'theme' }, autoTheme: true });
+const DEFAULTS = Object.freeze({ recent: [], templates: [], idleMinutes: 10, noticeAccepted: false, updateChecks: false, textSize: 'normal', rateUpdates: false, totalCurrency: '', seenVersion: '', importMappings: {}, choice: { theme: 'dark', look: 'solid', crystal: false, font: 'theme' }, autoTheme: true });
 const THEME_ID = /^[a-z0-9][a-z0-9-]{0,40}$/, FONT_ID = /^(theme|sans|serif|mono|[a-z0-9][a-z0-9-]{0,40}|user:[^\u0000-\u001f/\\]{1,80})$/;
 
 function clean(raw) {
   const out = JSON.parse(JSON.stringify(DEFAULTS)); if (!raw || typeof raw !== 'object') return out;
   if (Array.isArray(raw.recent)) out.recent = [...new Set(raw.recent.filter((p) => typeof p === 'string' && p.length > 0 && p.length < 1024 && /\.rtlg$/i.test(p)))].slice(0, MAX_RECENT);
+  // Excel templates used before, offered again: only the app writes these
+  if (Array.isArray(raw.templates)) out.templates = [...new Set(raw.templates.filter((p) => typeof p === 'string' && p.length > 0 && p.length < 1024 && /\.xlsx$/i.test(p)))].slice(0, 5);
   if (Number.isInteger(raw.idleMinutes) && raw.idleMinutes >= 0 && raw.idleMinutes <= 240) out.idleMinutes = raw.idleMinutes;
   if (typeof raw.noticeAccepted === 'boolean') out.noticeAccepted = raw.noticeAccepted;
   if (typeof raw.updateChecks === 'boolean') out.updateChecks = raw.updateChecks;
@@ -45,6 +47,7 @@ function makeSettings({ dir, fsApi = require('node:fs') }) {
     },
     mapping: (key) => (value.importMappings[key] ? JSON.parse(JSON.stringify(value.importMappings[key])) : null),
     saveMapping(key, profile) { const rest = { ...value.importMappings }; delete rest[key]; value = clean({ ...value, importMappings: { ...rest, [key]: profile } }); save(); },
+    addTemplate(p) { value = clean({ ...value, templates: [p, ...value.templates.filter((x) => x !== p)] }); save(); },
     addRecent(p) { value = clean({ ...value, recent: [p, ...value.recent.filter((x) => x !== p)] }); save(); },
     removeRecent(p) { value = clean({ ...value, recent: value.recent.filter((x) => x !== p) }); save(); },
   };

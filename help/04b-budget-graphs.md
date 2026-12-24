@@ -27,4 +27,17 @@ Press **Export to Excel** (File menu, or Ctrl+E) and choose a workbook: monthly 
 
 A business also has a **business book** workbook.
 
+## Your own template
+
+If you keep your own spreadsheet, RT Abacus can fill it. Choose **My own template** in Export to Excel. **Save a starter template** gives you a workbook to begin from: change it as you like.
+
+The figures go into Excel tables with these names and headings. Use any of them; in Excel a table is named under Table Design.
+
+- **Transactions**: Date, Account, Payee, Category, Memo, Amount, Currency, Cleared, Month
+- **Accounts**: Account, Type, Currency, Balance
+- **Bills**: Name, Kind, Account, Currency, Amount, Times a year, Cost in 12 months, Set aside each month, Next due
+- **PayDays**: Job, Pay day, Work from, Work to, Hours, Currency, Gross, Expected to you, Arrived (last year and this year)
+
+Your template is not changed: you choose where the filled copy goes. A column with a heading of your own keeps its formula. Point your formulas at the table by name, such as `=SUM(Transactions[Amount])`, so they cover every row. Leave the space under a table empty, or give each table its own sheet. A workbook with macros or a password cannot be used.
+
 The workbook is not locked: anyone who has the file can read it. Changing it does not change your books.

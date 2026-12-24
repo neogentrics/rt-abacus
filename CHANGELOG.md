@@ -7,6 +7,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 Nothing released yet. These are test builds. The roadmap lists what is planned.
 
+## [0.11.0-alpha.1] - 2026-12-23
+
+### In short
+- **Your own spreadsheet.** Export to Excel can now fill a workbook you made. Choose **My own template**, or save a starter template to begin from.
+
+### New
+- Excel tables named Transactions, Accounts, Bills or PayDays are filled with your figures. Your formulas and charts keep working, and your template is not changed.
+- A starter template with those tables and a sheet that adds up a month.
+- Templates you have used are offered again.
+
 ## [0.10.0-alpha.2] - 2026-12-23
 
 ### In short

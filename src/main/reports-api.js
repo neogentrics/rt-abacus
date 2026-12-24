@@ -6,6 +6,9 @@
 const charts = require('./modules/recon-charts/charts.js');
 const { projectBalance, compare } = require('./modules/recon-charts/project.js');
 const presets = require('./modules/recon-sheets/presets.js');
+const { fillTemplate } = require('./modules/recon-sheets/template.js');
+const { templateData, starterTemplate } = require('./templates');
+const path = require('node:path');
 
 // The workbooks offered for a personal set of books. Each is written by recon-sheets; `year` asks for a year, `asOf` for a day.
 const WORKBOOKS = Object.freeze({
@@ -29,7 +32,7 @@ const monthEnd = (month, back = 0) => addDays(monthStart(month, back - 1), -1);
 const monthsBack = (today, n) => Array.from({ length: n }, (_, i) => monthStart(today.slice(0, 7), n - 1 - i).slice(0, 7));
 const monthLabel = (month, locale) => new Intl.DateTimeFormat(locale, { month: 'short', year: '2-digit', timeZone: 'UTC' }).format(new Date(`${month}-01T00:00:00Z`));
 
-function reportCommands({ Args, LIMIT, AppError, ledgerOf, wrapLedger, commit, positive, money, locale, today, copyBooks, schedule, dialogs, fsApi }) {
+function reportCommands({ Args, LIMIT, AppError, ledgerOf, wrapLedger, commit, positive, money, locale, today, copyBooks, schedule, dialogs, settings, fsApi }) {
   const booksOf = (A) => { const id = A.id('ledgerId'), l = ledgerOf().ledgers().find((x) => x.id === id); if (!l) throw new AppError('not_found', 'No such set of books.'); return l; };
   const catName = (cats, c) => (c.parentId && cats.get(c.parentId) ? `${cats.get(c.parentId).name} \u203a ${c.name}` : c.name);
   const monthArg = (A) => { const v = A.str('month', { max: 7, optional: true }) ?? today().slice(0, 7); if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(v) || v < '1900-01' || v > '2999-12') throw new AppError('bad_request', 'Choose a month.'); return v; };
@@ -174,7 +177,42 @@ function reportCommands({ Args, LIMIT, AppError, ledgerOf, wrapLedger, commit, p
     });
   }
 
+  // ----- a person's own template -----
+  // Their templates are offered again, newest first. Only names and folders go to the page: the full paths stay here, like recent books.
+  const templates = () => settings.get().templates.filter((p) => fsApi.existsSync(p));
+  const writeBook = (file, bytes) => { try { fsApi.writeFileSync(file, bytes); } catch { throw new AppError('save_failed', 'The workbook could not be saved there. Is it open in another program?'); } };
+  const fileName = (s) => s.replace(/[^\p{L}\p{N} -]+/gu, ' ').replace(/\s+/g, ' ').trim() + '.xlsx';
+  const sameFile = (a, b) => { const real = (p) => { try { return fsApi.realpathSync(p); } catch { return path.resolve(p); } }; const [x, y] = [real(a), real(b)]; return process.platform === 'linux' ? x === y : x.toLowerCase() === y.toLowerCase(); };
+
+  async function fillOwn(a) {
+    const A = new Args(a, 'excel.fill'), book = booksOf(A), index = A.int('template', { min: 0, max: 20, optional: true }); A.done();
+    let source;
+    if (index === undefined) { source = await dialogs.openTemplate(); if (!source) return { saved: false }; }
+    else { source = templates()[index]; if (!source) throw new AppError('not_found', 'That template is not there any more. Choose it again.'); }
+    let input; try { if (fsApi.statSync(source).size > 20 * 1024 * 1024) throw new AppError('template', 'That workbook is too large to use as a template.'); input = fsApi.readFileSync(source); } catch (e) { if (e instanceof AppError) throw e; throw new AppError('template', 'That template could not be read.'); }
+    // made first, so a template that cannot be filled never asks where to put it
+    let made;
+    try { made = fillTemplate(input, wrapLedger(() => templateData(ledgerOf(), { money, ledgerId: book.id, today: today() })), { digitsOf: (c) => money.digits(c) }); }
+    catch (e) { if (e && e.name === 'TemplateError') throw new AppError('template', e.message); throw e; }
+    settings.addTemplate(source);
+    const file = await dialogs.saveWorkbook(fileName(`${path.basename(source).replace(/\.xlsx$/i, '')} ${today()}`));
+    if (!file) return { saved: false };
+    if (sameFile(file, source)) throw new AppError('template', 'That would write over your template. Choose another name.');
+    writeBook(file, made.bytes);
+    return { saved: true, filled: made.filled };
+  }
+
   return {
+    'excel.templates': (a) => { new Args(a, 'excel.templates').done(); return templates().map((p, index) => ({ index, name: path.basename(p), folder: path.basename(path.dirname(p)) })); },
+    'excel.fill': fillOwn,
+    'excel.starter': async (a) => {
+      const A = new Args(a, 'excel.starter'), book = booksOf(A); A.done();
+      const bytes = starterTemplate({ currency: book.currency, digits: money.digits(book.currency), month: today().slice(0, 7), created: `${today()}T00:00:00Z` });
+      const file = await dialogs.saveWorkbook('RT Abacus template.xlsx');
+      if (!file) return { saved: false };
+      writeBook(file, bytes); settings.addTemplate(file);
+      return { saved: true };
+    },
     'excel.export': async (a) => {
       const A = new Args(a, 'excel.export'), book = booksOf(A), which = A.oneOf('workbook', Object.keys(WORKBOOKS)), year = A.int('year', { min: 1970, max: 2999, optional: true }) ?? +today().slice(0, 4); A.done();
       const w = WORKBOOKS[which], now = today();

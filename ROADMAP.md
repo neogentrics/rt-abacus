@@ -114,13 +114,13 @@ Goal: Run a business next to your personal money, and see both.
 - [x] Not financial advice notice repeated on business reports
 
 ## v0.9 | Beta: Excel
-Status: in progress (preset workbooks built and tested; templates not built)
+Status: in progress (built and tested; not released, and not yet tried by hand)
 Goal: Get the numbers out into a spreadsheet.
 
 - [x] Preset workbooks: monthly summary, transactions, bills, pay by job, net worth
 - [x] Business profit and loss workbook
 - [x] Formulas stay live in the workbook, not pasted numbers, with money rounded to the currency's digits and columns wide enough to read
-- [ ] Custom templates you can import, filled from named tables
+- [x] Custom templates you can import, filled from named tables
 - [x] Business workbook with one sheet per account and a summary sheet
 - [x] A clear warning that an exported file is not locked
 
@@ -173,10 +173,10 @@ Goal: Built and tagged first, in this order. Each stands alone and has its own t
 | 2 | recon-schedule | Repeat rules, pay periods, pay delay, weekend moves, next dates, projection | nothing | Built v0.1.0 |
 | 3 | recon-vault | Locked file: key from passphrase, recovery key, chunked AES-256-GCM, safe save, backups, optional keychain | nothing | Built v0.4.0 (needs a second reader before 1.0) |
 | 4 | recon-rates | Daily rates from the ECB and a second source, offline cache, manual rates | 1 | Built v0.1.0, in the app from 0.5 |
-| 5 | recon-ledger | Accounts, ledgers, users, transactions, migrations, stored inside the vault | 1, 3 | Built v0.4.1 |
-| 6 | recon-import | CSV and OFX reading, duplicate check, rules | 1 | Built v0.1.0, not in the app yet |
-| 7 | recon-sheets | Excel writer with live formulas, template import | 1 | Built v0.1.1, not in the app yet |
-| 8 | recon-charts | Bar, line, projection and what-if drawing, theme aware | 1, 2 | Built v0.1.0, not in the app yet |
+| 5 | recon-ledger | Accounts, ledgers, users, transactions, migrations, stored inside the vault | 1, 3 | Built v0.8.0 |
+| 6 | recon-import | CSV and OFX reading, duplicate check, rules | 1 | Built v0.1.0, in the app from 0.6 |
+| 7 | recon-sheets | Excel writer with live formulas, template import | 1 | Built v0.3.0, in the app from 0.9 |
+| 8 | recon-charts | Bar, line, projection and what-if drawing, theme aware | 1, 2 | Built v0.1.1, in the app from 0.7 |
 
 ## Later ideas
 Status: ideas
@@ -202,3 +202,4 @@ Status: log
 - 2026-12-22 First version. Step zero measured; the first five shared modules built.
 - 2026-12-23 0.5 built (not released): other currencies, rates with their source and date, and totals in a currency you pick.
 - 2026-12-23 Personal side first: business features wait until the work reaches them. The first full test of 0.4.0-alpha.2 found eight faults (issues 3 to 10); 0.4.0-alpha.3 fixes them.
+- 2026-12-23 0.9 templates built (not released): Export to Excel fills a workbook of your own through tables with agreed names.

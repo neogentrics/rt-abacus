@@ -56,14 +56,15 @@
       }
     },
     "recon-sheets": {
-      "tag": "v0.2.0",
-      "commit": "cb3c4ab6e8c1625403c462c85b87850df024a77e",
+      "tag": "v0.3.0",
+      "commit": "32f1a5374de2a742f6517229636d7b50a0bd7dfd",
       "files": {
         "presets.js": "2190ac58a8abded923543caec3cc463d9480cd2a090071846ee8a9093c2aeccb",
-        "xlsx.js": "bbebbe28b498fcae2aa0bd7c9c848a82d20a351220bef4b27fe19f0cc71f1ee2",
+        "template.js": "cd36e43739063257f9dcc0bc9855e5d5b26e42b1c2decd2028926274a664f072",
+        "xlsx.js": "a1f8d8faffe4b09f3e36d6799ae8b2604a8fc3cc66aea54d93363d303a8e795a",
         "zip.js": "35f9a7264c82923b60bf84c1a6f405a3f350ddf8591f72136e737e01e514e448"
       }
     }
   },
-  "hash": "9a321c8531fe76d1bec5a73e09325202b0d73d0dec87c2a51637463672ef8ac7"
+  "hash": "364f1e366f29c240d85b0a66051ff5c55c533d15b0b478f7d8d185b37f3e149c"
 }

@@ -46,6 +46,8 @@ const beforeClose = async () => (await forms.confirmAll()) && (await call('close
 // ---------- events from the app ----------
 function onEvent({ name, info, status }) {
   if (name === 'update') { onUpdate(status); return; }
+  // New rates: the total beside "All accounts" and Settings follow. No state of the books comes with this one, so what is known stays.
+  if (name === 'rates') { current?.refresh?.(); ratesChanged(); return; }
   const was = state.info; state.info = info; reportPending();
   if (name === 'locked' || name === 'idle-locked') {
     const lost = forms.holding(); // only the idle lock can get here with something typed: a lock asked for asks first
@@ -60,7 +62,6 @@ function onEvent({ name, info, status }) {
   if (name === 'remember-failed') notify('The key was not remembered: the keyring did not open. Your books are fine; you will be asked for your passphrase.');
   if (name === 'idle-lock-blocked') { announce('The books could not lock yet: finish the recovery key or fix the save problem first.'); }
   if (['saved', 'changed', 'save-error'].includes(name)) current?.status?.();
-  if (name === 'rates') { current?.refresh?.(); ratesChanged(); } // new rates: the total beside "All accounts" and Settings follow
 }
 // The shared card and window are made by recon-core: they are told here to take the look, as the theme asks (recon-theme 0.8.0).
 const dressed = () => { document.querySelector('.rt-update-notice')?.classList.add('look-card'); document.getElementById('whatsNew')?.classList.add('shortcuts'); };

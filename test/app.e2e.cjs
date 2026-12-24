@@ -28,7 +28,12 @@ const plain = new Map();
 const picture = async (name) => { if (shots) await win.screenshot({ path: path.join(shots, `${name}.png`) }); };
 const shot = async (name) => { await picture(name); const checkLooks = (await import('../src/renderer/shared/theme/look-check.js')).checkLooks; for (const x of await win.evaluate(checkLooks)) if (!plain.has(x.part)) plain.set(x.part, `${x.part} on ${name}: ${x.looks.join(' ')}; ${x.do}`); };
 const next = (p) => app.evaluate((_, x) => { globalThis.__rt.next = x; }, p);
-const step = async (name, fn) => { await fn(); console.log('ok -', name); };
+// A failure on a build server can only be read from its log: say what was on the screen.
+async function onScreen() {
+  try { console.log('on screen:', await win.evaluate(() => JSON.stringify({ title: document.title, focus: document.activeElement?.id, dialogs: [...document.querySelectorAll('dialog[open]')].map((d) => d.querySelector('h2')?.textContent), page: document.getElementById('root')?.innerText.slice(0, 500) }))); } catch (e) { console.log('the page could not be read:', e.message); }
+  console.log('page errors:', JSON.stringify(errors));
+}
+const step = async (name, fn) => { try { await fn(); } catch (e) { console.log('failed -', name); await onScreen(); throw e; } console.log('ok -', name); };
 const rows = () => win.$$eval('#tx-table tbody tr', (trs) => trs.map((tr) => [...tr.querySelectorAll('td')].map((td) => td.textContent.trim().replace(/\s+/g, ' ')).filter(Boolean))); // empty cells (no memo) are left out
 const side = () => win.$$eval('.acct', (bs) => bs.map((b) => b.textContent.trim().replace(/\s+/g, ' ')));
 const pick = async (locator, text) => { const v = await locator.evaluate((sel, t) => [...sel.options].find((o) => o.textContent.replace(/\u00a0/g, '').trim() === t)?.value, text); assert.ok(v !== undefined, `no option ${text}`); await locator.selectOption(v); };
@@ -261,6 +266,9 @@ async function namedControls(where) {
     assert.equal(await app.evaluate(() => globalThis.__rt.asked_urls.length), 0, 'nothing asked before a yes');
     await win.click('#open-settings'); await win.check('#rate-setting'); await win.waitForFunction(() => /Newest saved rates/.test(document.getElementById('rate-age').textContent)); await shot('22-rate-settings'); await win.click('#settings-done');
     await win.waitForFunction(() => !/without/.test(document.getElementById('show-totals').textContent));
+    // "new rates" carries no state of the books: what the page knows must stay, through a menu command and a redraw
+    await app.evaluate(({ BrowserWindow }) => { const w = BrowserWindow.getAllWindows()[0].webContents; w.send('rt:event', { name: 'rates' }); w.send('rt:menu', 'bills'); }); await win.waitForSelector('#add-bill', { timeout: 5000 });
+    await win.click('#view-tx'); await win.waitForSelector('#add-account', { timeout: 5000 });
     await win.click('.acct >> text=Checking'); await win.click('#add-tx'); await win.check('#foreign-toggle'); await dlg().getByLabel('Its currency').selectOption('GBP'); await win.waitForFunction(() => /European Central Bank/.test(document.getElementById('rate-note').textContent));
     await dlg().getByLabel('Amount in that currency').fill('8.00'); await dlg().getByLabel('Payee').fill('London cab'); await namedControls('add transaction in another currency'); await shot('23-foreign'); await win.click('#form-save'); await win.waitForSelector('dialog[open]', { state: 'detached' });
     const row = win.locator('#tx-table tr', { hasText: 'London cab' }); assert.match(await row.textContent(), /\u00a38\.00/); assert.match(await row.textContent(), /\$12\.50/);

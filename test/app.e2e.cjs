@@ -86,6 +86,8 @@ async function namedControls(where) {
     await win.click('#recovery-save'); await win.waitForFunction(() => /Saved/.test(document.getElementById('recovery-status').textContent)); const saved = await app.evaluate(() => globalThis.__rt.texts.at(-1)); assert.ok(saved.text.includes(recoveryKey) && saved.text.includes('.rtlg'), 'the saved text holds the key and the file name');
     await win.getByLabel('Last group of the recovery key').fill(groups[7].toLowerCase()); await win.click('#recovery-confirm'); await win.waitForSelector('#add-tx');
     assert.ok(!(await win.content()).includes(recoveryKey), 'the key is gone from the page once confirmed');
+    // a computer with a protected store (Windows) offers recovery questions now; one without (a Linux build machine) does not
+    if ((await win.evaluate(() => window.abacus.call('state.get'))).value.keychain.ok) { await win.click('#questions-window #q-later'); await win.waitForSelector('#questions-window', { state: 'detached' }); }
   });
   await step('accounts and categories', async () => {
     await shot('05-empty-books'); await addAccount('Checking', 'Checking', '1,000.00'); await addAccount('Savings', 'Savings', ''); await addAccount('Visa', 'Credit card', '-250.00'); await addAccount('UK bank', 'Checking', '50.00', 'GBP');

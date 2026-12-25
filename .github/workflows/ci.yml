@@ -18,7 +18,7 @@ jobs:
   test:
     name: Test (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -33,6 +33,16 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run test
+      # the same walkthrough the release runs, so a release is not the first place it fails
+      - run: node node_modules/electron/install.js
+      - name: The app's own walkthrough (virtual display)
+        if: runner.os == 'Linux'
+        timeout-minutes: 15
+        run: xvfb-run -a npm run test:app
+      - name: The app's own walkthrough
+        if: runner.os == 'Windows'
+        timeout-minutes: 15
+        run: npm run test:app
       # recovery questions and "remember on this PC" against the computer's real protected store (a Linux build machine has none)
       - name: The real protected store
         if: runner.os != 'Linux'

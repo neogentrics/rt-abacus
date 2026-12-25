@@ -116,6 +116,7 @@ jobs:
           - Updating from one version to the next has not been seen working yet.
           - No statement file from a real bank has been imported.
           - The Mac app does not update itself; download the new version from this page.
+          - No person has tried the recovery questions; automated checks have, against the Windows and Mac protected stores.
           NOTES
       - uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3
         with:

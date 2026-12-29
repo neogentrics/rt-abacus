@@ -2285,14 +2285,14 @@
    "dark": {
     "bars": {
      "tint": "#001638c2",
-     "facet-cyan": "#80eced13",
+     "facet-cyan": "#80ecec13",
      "facet-violet": "#e8b3ff17",
      "facet-white": "#ffffff12",
      "cut-high": "#d4e6fe14",
      "cut-middle": "#d4e6fe08",
      "cut-shade": "#00010f3d",
      "cut-low": "#9cc0f10d",
-     "edge": "#dfecfea6",
+     "edge": "#dfedfea6",
      "under-edge": "#aed1fe8c",
      "glow": "#3e8ff466",
      "rim": "#aed1fe66",
@@ -2321,7 +2321,7 @@
      "cut-high": "#beeff214",
      "cut-middle": "#beeff208",
      "cut-shade": "#0003033d",
-     "cut-low": "#7cced30d",
+     "cut-low": "#7cced20d",
      "edge": "#cdf4f6a6",
      "under-edge": "#76e2e88c",
      "glow": "#04a3aa66",
@@ -2341,7 +2341,7 @@
      "under-edge": "#e7bafb8c",
      "glow": "#b66ad466",
      "rim": "#e2bef266",
-     "well": "#08000d73"
+     "well": "#08000e73"
     },
     "button": {
      "fill": "#feca7f",
@@ -2352,7 +2352,7 @@
       "#83d5d5",
       "#063264",
       "#e6c2f5",
-      "#215596",
+      "#205596",
       "#e4f0ff"
      ]
     }
@@ -2369,7 +2369,7 @@
      "cut-low": "#ffffff4d",
      "edge": "#fffffff2",
      "under-edge": "#3272c173",
-     "glow": "#2c71c740",
+     "glow": "#2b71c740",
      "rim": "#4873ab73",
      "well": "#ffffffcc"
     },
@@ -2391,7 +2391,7 @@
     "side": {
      "tint": "#cbf7f9c7",
      "facet-cyan": "#a2e1971f",
-     "facet-violet": "#99bfff17",
+     "facet-violet": "#99bffe17",
      "facet-white": "#ffffffa6",
      "cut-high": "#ffffffbf",
      "cut-middle": "#ffffff40",
@@ -2419,7 +2419,7 @@
      "well": "#ffffffcc"
     },
     "button": {
-     "fill": "#b2330a",
+     "fill": "#b2330b",
      "ink": "#ffffff",
      "rim": [
       "#e4f0ff",
@@ -2427,7 +2427,7 @@
       "#83d5d5",
       "#063264",
       "#e6c2f5",
-      "#215596",
+      "#205596",
       "#e4f0ff"
      ]
     }

@@ -48,8 +48,8 @@
   }
 
   function create({ t = own, openOnline = () => {}, onBuilt = () => {} } = {}) {
-    const dialog = el('dialog', undefined, { id: 'whatsNew', className: 'wn' });
-    dialog.setAttribute('aria-labelledby', 'whatsNewTitle');
+    const dialog = el('dialog', undefined, { id: 'whatsNew', className: 'wn popover' });
+    dialog.setAttribute('aria-labelledby', 'whatsNewTitle');      // `popover` is the class the theme's looks dress (recon-theme)
     const title = el('h2', undefined, { id: 'whatsNewTitle' });
     title.dataset.explain = 'whatsNewNotes';
     title.textContent = t('about.whatsNew');    // the eye beside it is named before the window has ever opened

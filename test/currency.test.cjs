@@ -1,6 +1,7 @@
 'use strict';
 // Other currencies through the app's commands: saying yes first, the rate kept with a transaction, typed rates, transfers and totals.
 // The three sources are stood in for here; the rates are made up.
+require('./temp.cjs'); // first: the run's own temporary folder, removed at the end
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { fs, path, vault, money, L, PASS, tmp, makeSession } = require('./helpers.cjs');

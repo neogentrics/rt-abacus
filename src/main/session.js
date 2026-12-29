@@ -284,6 +284,20 @@ class Session {
     return this.info();
   }
 
+  // A backup: the books as they are now, written somewhere else (another drive, a memory stick). The person goes on in the same file.
+  // It opens with the passphrase and the recovery key the books have today. An existing file is never written over.
+  backupTo(target) {
+    this.need();
+    if (typeof target !== 'string' || !target.toLowerCase().endsWith(FILE_EXTENSION)) throw new AppError('bad_path', `The file name must end in ${FILE_EXTENSION}.`);
+    if (this.fs.existsSync(target)) throw new AppError('exists', 'There is already a file there. Choose a new name; RT Abacus never overwrites.');
+    if (this.dirty) { try { this.saveNow(); } catch { /* the books in memory still go into the backup */ } }
+    try {
+      const plain = this.ledger.toBytes();
+      this.vault.saveAtomic(target, this.vault.resave(this.file, this.dek, plain), { fs: this.fs, verify: (b) => { if (!this.vault.readPayload(b, this.dek).equals(plain)) throw new Error('the backup did not read back'); } });
+    } catch (e) { throw this.friendly(e); }
+    this.touch(); return { name: require('node:path').basename(target) };
+  }
+
   // ---------- idle ----------
   touch() { if (this.state !== 'unlocked') return; this.timers.clear(this.idleTimer); if (this.idleMs > 0) this.idleTimer = this.timers.set(() => { this.lock({ force: false }).then(() => this.onEvent('idle-locked')).catch(() => this.onEvent('idle-lock-blocked')); }, this.idleMs); }
   setIdleMinutes(minutes) { if (!Number.isInteger(minutes) || minutes < 0 || minutes > 240) throw new AppError('bad_value', 'Minutes of quiet before locking: 0 (never) to 240.'); this.idleMs = minutes * 60000; this.touch(); }

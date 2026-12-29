@@ -1,6 +1,7 @@
 'use strict';
 // The commands the screen can send: checked arguments, typed amounts in the person's locale, the books changing and saving, and what a
 // locked app refuses. Everything here is made up.
+require('./temp.cjs'); // first: the run's own temporary folder, removed at the end
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { fs, path, vault, money, L, PASS, tmp, makeSession, fakeKeychain } = require('./helpers.cjs');

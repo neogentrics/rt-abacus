@@ -1,5 +1,6 @@
 'use strict';
 // The bill, calendar and holiday commands. Every name and amount is made up. "Today" is 22 December 2026.
+require('./temp.cjs'); // first: the run's own temporary folder, removed at the end
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { path, vault, money, L, PASS, tmp, makeSession } = require('./helpers.cjs');

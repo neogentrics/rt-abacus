@@ -186,6 +186,11 @@ function createApi({ session, settings, dialogs, money, L, vault, currencies = [
       new Args(a, 'file.saveCopy').done(); ledgerOf(); const p = await dialogs.saveNew('Save a copy of these books');
       if (!p) return { saved: false }; const info = session.saveAs(p); settings.addRecent(p); return { saved: true, info };
     },
+    'file.backup': async (a) => {
+      new Args(a, 'file.backup').done(); ledgerOf();
+      const base = String(session.info().fileName || 'My books').replace(/\.rtlg$/i, ''), p = await dialogs.saveNew('Save a backup copy (another drive or a memory stick is safest)', `${base} backup ${today()}.rtlg`);
+      if (!p) return { saved: false }; return { saved: true, ...session.backupTo(p) };
+    },
     // The window or the app is closing (core/close-guard). True only when nothing would be lost; there is no "close anyway".
     'close.prepare': async (a) => {
       new Args(a, 'close.prepare').done();

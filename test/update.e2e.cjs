@@ -6,6 +6,7 @@
 //   git worktree add ../rt-abacus-old v0.11.0   (then `npm ci` in it)
 //   RTABACUS_OLD=../rt-abacus-old npm run test:update      (on Linux without a screen: xvfb-run -a ...)
 // Every passphrase and amount here is made up.
+require('./temp.cjs'); // first: the run's own temporary folder, removed at the end
 const { _electron: electron } = require('playwright-core');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');

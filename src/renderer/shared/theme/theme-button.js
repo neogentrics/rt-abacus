@@ -8,24 +8,13 @@
 // puts it on the page with applyChoice and saves it. `text.button` changes the word, for another language.
 //
 // The pop-up is a native one (popover="auto"), so a click elsewhere and Escape close it, Escape gives the focus back, and it is above
-// everything. It stays inside the window as the window is resized. Its styles are in picker.css.
+// everything. It has a close X, since it can lie over its own button. Its size and place are in picker.css: as big as Preferences, About and Help, from the app's window, and it grows with it.
 
 import { el, mountPicker } from './picker.js';
+import { closeButton } from './shell.js';
 
 /** The crescent moon of icons/shared/theme.svg, the owner's choice. A test holds the two together. */
 export const THEME_ICON_PATH = 'M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z';
-
-const GAP = 8;     // the least room left between the pop-up and the edge of the window
-const LEAST = 260;     // with less room than this under the button, the pop-up goes over it, if there is more room there
-
-/** Where the pop-up goes: under the button, or over it, and always inside the window. Plain numbers, so it can be tested. */
-export function placePopup(button, view, wanted) {
-  const width = Math.min(wanted, view.width - 2 * GAP);
-  const left = Math.max(GAP, Math.min(button.right - width, view.width - width - GAP));
-  const under = view.height - button.bottom - 2 * GAP, over = button.top - 2 * GAP;
-  if (under < LEAST && over > under) return { left, width, bottom: view.height - button.top + GAP, maxHeight: over };
-  return { left, width, top: button.bottom + GAP, maxHeight: Math.max(under, 0) };
-}
 
 function moon() {
   const NS = 'http://www.w3.org/2000/svg';
@@ -40,7 +29,7 @@ function moon() {
 
 /** Make the button. Returns { button, popup, update(choice), refreshFonts(), open(), close(), destroy() }. */
 export function mountThemeButton(host, options) {
-  const { onChange = () => {}, width = 620 } = options;
+  const { onChange = () => {} } = options;
   const word = options.text?.button || 'Theme';
   const own = host.tagName === 'BUTTON';
   const button = own ? host : el('button', { type: 'button' });
@@ -57,30 +46,25 @@ export function mountThemeButton(host, options) {
   if (!own) host.append(button);
 
   const popup = el('div', { class: 'popover rt-themepop', popover: 'auto', role: 'dialog', 'aria-label': word });
+  const body = el('div', { class: 'rt-themepop-body' });
+  popup.append(el('div', { class: 'rt-themepop-head' }, el('h2', { text: word }), closeButton({ text: options.text?.close, onClick: () => popup.hidePopover() })), body);
   // Not beside the button: a bar has colours of its own, which the pop-up would inherit. A modal dialog makes all that is outside it inert.
   (button.closest('dialog') || document.body).append(popup);
   button.popoverTargetElement = popup;
 
   let choice = options.choice;
   let picker = null;
-  const place = () => {
-    const spot = placePopup(button.getBoundingClientRect(), { width: innerWidth, height: innerHeight }, width);
-    for (const side of ['left', 'top', 'bottom', 'width', 'maxHeight']) popup.style[side] = side in spot ? `${spot[side]}px` : 'auto';
-  };
   const before = (event) => {
     if (event.newState !== 'open') return;
-    picker ??= mountPicker(popup, { ...options, choice, onChange: (next) => { choice = next; onChange(next); } });     // drawn when first asked for
-    place();
+    picker ??= mountPicker(body, { ...options, choice, onChange: (next) => { choice = next; onChange(next); } });     // drawn when first asked for
   };
   const after = (event) => {
     const open = event.newState === 'open';
     button.setAttribute('aria-expanded', String(open));
     if (open) popup.querySelector('[role="radio"][aria-checked="true"]')?.focus();
   };
-  const resized = () => { if (popup.matches(':popover-open')) place(); };
   popup.addEventListener('beforetoggle', before);
   popup.addEventListener('toggle', after);
-  addEventListener('resize', resized);
 
   return {
     button, popup,
@@ -89,6 +73,6 @@ export function mountThemeButton(host, options) {
     async refreshFonts() { await picker?.refreshFonts(); },
     open() { if (!popup.matches(':popover-open')) popup.showPopover(); },
     close() { if (popup.matches(':popover-open')) popup.hidePopover(); },
-    destroy() { removeEventListener('resize', resized); button.popoverTargetElement = null; popup.remove(); if (!own) button.remove(); },
+    destroy() { button.popoverTargetElement = null; popup.remove(); if (!own) button.remove(); },
   };
 }

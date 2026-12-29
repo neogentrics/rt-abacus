@@ -20,7 +20,7 @@ export async function helpDialog() {
   if (document.getElementById('help-window')) return;
   const pages = await call('help.list');
   await modal('Help', (dlg, close) => {
-    const body = h('div', { class: 'help-page', id: 'help-page', tabindex: '0' }), nav = h('nav', { class: 'help-nav', 'aria-label': 'Help pages' });
+    const body = h('div', { class: 'help-page', id: 'help-page', tabindex: '0', role: 'region', 'aria-label': 'Help page' }), nav = h('nav', { class: 'help-nav', 'aria-label': 'Help pages' });
     const show = (i) => { clear(body).append(...page(pages[i].text)); body.scrollTop = 0; [...nav.children].forEach((b, n) => { b.classList.toggle('active', n === i); b.setAttribute('aria-pressed', String(n === i)); }); };
     pages.forEach((p, i) => nav.append(h('button', { type: 'button', class: 'tb-btn', on: { click: () => show(i) }, text: p.title })));
     dlg.append(pages.length ? h('div', { class: 'help' }, nav, body) : h('p', { text: 'The help pages are not available.' }), h('div', { class: 'dialog-actions' }, h('button', { type: 'button', class: 'big-btn', id: 'help-close', on: { click: () => close() }, text: 'Close' })));

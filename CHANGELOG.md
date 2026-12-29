@@ -7,6 +7,29 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 Nothing yet. The roadmap lists what is planned.
 
+## [0.14.0] - not released yet
+
+### In short
+
+- **File, Save a backup copy** puts a locked copy of your books wherever you choose, and you carry on working in your own.
+- A new look from our shared theme: one colour on each theme's bars, and the same window size for Preferences, About, Theme and Help.
+- Easier to use from the keyboard: your place is kept when a list redraws.
+
+### Added
+
+- **Save a backup copy**, in the File menu (Ctrl+Shift+S) and in Preferences. An existing file is never written over.
+
+### Changed
+
+- The shared theme is now recon-theme 0.14.1: one colour on the bars, Storm (dark) in plain grey, and clearer hint text in empty boxes.
+- The shared update parts are now recon-core 0.11.2: the update check says so when GitHub is busy, and What's new takes the theme's look.
+
+### Fixed
+
+- After a button in a list was used from the keyboard (Clear, for example), the keyboard jumped back to the start of the page. It now stays where it was.
+- Date and time boxes show a ring when the keyboard is in them.
+- The text of a Help page is named for screen readers, and its lines are no longer very long in the large window.
+
 ## [0.13.0] - 2026-12-24
 
 ### In short

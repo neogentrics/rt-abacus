@@ -1,8 +1,11 @@
 /* The What's new window. Only the theme's own variables are used, so it takes any app's theme and look. It
    grows and shrinks with the window: its size is a share of the window's, within a smallest and a largest. */
-dialog.wn { width: clamp(22rem, 76vw, 66rem); max-width: none; height: clamp(20rem, 84vh, 54rem); max-height: none; padding: 0; overflow: hidden;
+/* `popover` is on it for the theme's looks; an app's own .popover may be a small menu, so its place is set here too. */
+dialog.wn { position: fixed; inset: 0; margin: auto; width: clamp(22rem, 76vw, 66rem); max-width: none; height: clamp(20rem, 84vh, 54rem); max-height: none; padding: 0; overflow: hidden;
   border: 2px solid var(--accent); box-shadow: 0 18px 60px rgb(0 0 0 / .45); }
 dialog.wn[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 0; align-content: stretch; }
+/* Closed, it never shows: an app's own .popover may set a display, which would beat the browser's rule for a closed dialog. */
+dialog.wn:not([open]) { display: none !important; }
 dialog.wn::backdrop { background: rgb(0 0 0 / .55); }
 
 .wn-head { padding: 18px clamp(16px, 3vw, 32px) 14px; background: var(--accent-fill, var(--accent)); color: var(--on-fill, var(--on-accent)); }

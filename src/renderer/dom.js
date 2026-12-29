@@ -19,6 +19,19 @@ export function h(tag, props = {}, ...kids) {
 export const clear = (node) => { while (node.firstChild) node.firstChild.remove(); return node; };
 export const $ = (sel, root = document) => root.querySelector(sel);
 
+/** Redraw part of the page without losing the keyboard's place: the control that had focus, or its twin in the new drawing, gets it back. */
+export function keepFocus(draw) {
+  const was = document.activeElement;
+  if (!was?.closest('#root')) { draw(); return; }
+  const mark = (el) => [el.tagName, el.id, el.getAttribute('aria-label') || el.textContent.trim(), el.closest('[data-id]')?.dataset.id || ''].join('|');
+  const key = mark(was);
+  draw();
+  if (was.isConnected) return;
+  const all = [...document.querySelectorAll('#root button, #root input, #root select, #root textarea, #root summary, #root a[href], #root [tabindex]')];
+  const back = all.find((el) => mark(el) === key) || (was.id && document.getElementById(was.id)) || document.getElementById('add-tx');
+  back?.focus({ preventScroll: true });
+}
+
 /** Say something to a screen reader (and nobody else). */
 export function announce(message) { const live = document.getElementById('live'); live.textContent = ''; setTimeout(() => { live.textContent = message; }, 30); }
 
@@ -62,7 +75,7 @@ const DISMISS = ['Cancel', 'Close', 'Done'];
 /** A modal dialog. build(dialog, close) fills it; resolves with whatever close(value) is given (undefined if dismissed). */
 export function modal(title, build, { wide = false, full = false, id, guard: guarded = true } = {}) {
   return new Promise((resolve) => {
-    const dlg = h('dialog', { class: `shortcuts modal${wide ? ' wide' : ''}${full ? ' full' : ''}`, 'aria-labelledby': 'modal-title', id });
+    const dlg = h('dialog', { class: `shortcuts modal${wide ? ' wide' : ''}${full ? ' full rt-window' : ''}`, 'aria-labelledby': 'modal-title', id });
     const close = (value) => { dlg.close(); dlg.remove(); resolve(value); };
     dlg.append(h('h2', { id: 'modal-title', text: title }));
     build(dlg, close);

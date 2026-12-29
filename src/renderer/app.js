@@ -1,5 +1,5 @@
 // RT Abacus: starting up, choosing which screen to show, and keeping what is on it fresh.
-import { h, clear, call, $, announce, modal, notify, forms, formHooks } from './dom.js';
+import { h, clear, call, $, announce, modal, notify, forms, formHooks, keepFocus } from './dom.js';
 import { aboutDialog } from './about.js';
 import { state, hooks } from './state.js';
 import { welcomeScreen, createScreen, unlockScreen, recoveryScreen } from './welcome.js';
@@ -14,7 +14,12 @@ function screenName() {
   if (state.info?.state === 'unlocked') return state.info.recoveryPending ? 'recovery' : 'workspace';
   return ['welcome', 'create', 'unlock'].includes(state.ui.screen) ? state.ui.screen : 'welcome';
 }
+let drawn = '';
 function render() {
+  const again = screenName() === drawn; drawn = screenName();
+  if (again) keepFocus(draw); else draw();
+}
+function draw() {
   const root = $('#root'), name = screenName(); clear(root); current = null;
   const build = { welcome: welcomeScreen, create: createScreen, unlock: unlockScreen, recovery: recoveryScreen, workspace: workspaceScreen }[name];
   const node = build(); root.append(node); if (node.refresh) current = node; document.title = name === 'workspace' && state.info?.fileName ? `${state.info.fileName}: RT Abacus` : 'RT Abacus';

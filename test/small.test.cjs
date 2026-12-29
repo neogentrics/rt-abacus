@@ -1,5 +1,6 @@
 'use strict';
 // The keychain wrapper, the settings file and the pinned-module hashes. Fake protected store; nothing real is stored.
+require('./temp.cjs'); // first: the run's own temporary folder, removed at the end
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
@@ -62,8 +63,8 @@ test('the shared theme is exactly the pinned tag (offline)', async () => {
   const { verify } = await import('../scripts/theme-sync.mjs'); assert.deepEqual(verify(path.join(__dirname, '..')), []);
 });
 
-test('the shared updater and update card are the copies recon-core v0.10.0 gave, unedited', async () => {
-  const { verify, TAG } = await import('../scripts/core-sync.mjs'); assert.equal(TAG, 'v0.10.0'); assert.deepEqual(verify(path.join(__dirname, '..')), []);
+test('the shared updater and update card are the copies recon-core v0.11.2 gave, unedited', async () => {
+  const { verify, TAG } = await import('../scripts/core-sync.mjs'); assert.equal(TAG, 'v0.11.2'); assert.deepEqual(verify(path.join(__dirname, '..')), []);
 });
 
 test('the AppImage trim still fits the installed electron-builder, and takes only the unused libraries', () => {

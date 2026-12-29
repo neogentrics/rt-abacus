@@ -12,7 +12,7 @@
   :root[data-surface="neon"]:not([data-theme|="contrast"]) {
     --k-base: var(--btn-base, var(--accent));
     --k-tube: oklch(from var(--k-base) 0.7 0.24 h);
-    --k-tube-2: oklch(from var(--accent-2) 0.74 0.21 h);
+    --k-tube-2: oklch(from var(--accent-2, var(--accent)) 0.74 0.21 h);
   }
   :root[data-surface="neon"]:not([data-theme|="contrast"])[data-theme="cyber"] { --k-base: var(--btn-base, var(--accent)); }
 

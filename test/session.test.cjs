@@ -1,6 +1,7 @@
 'use strict';
 // The session: making, opening, saving, locking and the keys, against real files and the real pinned modules.
 // Every passphrase, recovery key and amount here is made up.
+require('./temp.cjs'); // first: the run's own temporary folder, removed at the end
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
@@ -192,4 +193,15 @@ test('saving: a file something else changed is never written over, and the books
   assert.equal(await code(Promise.resolve().then(() => session.saveAs(p))), 'exists', 'a copy never overwrites either');
   const copy = require('node:path').join(dir, 'copy.rtlg'); session.saveAs(copy); assert.equal(session.dirty, false); assert.equal(session.info().path, copy); assert.equal(session.info().saveError, null);
   await session.lock(); const re = makeSession(); await re.session.open({ path: copy, passphrase: PASS }); assert.equal(re.session.ledger.accounts().length, 1, 'the changes are in the copy');
+});
+
+test('backup copy: the books as they are now, in another place; the person stays in their own file', async () => {
+  const a = await made(); confirm(a.session, a.r.recoveryKey);
+  a.session.ledger.addAccount({ ledgerId: a.session.ledger.ledgers()[0].id, name: 'Checking', openedOn: '2026-01-01', openingBalance: 12345n }); a.session.commit(); // not saved yet
+  const to = file(a.dir, 'books backup.rtlg');
+  assert.deepEqual(a.session.backupTo(to), { name: 'books backup.rtlg' }); assert.equal(a.session.path, a.path, 'still in the same file'); assert.equal(a.session.dirty, false, 'what was waiting is saved too');
+  assert.equal(await code((async () => a.session.backupTo(to))()), 'exists'); assert.equal(await code((async () => a.session.backupTo(a.path))()), 'exists', 'never over the books themselves');
+  assert.equal(await code((async () => a.session.backupTo(file(a.dir, 'x.txt')))()), 'bad_path');
+  for (const secret of [{ passphrase: PASS }, { recoveryKey: a.r.recoveryKey }]) { const b = makeSession(); await b.session.open({ path: to, ...secret }); assert.equal(b.session.ledger.accounts()[0].name, 'Checking'); }
+  await a.session.lock(); assert.equal(await code((async () => a.session.backupTo(file(a.dir, 'y.rtlg')))()), 'locked');
 });

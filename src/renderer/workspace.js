@@ -1,11 +1,11 @@
 // The open books: a bar, the accounts down the side, and the list of transactions.
-import { h, clear, call, announce, forms } from './dom.js';
+import { h, clear, call, announce, forms, keepFocus } from './dom.js';
 import { money, moneyAbs, date, isNegative } from './format.js';
 import { totalsDialog, rateLine, rateFrom } from './rates.js';
 import { state, hooks } from './state.js';
 import { transactionForm, transferForm, accountForm, editAccountForm, categoriesDialog, voidDialog, ledgerForm, ledgerEditForm } from './forms.js';
 import { splitView, chooseSet, payYourself } from './split.js';
-import { settingsDialog, themeDialog } from './settings.js';
+import { settingsDialog, themeDialog, backupBooks } from './settings.js';
 import { billsView, calendarView, billForm } from './bills.js';
 import { jobsView } from './jobs.js';
 import { budgetView } from './budget.js';
@@ -90,7 +90,7 @@ export function workspaceScreen() {
       h('td', { class: `num amt${moved ? '' : neg ? ' out' : ' in'}`, title: r.type === 'transfer' && r.rate ? `${rateLine(r.fromCurrency, r.toCurrency, r.rate.rate)}, ${rateFrom(r.rate)}` : undefined, text: amountText + toText }), ...(showBal ? [cell(money(r.balance, r.currency, r.digits, state.locale), 'num bal')] : []), actions);
   }
   async function pick(id) { if (view() !== 'tx') { state.ui.view = 'tx'; state.ui.accountId = id; state.ui.limit = 200; await hooks.refreshRows(); hooks.render(); return; } state.ui.accountId = id; state.ui.limit = 200; await hooks.refreshRows(); fill(); announce(id ? `Showing ${state.books.accounts.find((a) => a.id === id).name}` : 'Showing all accounts'); }
-  const fill = () => { sideTitle.textContent = currentLedger().name; fillSide(); fillList(); };
+  const fill = () => keepFocus(() => { sideTitle.textContent = currentLedger().name; fillSide(); fillList(); });
   async function undo() { try { const r = await call('history.undoLast'); await hooks.refreshBooks(); await hooks.refreshRows(); hooks.render(); const said = `Undone: ${UNDONE[r.undid] || 'the last change'}.`; announce(said); flash(said); } catch (e) { announce(e.message); flash(e.message); } }
   async function lockNow() { // the app's 'locked' event redraws the screen
     if (!(await forms.confirmAll())) return; // a form left open with something typed asks first
@@ -111,7 +111,7 @@ export function workspaceScreen() {
   const foot = h('footer', { class: 'statusbar tabstrip' }, status, saveCopy, h('span', { id: 'flash', class: 'flash', role: 'status' }), h('span', { class: 'spacer' }), h('span', { class: 'fine', text: 'Records only: not financial advice.' }));
   const node = h('div', { class: 'app' }, bar, h('div', { class: 'body' }, view() === 'split' ? null : side, main), foot);
   node.refresh = () => { fill(); }; node.status = () => { const i = state.info; status.textContent = !i ? '' : i.saveError ? `Not saved: ${i.saveError}` : i.dirty ? 'Saving\u2026' : 'All changes saved'; status.classList.toggle('bad', Boolean(i?.saveError)); saveCopy.hidden = !i?.saveError; };
-  node.menu = (cmd) => ({ import: () => { show('tx'); importDialog(); }, add: () => transactionForm({}), transfer: () => transferForm({}), bill: () => billForm(), bills: () => show('bills'), calendar: () => show('calendar'), money: () => show('tx'), split: () => { if (state.books.ledgers.length > 1) show('split'); else flash('Add a second set of books first: the list at the top left.'); }, export: () => exportDialog(), budget: () => show('budget'), graphs: () => show('graphs'), pay: () => show('jobs'), undo, lock: lockNow, 'close-books': async () => { state.ui.closing = true; await lockNow(); if (state.info?.state === 'unlocked') state.ui.closing = false; }, find: () => { show('tx'); document.getElementById('search')?.focus(); }, settings: () => settingsDialog() }[cmd] || (() => {}))();
+  node.menu = (cmd) => ({ backup: () => backupBooks(), import: () => { show('tx'); importDialog(); }, add: () => transactionForm({}), transfer: () => transferForm({}), bill: () => billForm(), bills: () => show('bills'), calendar: () => show('calendar'), money: () => show('tx'), split: () => { if (state.books.ledgers.length > 1) show('split'); else flash('Add a second set of books first: the list at the top left.'); }, export: () => exportDialog(), budget: () => show('budget'), graphs: () => show('graphs'), pay: () => show('jobs'), undo, lock: lockNow, 'close-books': async () => { state.ui.closing = true; await lockNow(); if (state.info?.state === 'unlocked') state.ui.closing = false; }, find: () => { show('tx'); document.getElementById('search')?.focus(); }, settings: () => settingsDialog() }[cmd] || (() => {}))();
   fill(); node.status();
   if (state.ui.askSet) { state.ui.askSet = false; if (state.books.ledgers.length > 1) queueMicrotask(() => chooseSet()); }
   return node;

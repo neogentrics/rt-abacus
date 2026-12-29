@@ -4,6 +4,7 @@
 // again and used. No pretend keyring here.
 //   npm run test:store      RTABACUS_NEED_STORE=1 makes "there is no store here" a failure (for build machines that have one).
 // Every passphrase and answer is made up.
+require('./temp.cjs'); // first: the run's own temporary folder, removed at the end
 const { _electron: electron } = require('playwright-core');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');

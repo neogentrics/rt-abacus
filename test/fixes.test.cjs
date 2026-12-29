@@ -1,5 +1,6 @@
 'use strict';
 // Faults from the first full test: changing what was set up, what new books start with, bank holidays and where books are offered.
+require('./temp.cjs'); // first: the run's own temporary folder, removed at the end
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { path, vault, money, L, PASS, tmp, makeSession } = require('./helpers.cjs');

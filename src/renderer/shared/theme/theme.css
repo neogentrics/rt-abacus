@@ -130,10 +130,10 @@
   --text-soft: #efdfc6;
   --muted: #eddcc0;
   --heading: #ffffff;
-  --accent: #ffc966;
-  --on-accent: #2a1804;
+  --accent: #ffc6a6;
+  --on-accent: #1d0901;
   --accent-soft: #60401f;
-  --link: #ffd78a;
+  --link: #ffe1d0;
   --rule: #6f4a28;
   --rule-strong: #84603a;
   --code-bg: #33200f;
@@ -185,10 +185,10 @@
   --chrome-border: #2f3a66;
   --page: #171e3a;
   --muted: #a9b4cc;
-  --accent: #4fe0b6;
-  --on-accent: #06201a;
+  --accent: #a5bdff;
+  --on-accent: #080e21;
   --accent-soft: #223060;
-  --link: #8eeccf;
+  --link: #c1d2ff;
   --rule: #2f3a66;
   --rule-strong: #3d4a7c;
   --sel: #2e3d6b;
@@ -238,10 +238,10 @@
   --page: #14301f;
   --text-soft: #bdd0c2;
   --muted: #b3c9ba;
-  --accent: #f0c566;
-  --on-accent: #1f1603;
+  --accent: #73e2a0;
+  --on-accent: #011408;
   --accent-soft: #234a33;
-  --link: #f5d48a;
+  --link: #a1f0bd;
   --rule: #2c5039;
   --rule-strong: #3a6349;
   --sel: #2a5a40;
@@ -293,10 +293,10 @@
   --text-soft: #dbe8f7;
   --muted: #d3e2f3;
   --heading: #ffffff;
-  --accent: #ffc94d;
-  --on-accent: #1a1405;
+  --accent: #c3dbff;
+  --on-accent: #050f21;
   --accent-soft: #1d4d85;
-  --link: #ffe0a0;
+  --link: #e3eeff;
   --rule: #2c5d94;
   --rule-strong: #3b70aa;
   --code-bg: #0c2a52;
@@ -351,10 +351,10 @@
   --text-soft: #f7dcd8;
   --muted: #f5d9d4;
   --heading: #ffffff;
-  --accent: #ffd166;
-  --on-accent: #2a1204;
+  --accent: #fecbc8;
+  --on-accent: #1e0707;
   --accent-soft: #7a1f2b;
-  --link: #ffdc8a;
+  --link: #fee7e5;
   --rule: #84303a;
   --rule-strong: #9c4049;
   --code-bg: #3f0a14;
@@ -525,10 +525,10 @@
   --text-soft: #ecf0f3;
   --muted: #dfe5ea;
   --heading: #fcfdfd;
-  --accent: #f0cf5e;
-  --on-accent: #071811;
+  --accent: #98e4af;
+  --on-accent: #011407;
   --accent-soft: #30573b;
-  --link: #f5df93;
+  --link: #bbf3cb;
   --rule: #476d60;
   --rule-strong: #68877c;
   --code-bg: #0d2f22;
@@ -641,10 +641,10 @@
   --text-soft: #ecf0f3;
   --muted: #dfe5ea;
   --heading: #fbfcfd;
-  --accent: #ffb3dc;
-  --on-accent: #1a0924;
+  --accent: #edb6ff;
+  --on-accent: #16091b;
   --accent-soft: #653575;
-  --link: #ffc1e2;
+  --link: #f4d4ff;
   --rule: #704d84;
   --rule-strong: #896d9a;
   --code-bg: #331247;
@@ -1304,62 +1304,62 @@
 /* The themes added in v0.4.0, from Recon Browser, RT Story Tracker and RT Author Desk. Each is a rule of its own beside the ten above;
    none of those changed. docs/theme-inventory.md says where each came from, and what was lightened to be read. */
 
-/* Slate (v0.4.0) */
+/* Storm, dark: plain storm-cloud grey, moved away from Blue and Orange (v0.14.0) */
 :root[data-theme="slate"] {
   color-scheme: dark;
-  --desk: #1a2028;
+  --desk: #23262a;
   --desk-grain: rgba(255, 255, 255, .02);
-  --chrome: rgba(34, 42, 52, 0.9);
-  --chrome-border: #3f4e60;
-  --page: #2b3440;
-  --page-shadow: 0 0 0 1px #354150, 0 16px 48px -10px rgba(0, 0, 0, .7);
-  --text: #f1f5f9;
-  --text-soft: #d2dbe7;
-  --muted: #b2c1d5;
-  --heading: #f7fafc;
-  --on-accent: #0d1014;
-  --accent: #8fb3d9;
-  --accent-2: #38bdf8;
-  --accent-soft: #2e3845;
-  --link: #a5c2e1;
-  --rule: #354150;
-  --rule-strong: #3f4e60;
-  --code-bg: #151a21;
-  --code-border: #2e3947;
-  --inline-code-bg: #34404e;
-  --inline-code-text: #88d7fb;
-  --table-head: #35414f;
-  --table-stripe: #242c36;
-  --quote-bar: #67809c;
-  --quote-bg: #323d4b;
-  --mark: #666043;
-  --sel: #313c49;
+  --chrome: rgba(59, 64, 71, 0.9);
+  --chrome-border: #5d646c;
+  --page: #34383d;
+  --page-shadow: 0 0 0 1px #494e55, 0 16px 48px -10px rgba(0, 0, 0, .7);
+  --text: #f3f5f7;
+  --text-soft: #dde1e5;
+  --muted: #c7ccd3;
+  --heading: #f8fafb;
+  --on-accent: #121315;
+  --accent: #a9c3dd;
+  --accent-2: #7fc3d6;
+  --accent-soft: #3d434a;
+  --link: #b8cee3;
+  --rule: #494e55;
+  --rule-strong: #5d646c;
+  --code-bg: #1f2225;
+  --code-border: #444a50;
+  --inline-code-bg: #464c52;
+  --inline-code-text: #b2dbe6;
+  --table-head: #40464d;
+  --table-stripe: #2d3135;
+  --quote-bar: #7a8b9d;
+  --quote-bg: #3c4248;
+  --mark: #6d6341;
+  --sel: #40464d;
   --btn-hover: rgba(255, 255, 255, .07);
-  --desk-fill: linear-gradient(135deg, #1d242d 0%, #222a34 55%, #1c2c37 100%);
-  --glass-desk: linear-gradient(135deg, #1d242d 0%, #222a34 55%, #1c2c37 100%);
-  --toolbar-fill: linear-gradient(100deg, #1d252d, #364353 60%, #284255);
-  --tabstrip-fill: #1d252d;
-  --sidebar-fill: linear-gradient(180deg, #252e39, #1e252d);
+  --desk-fill: linear-gradient(135deg, #292d32 0%, #32373e 55%, #2e383e 100%);
+  --glass-desk: linear-gradient(135deg, #292d32 0%, #32373e 55%, #2e383e 100%);
+  --toolbar-fill: linear-gradient(100deg, #2a2d32, #4a5057 60%, #3f464e);
+  --tabstrip-fill: #2a2d32;
+  --sidebar-fill: linear-gradient(180deg, #3b4047, #2a2e33);
 }
 :root[data-theme="slate"] :is(.toolbar, .tabstrip, .sidebar) {
   color-scheme: dark;
-  --chrome: #252e39;
-  --chrome-border: #3b495a;
-  --page: #252e39;
-  --text: #f1f5f9;
-  --text-soft: #d2dbe7;
-  --muted: #b5c3d7;
-  --heading: #f7fafc;
-  --accent: #8fb3d9;
-  --on-accent: #0d1014;
-  --accent-soft: #2c3744;
-  --link: #a5c2e1;
-  --rule: #3a4858;
-  --rule-strong: #566373;
-  --code-bg: #1d242c;
-  --code-border: #3b495a;
+  --chrome: #3b4047;
+  --chrome-border: #585f66;
+  --page: #3b4047;
+  --text: #f3f5f7;
+  --text-soft: #dde1e5;
+  --muted: #d3d7dd;
+  --heading: #f8fafb;
+  --accent: #abc4de;
+  --on-accent: #121315;
+  --accent-soft: #3e444c;
+  --link: #c2d5e7;
+  --rule: #565d65;
+  --rule-strong: #70777e;
+  --code-bg: #282c30;
+  --code-border: #585f66;
   --btn-hover: rgba(255, 255, 255, .1);
-  --sel: #303b49;
+  --sel: #424850;
 }
 
 /* Crimson (v0.4.0) */
@@ -1601,3 +1601,7 @@
    strikethroughs, so they don't rest on colour alone. test/colors.test.mjs measures these. */
 :root[data-colors="safe"] { --add-fill: #0072b2; --del-fill: #d55e00; --add-text: #005a8e; --del-text: #a84a00; }
 :root[data-colors="safe"][data-tone="dark"] { --add-text: #6cb6ff; --del-text: #ffa45c; }
+
+/* Hint text ("Search…" in an empty box). A browser draws it in one grey for every theme, which no colour here was chosen for (issue 44).
+   It takes the theme's quiet words. An app that wants another colour sets it on its own box, as input::placeholder. */
+::placeholder { color: var(--muted); opacity: 1; }

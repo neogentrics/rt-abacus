@@ -43,8 +43,13 @@
 .rt-tip kbd { padding: 0; border: 0; background: none; box-shadow: none; color: inherit; font: 600 12px var(--font-sans, sans-serif); }
 .rt-tip p { margin: 2px 0 0; color: inherit; }
 
+/* ---- the windows that open over the app: Preferences, and each <dialog class="rt-window"> of the app's own (About, Help, Theme). One size
+   for all of them, taken from the app's window, so they grow with it when it is maximized. An app may use the two sizes, not set them. */
+:root { --rt-window-width: min(100vw - 32px, max(88vw, 720px)); --rt-window-height: min(100dvh - 32px, max(86dvh, 540px)); }
+:root:root dialog:is(.rt-window, .rt-prefs) { box-sizing: border-box; width: var(--rt-window-width); max-width: none; height: var(--rt-window-height); max-height: none; margin: auto; }
+
 /* ---- Preferences */
-:root:root dialog.rt-prefs { box-sizing: border-box; width: min(1010px, 100vw - 32px); max-width: none; height: min(680px, 100dvh - 32px); max-height: none; margin: auto; padding: 0; overflow: hidden; color: var(--text); font-family: var(--font-sans, sans-serif); }
+:root:root dialog.rt-prefs { padding: 0; overflow: hidden; color: var(--text); font-family: var(--font-sans, sans-serif); }
 :root:root dialog.rt-prefs[open] { display: grid; grid-template: auto minmax(0, 1fr) auto / 220px minmax(0, 1fr); }
 .rt-prefs-head { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; padding: 12px 16px 12px 20px; border-bottom: 1px solid var(--rule-strong); }
 :root:root .rt-prefs-head h2 { flex: 1; margin: 0; padding: 0; border: 0; font-size: 19px; color: var(--heading); }
@@ -63,6 +68,10 @@
 /* one setting: its name, a line about it, and its control */
 .rt-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 11px 14px; border: 1px solid var(--rule-strong); border-radius: 10px; }
 .rt-row + .rt-row { margin-top: 8px; }
+/* a list of settings goes side by side when there is room, so that a switch stays near its words in a wide window */
+.rt-prefs-pane :where(:has(> .rt-row > .rt-row-words):not([hidden])) { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr)); gap: 8px; }
+.rt-prefs-pane :where(:has(> .rt-row > .rt-row-words)) > :not(.rt-row) { grid-column: 1 / -1; }
+.rt-prefs-pane .rt-row + .rt-row { margin-top: 0; }
 .rt-row-words { display: grid; gap: 3px; min-width: 0; font-size: 14.5px; font-weight: 600; }
 .rt-row-note { font-size: 13px; font-weight: 400; color: var(--text-soft); }
 :root:root .rt-switch { appearance: none; position: relative; flex: none; box-sizing: border-box; width: 44px; height: 26px; margin: 0; border: 2px solid var(--text-soft); border-radius: 99px; background: transparent; cursor: pointer; }
@@ -76,7 +85,7 @@
   .rt-prefs-pane { padding: 14px 16px 20px; }
   :root:root .rt-prefs-pick { display: block; box-sizing: border-box; min-width: 0; height: 42px; margin: 12px 16px 0; padding: 0 12px; border: 1px solid var(--text-soft); border-radius: 8px; background: var(--page); color: var(--text); font: 600 15px var(--font-sans, sans-serif); }
   /* a phone: the whole screen, first the list, then the section with a way back */
-  :root:root dialog.rt-prefs[data-touch] { width: 100vw; height: 100dvh; border: 0; border-radius: 0; }
+  :root:root dialog:is(.rt-window, .rt-prefs)[data-touch] { width: 100vw; height: 100dvh; border: 0; border-radius: 0; }
   :root:root dialog.rt-prefs[data-touch][open] { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); }
   :root:root dialog.rt-prefs[data-touch] .rt-prefs-pick { display: none; }
   .rt-prefs[data-touch][data-view="list"] .rt-prefs-pane, .rt-prefs[data-touch][data-view="section"] .rt-prefs-nav { display: none; }

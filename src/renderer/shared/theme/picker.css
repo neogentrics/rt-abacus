@@ -49,14 +49,18 @@
 .rt-remove:focus-visible, .rt-add:focus-visible, .rt-option input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .rt-addrow { margin-top: 10px; }
 .rt-help { margin: 6px 0 0; font-size: 12.5px; color: var(--text-soft); }
-.rt-error { margin: 6px 0 0; padding: 6px 10px; font-size: 13px; color: var(--del-text); border: 1px solid var(--del-text); border-radius: 8px; }
+.rt-error { margin: 6px 0 0; padding: 6px 10px; font-size: 13px; color: var(--del-text, currentColor); border: 1px solid var(--del-text, currentColor); border-radius: 8px; }
 .rt-error[hidden] { display: none; }
 
 /* The Theme button and its pop-up (theme-button.js). The pop-up is a .popover, so every look dresses it; two classes here, to win over an app's own .popover. */
 .rt-themebtn { display: inline-flex; align-items: center; gap: 6px; width: auto; white-space: nowrap; }
 .rt-themebtn svg { flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor; }
-.rt-themepop.popover { position: fixed; inset: auto; margin: 0; box-sizing: border-box; padding: 16px 18px; overflow: hidden auto; overscroll-behavior: contain; color: var(--text); background-color: var(--page); border: 1px solid var(--chrome-border); border-radius: 12px; }
+/* As big as Preferences, About and Help (shell.css sets the two sizes; the numbers here are the same, for an app without it). */
+.rt-themepop.popover { position: fixed; inset: 0; margin: auto; box-sizing: border-box; width: var(--rt-window-width, min(100vw - 32px, max(88vw, 720px))); max-width: none; height: var(--rt-window-height, min(100dvh - 32px, max(86dvh, 540px))); max-height: none; display: flex; flex-direction: column; padding: 0; overflow: hidden; color: var(--text); background-color: var(--page); border: 1px solid var(--chrome-border); border-radius: 12px; }
 .rt-themepop.popover:not(:popover-open) { display: none; }
+.rt-themepop-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 18px 4px; }
+.rt-themepop-head h2 { margin: 0; font: 700 18px/1.3 var(--font-sans, sans-serif); color: var(--text); }
+.rt-themepop-body { flex: 1; min-height: 0; padding: 8px 18px 16px; overflow: hidden auto; overscroll-behavior: contain; }
 
 @media (forced-colors: active) {
   .rt-opt[aria-checked="true"] { outline: 2px solid Highlight; }

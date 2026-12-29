@@ -1,5 +1,6 @@
 'use strict';
 // Budgets and graphs. Every name and amount here is made up.
+require('./temp.cjs'); // first: the run's own temporary folder, removed at the end
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');

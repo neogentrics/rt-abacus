@@ -2,6 +2,7 @@
 // Books made by every earlier version still open, with nothing lost. test/fixtures/old/vN.rtlg was written by that version's own code
 // (made-up figures, the tests' passphrase) and vN.json is what it held then. The format is described in docs/FILE-FORMAT.md: a change that
 // makes this test fail would strand somebody's books.
+require('./temp.cjs'); // first: the run's own temporary folder, removed at the end
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { fs, path, vault, money, L, PASS, tmp, makeSession } = require('./helpers.cjs');

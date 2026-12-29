@@ -1,5 +1,6 @@
 'use strict';
 // A business beside personal money, and payee rules. Every name and amount here is made up.
+require('./temp.cjs'); // first: the run's own temporary folder, removed at the end
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');

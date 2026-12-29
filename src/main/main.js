@@ -55,9 +55,9 @@ const dialogs = {
     const r = await dialog.showSaveDialog(win, { title: 'Save the chart as a picture', defaultPath: path.join(app.getPath('pictures'), name), filters: [{ name: 'Picture', extensions: ['png'] }] });
     return r.canceled ? null : r.filePath;
   },
-  async saveNew(title = 'Where should the new books be kept?') {
+  async saveNew(title = 'Where should the new books be kept?', name = `My books${FILE_EXTENSION}`) {
     if (TEST) { const p = globalThis.__rt.next; globalThis.__rt.next = null; return p; }
-    const r = await dialog.showSaveDialog(win, { title, defaultPath: path.join(booksFolder(), `My books${FILE_EXTENSION}`), filters: [{ name: 'RT Abacus books', extensions: [FILE_EXTENSION.slice(1)] }], properties: ['createDirectory', 'showOverwriteConfirmation'] });
+    const r = await dialog.showSaveDialog(win, { title, defaultPath: path.join(booksFolder(), name), filters: [{ name: 'RT Abacus books', extensions: [FILE_EXTENSION.slice(1)] }], properties: ['createDirectory', 'showOverwriteConfirmation'] });
     return r.canceled || !r.filePath ? null : (r.filePath.toLowerCase().endsWith(FILE_EXTENSION) ? r.filePath : `${r.filePath}${FILE_EXTENSION}`);
   },
   async open() {

@@ -78,6 +78,12 @@
     &:where([data-app="story-tracker"]) :is(.column-actions, .format-bar, .page-find, .dialog-actions, .prefs-foot) button:not(.primary, .quiet, :disabled),
     &:where([data-app="story-tracker"]) .room-header .mode-tab.active { background-image: linear-gradient(180deg, var(--btn-shine) 0%, transparent 45%, var(--btn-shade) 100%); }
   }
+  /* Metallic: on light steel a plate's edge is darker than the plate. The pale edge of the other looks fell to 3:1 against the steel (issue 41). */
+  :root:root[data-surface="metallic"]:not([data-theme|="contrast"]) {
+    .tb-btn:not(.tb-primary, :disabled),
+    &:where([data-app="story-tracker"]) :is(.room-header, .library-bar) :is(.bar-button:not(.in-menu), .bar-primary):not(:disabled),
+    &:where([data-app="story-tracker"]) :is(.column-actions, .format-bar, .page-find, .dialog-actions, .prefs-foot) button:not(.primary, .quiet, :disabled) { border-color: light-dark(color-mix(in srgb, var(--btn-fill) 60%, #000000), color-mix(in srgb, var(--btn-fill) 70%, #ffffff)); }
+  }
   :root:root[data-surface="solid"]:not([data-theme|="contrast"]), :root:root[data-surface="matte"]:not([data-theme|="contrast"]), :root:root[data-surface="retro"]:not([data-theme|="contrast"]) {
     .tb-btn:not(.tb-primary, :disabled),
     .seg button.active,
@@ -85,33 +91,36 @@
     &:where([data-app="story-tracker"]) :is(.column-actions, .format-bar, .page-find, .dialog-actions, .prefs-foot) button:not(.primary, .quiet, :disabled),
     &:where([data-app="story-tracker"]) .room-header .mode-tab.active { background-image: none; }
   }
-  /* Neon and Retro CRT (v0.12.0): a button is a dark piece of glass with a ring of the look's own light round it, and lit up when it is on or
-     held down. Here the ring, not the fill, sets it apart from its bar. */
-  :root:root[data-surface="neon"]:not([data-theme|="contrast"]) { --btn-lamp: var(--k-tube); --btn-lit: color-mix(in oklab, var(--k-tube) 45%, #ffffff); }
-  :root:root[data-surface="retro"]:not([data-theme|="contrast"]) { --btn-lamp: oklch(from var(--k-base) 0.84 0.17 h); --btn-lit: oklch(from var(--k-base) 0.87 0.13 h); }
-  :root:root[data-surface="neon"]:not([data-theme|="contrast"]), :root:root[data-surface="retro"]:not([data-theme|="contrast"]) {
-    .tb-btn:not(.tb-primary, :disabled),
-    &:where([data-app="story-tracker"]) :is(.room-header, .library-bar) :is(.bar-button:not(.in-menu), .bar-primary):not(:disabled),
-    &:where([data-app="story-tracker"]) :is(.column-actions, .format-bar, .page-find, .dialog-actions, .prefs-foot) button:not(.primary, .quiet, :disabled) {
-      --btn-fill: #07070c; --btn-ink: #ffffff;
-      background-color: var(--btn-fill); background-image: none; color: var(--btn-ink); border-color: transparent;
-      box-shadow: 0 0 9px color-mix(in srgb, var(--btn-lamp) 70%, transparent), inset 0 0 7px color-mix(in srgb, var(--btn-lamp) 55%, transparent);
+  @media (prefers-contrast: no-preference) {
+    /* Neon and Retro CRT (v0.12.0): a button is a dark piece of glass with a ring of the look's own light round it, and lit up when it is on or
+       held down. Here the ring, not the fill, sets it apart from its bar. A person who asks for more contrast gets the plain
+       coloured button of every look: the ring's light comes from the look, which steps aside for them (issue 37). */
+    :root:root[data-surface="neon"]:not([data-theme|="contrast"]) { --btn-lamp: var(--k-tube); --btn-lit: color-mix(in oklab, var(--k-tube) 45%, #ffffff); }
+    :root:root[data-surface="retro"]:not([data-theme|="contrast"]) { --btn-lamp: oklch(from var(--k-base) 0.84 0.17 h); --btn-lit: oklch(from var(--k-base) 0.87 0.13 h); }
+    :root:root[data-surface="neon"]:not([data-theme|="contrast"]), :root:root[data-surface="retro"]:not([data-theme|="contrast"]) {
+      .tb-btn:not(.tb-primary, :disabled),
+      &:where([data-app="story-tracker"]) :is(.room-header, .library-bar) :is(.bar-button:not(.in-menu), .bar-primary):not(:disabled),
+      &:where([data-app="story-tracker"]) :is(.column-actions, .format-bar, .page-find, .dialog-actions, .prefs-foot) button:not(.primary, .quiet, :disabled) {
+        --btn-fill: #07070c; --btn-ink: #ffffff;
+        background-color: var(--btn-fill); background-image: none; color: var(--btn-ink); border-color: transparent;
+        box-shadow: 0 0 9px color-mix(in srgb, var(--btn-lamp) 70%, transparent), inset 0 0 7px color-mix(in srgb, var(--btn-lamp) 55%, transparent);
+      }
+      .tb-btn:not(.tb-primary, :disabled):not(:focus-visible),
+      &:where([data-app="story-tracker"]) :is(.room-header, .library-bar) :is(.bar-button:not(.in-menu), .bar-primary):not(:disabled):not(:focus-visible),
+      &:where([data-app="story-tracker"]) :is(.column-actions, .format-bar, .page-find, .dialog-actions, .prefs-foot) button:not(.primary, .quiet, :disabled):not(:focus-visible) { outline: 2px solid var(--btn-lit); outline-offset: -2px; }
+      .tb-btn:not(.tb-primary, :disabled):hover,
+      &:where([data-app="story-tracker"]) :is(.room-header, .library-bar) :is(.bar-button:not(.in-menu), .bar-primary):not(:disabled):hover,
+      &:where([data-app="story-tracker"]) :is(.column-actions, .format-bar, .page-find, .dialog-actions, .prefs-foot) button:not(.primary, .quiet, :disabled):hover { --btn-fill: oklch(from var(--btn-lamp) 0.3 0.09 h); filter: none; }
+      .tb-btn[aria-pressed="true"]:not(.tb-primary, :disabled), .speak-bar .tb-btn.speak-play:not(:disabled), .seg button.active,
+      &:where([data-app="story-tracker"]) .room-header .mode-tab.active,
+      &:where([data-app="story-tracker"]) .format-bar button[aria-pressed="true"]:not(:disabled) {
+        --btn-fill: var(--btn-lit); --btn-ink: #07070c;
+        background-color: var(--btn-fill); background-image: none; color: var(--btn-ink);
+      }
+      /* lit up, it needs a dark edge: a bar's own tube can be right beside it */
+      .tb-btn[aria-pressed="true"]:not(.tb-primary, :disabled, :focus-visible), .speak-bar .tb-btn.speak-play:not(:disabled, :focus-visible),
+      &:where([data-app="story-tracker"]) .format-bar button[aria-pressed="true"]:not(:disabled, :focus-visible) { outline-color: #07070c; }
     }
-    .tb-btn:not(.tb-primary, :disabled):not(:focus-visible),
-    &:where([data-app="story-tracker"]) :is(.room-header, .library-bar) :is(.bar-button:not(.in-menu), .bar-primary):not(:disabled):not(:focus-visible),
-    &:where([data-app="story-tracker"]) :is(.column-actions, .format-bar, .page-find, .dialog-actions, .prefs-foot) button:not(.primary, .quiet, :disabled):not(:focus-visible) { outline: 2px solid var(--btn-lit); outline-offset: -2px; }
-    .tb-btn:not(.tb-primary, :disabled):hover,
-    &:where([data-app="story-tracker"]) :is(.room-header, .library-bar) :is(.bar-button:not(.in-menu), .bar-primary):not(:disabled):hover,
-    &:where([data-app="story-tracker"]) :is(.column-actions, .format-bar, .page-find, .dialog-actions, .prefs-foot) button:not(.primary, .quiet, :disabled):hover { --btn-fill: oklch(from var(--btn-lamp) 0.3 0.09 h); filter: none; }
-    .tb-btn[aria-pressed="true"]:not(.tb-primary, :disabled), .speak-bar .tb-btn.speak-play:not(:disabled), .seg button.active,
-    &:where([data-app="story-tracker"]) .room-header .mode-tab.active,
-    &:where([data-app="story-tracker"]) .format-bar button[aria-pressed="true"]:not(:disabled) {
-      --btn-fill: var(--btn-lit); --btn-ink: #07070c;
-      background-color: var(--btn-fill); background-image: none; color: var(--btn-ink);
-    }
-    /* lit up, it needs a dark edge: a bar's own tube can be right beside it */
-    .tb-btn[aria-pressed="true"]:not(.tb-primary, :disabled, :focus-visible), .speak-bar .tb-btn.speak-play:not(:disabled, :focus-visible),
-    &:where([data-app="story-tracker"]) .format-bar button[aria-pressed="true"]:not(:disabled, :focus-visible) { outline-color: #07070c; }
   }
   :root:root[data-surface="crystal"]:not([data-theme|="contrast"]) {
     /* the lit switch: Crystal shines away from its words, and here the words are --btn-ink, not the accent's own (#12: white on a

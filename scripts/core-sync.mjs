@@ -13,7 +13,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-export const REPO = 'neogentrics/recon-core', TAG = 'v0.10.0', LOCK = 'core.lock';
+export const REPO = 'neogentrics/recon-core', TAG = 'v0.11.2', LOCK = 'core.lock';
 // piece: where it is in recon-core, where it goes here, and which files.
 export const PIECES = {
   updater: { from: 'updater', into: 'src/main/core/updater', files: ['safe-logger.js', 'updater.js', 'version.js'] },

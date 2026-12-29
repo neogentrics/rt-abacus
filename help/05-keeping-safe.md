@@ -52,4 +52,8 @@ The last three saved versions are kept beside your file. On the unlock screen, *
 
 ## Backups
 
-Keep a copy of your file, the one ending in `.rtlg`, on another drive. It stays locked wherever you put it.
+Choose **File, Save a backup copy** (or the button in Preferences) and put the copy on another drive or a memory stick. You carry on working in your own
+books. The copy stays locked wherever you put it.
+
+**Getting one back.** Choose **File, Open books** and pick the backup. It opens with the passphrase and the recovery key your books had when the backup was
+made. An older passphrase still opens an older backup, so look after old copies too.

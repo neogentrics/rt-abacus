@@ -129,8 +129,8 @@ Status: planned
 Goal: Safe to trust with real money. Released when it is ready.
 
 - [x] File format frozen and written down, with a test that opens every older alpha file
-- [x] Backup and restore, with the last few saves kept
-- [ ] Keyboard use and screen reader check on every screen
+- [x] Backup and restore, with the last few saves kept (File, Save a backup copy, from 0.14)
+- [~] Keyboard use and screen reader check on every screen (an automated check of every screen passes in 0.14; not yet tried with a real screen reader)
 - [ ] Installers and auto-update proven on all three systems
 - [ ] Full break tests on the locked file run again on the final build
 - [ ] Help pages written in plain words

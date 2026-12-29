@@ -14,6 +14,10 @@ const { checkSystem } = require('../system-check/system-check');
 const CHECK_EVERY_MS = 6 * 60 * 60 * 1000;
 const FIRST_CHECK_MS = 8000;
 
+// GitHub allows only so many questions an hour from one address, and answers 403 or 429 after that.
+const BUSY = 'Could not check for updates just now. Please try again later.';
+const isBusy = (status) => status === 403 || status === 429;
+
 /** Can this build replace itself? An installed Windows app and a Linux AppImage can; a portable .exe, a .deb and a Mac can't. */
 function canSelfUpdate({ platform = process.platform, env = process.env } = {}) {
   if (platform === 'win32') return !env.PORTABLE_EXECUTABLE_DIR;
@@ -23,7 +27,7 @@ function canSelfUpdate({ platform = process.platform, env = process.env } = {}) 
 
 class Updater {
   /**
-   * @param {(status: { state: string, version?: string, url?: string, message?: string }) => void} onStatus
+   * @param {(status: { state: string, version?: string, url?: string, message?: string, reason?: string }) => void} onStatus
    * @param {object} options
    * @param {string} options.owner  GitHub owner of the releases
    * @param {string} options.repo   GitHub repository of the releases
@@ -112,9 +116,13 @@ class Updater {
       const res = await net.fetch(test ? `${api}?per_page=10` : `${api}/latest`, {
         headers: { Accept: 'application/vnd.github+json', 'User-Agent': `${this.options.userAgent || this.repo}/${current}` },
       });
-      if (!res.ok) throw new Error(`GitHub answered ${res.status}`);
-      const body = await res.json();
-      const rel = test ? (Array.isArray(body) ? body.find((r) => r && !r.draft) : null) : body;
+      let rel;
+      if (isBusy(res.status)) rel = await this.fromWebsite(test, current);
+      else {
+        if (!res.ok) throw new Error(`GitHub answered ${res.status}`);
+        const body = await res.json();
+        rel = test ? (Array.isArray(body) ? body.find((r) => r && !r.draft) : null) : body;
+      }
       if (rel && this.compare(rel.tag_name, current) > 0) {
         const s = { state: 'available', version: String(rel.tag_name).replace(/^v/, ''), url: rel.html_url || this.releasesUrl };
         this.emit(s);
@@ -122,8 +130,31 @@ class Updater {
       }
       return { state: 'current', version: current };
     } catch (err) {
-      return silent ? { state: 'error' } : { state: 'error', message: String(err?.message || err) };
+      if (silent) return { state: 'error' };
+      if (isBusy(err?.statusCode)) return { state: 'error', reason: 'busy', message: BUSY };
+      return { state: 'error', message: String(err?.message || err) };
     }
+  }
+
+  /**
+   * The newest release as GitHub's own pages name it. They do not count against the hourly limit, so this is asked when the
+   * API has refused. The page of the latest release leaves test builds out, as the API's does; the feed has them all.
+   */
+  async fromWebsite(test, current) {
+    const busy = () => Object.assign(new Error(BUSY), { statusCode: 403 });
+    const site = `https://github.com/${this.owner}/${this.repo}/releases`;
+    let page;
+    try {
+      const res = await this.electron.net.fetch(test ? `${site}.atom` : `${site}/latest`, { headers: { 'User-Agent': `${this.options.userAgent || this.repo}/${current}` } });
+      if (!res.ok) throw busy();
+      page = await res.text();
+    } catch { throw busy(); }
+    const address = (test ? /<link\b[^>]*\bhref="([^"]*\/releases\/tag\/[^"]+)"/ : /<meta property="og:url" content="([^"]*\/releases\/tag\/[^"]+)"/).exec(page)?.[1];
+    const name = address?.split('/releases/tag/')[1];
+    let tag = '';
+    try { tag = decodeURIComponent(name || ''); } catch { /* not a tag */ }
+    if (!/^v?\d+(\.\d+)*(-[0-9A-Za-z.-]+)?$/.test(tag)) throw busy();      // only a version is taken from the page, never an address
+    return { tag_name: tag, html_url: `${site}/tag/${tag}` };
   }
 
   /**

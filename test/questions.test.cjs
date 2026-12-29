@@ -1,5 +1,6 @@
 'use strict';
 // Recovery questions: the third way in, kept in the app's folder and locked to the computer.
+require('./temp.cjs'); // first: the run's own temporary folder, removed at the end
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');

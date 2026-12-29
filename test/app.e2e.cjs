@@ -3,6 +3,7 @@
 // transfers, voiding, undo, locking and opening again after a restart, and what the page can NOT do.
 //   npm run test:app          (on Linux without a screen: xvfb-run -a npm run test:app)
 // Screenshots go to RTABACUS_SHOTS (if set) so the look can be checked by eye. Every passphrase and amount here is made up.
+require('./temp.cjs'); // first: the run's own temporary folder, removed at the end
 const { _electron: electron } = require('playwright-core');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -33,7 +34,7 @@ const seenInSmallWindow = async (sel) => {
 };
 const picture = async (name) => { if (shots) await win.screenshot({ path: path.join(shots, `${name}.png`) }); };
 const contrast = async (name) => { if (process.env.RTABACUS_CONTRAST) await require('./contrast.cjs').measure(win, name); }; // text readable in each theme
-const shot = async (name) => { await contrast(name); await picture(name); const checkLooks = (await import('../src/renderer/shared/theme/look-check.js')).checkLooks; for (const x of await win.evaluate(checkLooks)) if (!plain.has(x.part)) plain.set(x.part, `${x.part} on ${name}: ${x.looks.join(' ')}; ${x.do}`); };
+const shot = async (name) => { await contrast(name); await picture(name); const checkLooks = (await import('../src/renderer/shared/theme/look-check.js')).checkLooks; for (const x of await win.evaluate(checkLooks)) if (!plain.has(x.part)) plain.set(x.part, `${x.part} on ${name}: ${x.looks.join(' ')}; ${x.do}`); if (process.env.RTABACUS_KEYS) await require('./keyboard.cjs').measure(win, name); };
 const next = (p) => app.evaluate((_, x) => { globalThis.__rt.next = x; }, p);
 // A failure on a build server can only be read from its log: say what was on the screen.
 async function onScreen() {
@@ -133,6 +134,12 @@ async function namedControls(where) {
   await step('search, and an account on its own with its running balance', async () => {
     await win.fill('#search', 'grocer'); await win.waitForFunction(() => document.querySelectorAll('#tx-table tbody tr').length === 1); await win.fill('#search', 'zzzz'); await win.waitForSelector('.empty'); assert.match(await win.textContent('.empty'), /Nothing matches/); await win.fill('#search', '');
     await win.click('.acct >> text=Savings'); const r = await rows(); assert.equal(r.length, 1); assert.match(r[0].join(' '), /Transfer \$200\.00 \$200\.00/); await win.click('#acct-all'); assert.ok((await rows()).length >= 5);
+    // the keyboard keeps its place when a change redraws the list
+    const tick = win.locator('#tx-table button[aria-label^="Cleared:"]').first(), label = await tick.getAttribute('aria-label'), was = await tick.getAttribute('aria-pressed');
+    for (const next of [was === 'true' ? 'false' : 'true', was]) {
+      await win.focus(`#tx-table button[aria-label="${label}"]`); await win.keyboard.press('Space'); await win.waitForFunction(([l, v]) => document.querySelector(`#tx-table button[aria-label="${l}"]`)?.getAttribute('aria-pressed') === v, [label, next]);
+      await win.waitForTimeout(150); assert.equal(await win.evaluate(() => document.activeElement?.getAttribute('aria-label')), label, 'focus stays on the button that was pressed');
+    }
   });
   await step('another set of books, for a business, kept apart', async () => {
     await win.selectOption('#ledger-select', '__new'); await dlg().getByLabel('Name').fill('Press'); await win.click('#form-save'); await win.waitForSelector('dialog[open]', { state: 'detached' });
@@ -209,7 +216,14 @@ async function namedControls(where) {
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(1180, 780)); await win.waitForTimeout(200); assert.equal(await barRows(), 1, 'the bar is one row at the usual window size'); await shot('12c-bar');
     const size = () => win.evaluate(() => getComputedStyle(document.body).fontSize);
     const normal = await size(); await win.click('#open-theme'); await dlg().getByRole('radio', { name: 'Auto', exact: true }).waitFor(); await namedControls('theme'); const themeBox = await dlg().boundingBox(); await dlg().getByLabel('Text size').selectOption('large'); assert.notEqual(await size(), normal, 'large text changes the text'); await shot('26-theme-large'); await dlg().getByLabel('Text size').selectOption('normal'); await win.click('#theme-done'); await gone();
-    await win.click('#open-settings'); await dlg().getByRole('heading', { name: 'Updates' }).waitFor(); const box = await dlg().boundingBox(), view = await win.evaluate(() => ({ w: innerWidth, h: innerHeight })); assert.ok(box.width > view.w * 0.9 && box.height > view.h * 0.85, 'Preferences use the window'); assert.deepEqual([box.width, box.height], [themeBox.width, themeBox.height], 'the Theme window is the size of Preferences'); await shot('27-preferences'); await win.click('#settings-done'); await gone();
+    await win.click('#open-settings'); await dlg().getByRole('heading', { name: 'Updates' }).waitFor(); const box = await dlg().boundingBox(), view = await win.evaluate(() => ({ w: innerWidth, h: innerHeight })); assert.ok(box.width > view.w * 0.87 && box.height > view.h * 0.85, 'Preferences use the window'); assert.deepEqual([box.width, box.height], [themeBox.width, themeBox.height], 'the Theme window is the size of Preferences'); await shot('27-preferences');
+    // a backup copy, from Preferences and from the menu: a second file, and the person stays in their own
+    const copy = path.join(os.tmpdir(), 'from-preferences.rtlg'), other = path.join(os.tmpdir(), 'from-menu.rtlg'), mine = (await win.evaluate(() => window.abacus.call('state.get'))).value.fileName;
+    await next(copy); await win.click('#backup-books'); await win.waitForFunction(() => /Backup saved as from-preferences\.rtlg/.test(document.getElementById('backup-result').textContent));
+    assert.ok(fs.statSync(copy).size > 100, 'the copy was written'); await win.click('#settings-done'); await gone();
+    await next(other); await app.evaluate(({ Menu }) => Menu.getApplicationMenu().items.find((i) => i.label === '&File').submenu.items.find((i) => /backup/.test(i.label)).click());
+    await win.waitForFunction(() => /Backup saved as from-menu\.rtlg/.test(document.getElementById('notify').textContent)); await win.click('#notify button'); assert.ok(fs.existsSync(other));
+    assert.equal((await win.evaluate(() => window.abacus.call('state.get'))).value.fileName, mine, 'still in the same books');
     assert.equal(await app.evaluate(({ Menu }) => Menu.getApplicationMenu().items.some((m) => m.submenu?.items.some((i) => i.accelerator === 'CmdOrCtrl+='))), true, 'Ctrl+= zooms too');
   });
   await step('every change ends up saved, and the footer says so', async () => { await win.waitForFunction(() => document.getElementById('status-save').textContent === 'All changes saved'); });

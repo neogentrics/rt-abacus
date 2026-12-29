@@ -66,6 +66,11 @@ function textSizeField() {
   return size;
 }
 
+export const BACKUP_HINT = 'A locked copy of these books, as they are now, wherever you choose. It opens with File, Open books and the passphrase you have today.';
+export async function backupBooks(say = notify) {
+  try { const r = await call('file.backup'); if (r.saved) say(`Backup saved as ${r.name}. You are still working in your own books.`); } catch (e) { say(e.message); }
+}
+
 /** The Theme button: the same choices as in Preferences, on their own. */
 export async function themeDialog() {
   const look = await lookHost();
@@ -83,7 +88,9 @@ export async function settingsDialog() {
     const checkNow = h('button', { type: 'button', class: 'tb-btn', id: 'update-check-now', text: 'Check now', on: { click: async () => { updResult.textContent = 'Looking\u2026'; updResult.textContent = await checkForUpdates(); } } });
     const updates = h('div', { class: 'updates' }, h('label', { class: 'check' }, upd, h('span', {}, h('strong', { text: 'Tell me when a new version is out. ' }), h('span', { class: 'fine', text: UPDATE_HINT }))), h('div', { class: 'actions' }, checkNow), updResult);
     const btn = (text, id, fn) => h('button', { type: 'button', class: 'tb-btn', id, on: { click: fn }, text });
+    const backupNote = h('p', { class: 'fine', id: 'backup-result', role: 'status' });
     dlg.append(h('div', { class: 'prefs' }, h('section', {}, h('h3', { text: 'Look' }), textSizeField(), look), h('div', { class: 'prefs-side' }, h('section', {}, h('h3', { text: 'Privacy' }), idle, remember, rememberNote), h('section', {}, h('h3', { text: 'Updates' }), updates), ratesSection(),
+      h('section', {}, h('h3', { text: 'Backup' }), h('p', { class: 'fine', text: BACKUP_HINT }), h('div', { class: 'actions' }, btn('Save a backup copy\u2026', 'backup-books', () => { backupNote.textContent = ''; backupBooks((m) => { backupNote.textContent = m; }); })), backupNote),
       h('section', {}, h('h3', { text: 'Passphrase and recovery' }), h('div', { class: 'actions' }, btn('Change passphrase\u2026', 'change-pass', async () => {
         // after getting in by a recovery the old passphrase is not asked for; after using the key here, the questions are asked for afresh
         const ok = await passphraseDialog({ recovered: Boolean(state.info?.forgot) }); if (ok && state.info?.questions?.redo) { close(); await questionsDialog({ mode: 'redo' }); } }), btn('Check my recovery key\u2026', 'check-recovery', () => checkRecoveryDialog()), btn('Make a new recovery key\u2026', 'renew-recovery', () => { close(); renewRecoveryDialog(); }),

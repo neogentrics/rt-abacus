@@ -557,27 +557,27 @@
    "page": {
     "on": "dark",
     "grey": {
-     "fill": "#c9d2de",
-     "hover": "#e3ecf9",
-     "line": "#e6effc",
+     "fill": "#ccd1d8",
+     "hover": "#e6ecf2",
+     "line": "#eaeff5",
      "ink": "#14161c"
     },
     "close": {
-     "ink": "#f1f5f9",
-     "line": "#d2dbe7"
+     "ink": "#f3f5f7",
+     "line": "#dde1e5"
     }
    },
    "bar": {
     "on": "dark",
     "grey": {
-     "fill": "#c8d2de",
-     "hover": "#e2ecf9",
-     "line": "#e6f0fc",
+     "fill": "#cbd1da",
+     "hover": "#e5ecf5",
+     "line": "#e9eff8",
      "ink": "#14161c"
     },
     "close": {
-     "ink": "#f1f5f9",
-     "line": "#d2dbe7"
+     "ink": "#f3f5f7",
+     "line": "#dde1e5"
     }
    }
   },
